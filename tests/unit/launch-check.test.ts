@@ -101,7 +101,7 @@ describe('Launch-Check', () => {
   });
 
   it('CLI: ohne Schalter Exit 1, mit --allow-placeholders Exit 0', () => {
-    const env = { PATH: process.env.PATH ?? '' };
+    const env = { PATH: process.env.PATH ?? '', LAUNCH_DNS: 'aus' };
     expect(spawnSync(process.execPath, ['scripts/check-launch.mjs'], { env }).status).toBe(1);
     expect(spawnSync(process.execPath, ['scripts/check-launch.mjs', '--allow-placeholders'], { env }).status).toBe(0);
   });
