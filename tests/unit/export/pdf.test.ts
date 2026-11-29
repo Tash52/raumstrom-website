@@ -12,7 +12,7 @@ import { textBreite, umbrechen, winAnsi } from '../../../src/lib/export/pdf/schr
 import { beispielProjekt, pdfKlartext, schriften } from './hilfen.ts';
 
 async function seitenText(pdf: Uint8Array): Promise<string[]> {
-  const task = getDocument({ data: pdf.slice(), useSystemFonts: false, isEvalSupported: false });
+  const task = getDocument({ data: pdf.slice(), useSystemFonts: false });
   const doc = await task.promise;
   const seiten: string[] = [];
   for (let i = 1; i <= doc.numPages; i++) {

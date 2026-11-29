@@ -76,7 +76,7 @@ export function textBreite(text: string, groesse: number, schnitt: SchriftSchnit
 export function umbrechen(text: string, groesse: number, maxBreite: number, schnitt: SchriftSchnitt = 'regular'): string[] {
   const zeilen: string[] = [];
   for (const absatz of text.replace(/\r\n?/g, '\n').split('\n')) {
-    const woerter = absatz.split(/ +/).filter((w, i, a) => w !== '' || a.length === 1);
+    const woerter = absatz.split(/ +/).filter((w, _i, a) => w !== '' || a.length === 1);
     let zeile = '';
     for (let wort of woerter) {
       const probe = zeile ? `${zeile} ${wort}` : wort;

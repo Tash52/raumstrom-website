@@ -6,6 +6,9 @@ import { behandleTreffer, dreheMoebel, loescheZiel, treffer2D, verschiebeZiel } 
 import { Ebene2D } from './gestalten/Ebene2D.tsx';
 import { type GestaltModus, MODI, gestaltStore, rundgangEingabe, useGestalt } from './gestalten/store.ts';
 import { Werkzeugleiste, wechsleModus } from './gestalten/Werkzeugleiste.tsx';
+import { Absenden } from './absenden/Absenden.tsx';
+import { EntwurfStart } from './absenden/EntwurfStart.tsx';
+import { Projektleiste } from './absenden/Projektleiste.tsx';
 import { Seitenleiste } from './Seitenleiste.tsx';
 import { Startbildschirm } from './Startbildschirm.tsx';
 import { type Werkzeug, planerStore, usePlaner } from './store.ts';
@@ -311,6 +314,7 @@ export function Planer({ webgl, leicht, stilpakete = [] }: { webgl: boolean; lei
   const kannVor = usePlaner((s) => s.vor.length > 0);
   const anzahlWaende = usePlaner((s) => s.projekt.waende.length);
   const [tour, setTour] = useState<'offen' | 'zu' | 'nie'>('nie');
+  const [senden, setSenden] = useState(false);
   const st = planerStore.getState();
 
   useEffect(() => {
@@ -324,7 +328,7 @@ export function Planer({ webgl, leicht, stilpakete = [] }: { webgl: boolean; lei
 
   // global shortcuts: undo/redo anywhere in the planner (the 2D editor handles its own first), modes 1 to 9
   const tasten = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (e.defaultPrevented || istEingabe(e.target) || modus !== 'editor') return;
+    if (e.defaultPrevented || istEingabe(e.target) || modus !== 'editor' || (e.target as HTMLElement).closest?.('dialog')) return;
     const strg = e.ctrlKey || e.metaKey;
     if (strg && e.key.toLowerCase() === 'z') {
       e.preventDefault();
@@ -352,7 +356,10 @@ export function Planer({ webgl, leicht, stilpakete = [] }: { webgl: boolean; lei
   return (
     <div className="planer" data-planer-modus={modus} data-planer-ansicht={ansicht} data-planer-webgl={webgl ? 'ja' : 'nein'} data-gestalt-modus-aktiv={gestaltModus} onKeyDown={tasten}>
       {modus === 'start' ? (
-        <Startbildschirm />
+        <>
+          <EntwurfStart />
+          <Startbildschirm />
+        </>
       ) : (
         <>
           <h2 className="visually-hidden">Grundriss bearbeiten</h2>
@@ -399,6 +406,8 @@ export function Planer({ webgl, leicht, stilpakete = [] }: { webgl: boolean; lei
               </button>
             </div>
           </div>
+          <Projektleiste onSenden={() => setSenden(true)} />
+          <Absenden offen={senden} onSchliessen={() => setSenden(false)} webgl={webgl} leicht={leicht} />
           <div className="planer-arbeit">
             <div className="planer-buehne">
               {/* drawing area and status message share one box, so on small screens the guide (in flow above it)
