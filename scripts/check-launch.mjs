@@ -6,13 +6,13 @@
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { KATEGORIEN, renderChecklist, runLaunchCheck, runMailDnsCheck } from './lib/launch-check.mjs';
+import { KATEGORIEN, renderChecklist, runLaunchCheck, runLaunchHinweise, runMailDnsCheck } from './lib/launch-check.mjs';
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const allow = process.argv.includes('--allow-placeholders');
 const findings = runLaunchCheck({ root });
 const dns = (!allow || process.argv.includes('--dns')) && process.env.LAUNCH_DNS !== 'aus';
-const warnungen = [];
+const warnungen = runLaunchHinweise({ root });
 if (dns) {
   const r = await runMailDnsCheck({ root });
   findings.push(...r.findings);

@@ -126,11 +126,49 @@ export function runLaunchCheck({ root, env = process.env }) {
       findings.push({ kategorie: 'Technik', art: 'Umgebungsvariable', datei: '.env', text: p });
     }
   }
-  if (data.features?.floorplan_ai && !merged.MISTRAL_API_KEY) {
-    findings.push({ kategorie: 'Technik', art: 'Umgebungsvariable', datei: '.env', text: 'MISTRAL_API_KEY fehlt, obwohl floorplan_ai aktiv ist' });
-  }
+  findings.push(...pruefeGrundrissKi({ floorplanAi: data.features?.floorplan_ai, apiKey: merged.MISTRAL_API_KEY }).findings);
 
   return findings;
+}
+
+/** Minimum key length; same rule as kiAktiv() in src/lib/security/grundriss-ablauf.ts. */
+export const MISTRAL_KEY_MIN = 16;
+
+/**
+ * Modus B (/api/floorplan/analyze) runs only with features.floorplan_ai AND a usable MISTRAL_API_KEY.
+ * Flag without key: open item (the feature would silently stay off). Key without flag: hint only.
+ * @param {{ floorplanAi?: boolean, apiKey?: string }} opts
+ * @returns {{ findings: Finding[], warnungen: string[] }}
+ */
+export function pruefeGrundrissKi({ floorplanAi, apiKey }) {
+  const key = typeof apiKey === 'string' ? apiKey.trim() : '';
+  const nutzbar = key.length >= MISTRAL_KEY_MIN;
+  if (floorplanAi && !nutzbar) {
+    const text = key
+      ? `MISTRAL_API_KEY zu kurz (mindestens ${MISTRAL_KEY_MIN} Zeichen), obwohl floorplan_ai aktiv ist; Grundriss-KI (Modus B) bliebe aus`
+      : 'MISTRAL_API_KEY fehlt, obwohl floorplan_ai aktiv ist; Grundriss-KI (Modus B) bliebe aus';
+    return { findings: [{ kategorie: 'Technik', art: 'Umgebungsvariable', datei: '.env', text }], warnungen: [] };
+  }
+  if (!floorplanAi && key) {
+    return { findings: [], warnungen: ['MISTRAL_API_KEY ist gesetzt, aber features.floorplan_ai ist aus: Grundriss-KI (Modus B) bleibt deaktiviert.'] };
+  }
+  return { findings: [], warnungen: [] };
+}
+
+/**
+ * Non-blocking hints from settings and environment (printed by scripts/check-launch.mjs).
+ * @param {{ root: string, env?: Record<string, string | undefined> }} opts
+ * @returns {string[]}
+ */
+export function runLaunchHinweise({ root, env = process.env }) {
+  const merged = { ...readDotEnv(path.join(root, '.env')), ...env };
+  let features;
+  try {
+    features = parseYaml(readFileSync(path.join(root, 'src/content/settings/features.yaml'), 'utf8'));
+  } catch {
+    return [];
+  }
+  return pruefeGrundrissKi({ floorplanAi: features?.floorplan_ai === true, apiKey: merged.MISTRAL_API_KEY }).warnungen;
 }
 
 /**

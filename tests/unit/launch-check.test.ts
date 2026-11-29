@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parse, stringify } from 'yaml';
-import { renderChecklist, runLaunchCheck } from '../../scripts/lib/launch-check.mjs';
+import { pruefeGrundrissKi, renderChecklist, runLaunchCheck, runLaunchHinweise } from '../../scripts/lib/launch-check.mjs';
 import { LEGAL_SEITEN } from '../../src/lib/schemas/index.ts';
 
 const GOOD_ENV = {
@@ -145,7 +145,7 @@ describe('Launch-Check und bedingte Blöcke', () => {
     makeReady(root);
     setFeature(root, 'floorplan_ai', true);
     legal(root, block);
-    const arten = runLaunchCheck({ root, env: { ...GOOD_ENV, MISTRAL_API_KEY: 'k' } }).map((f) => f.art);
+    const arten = runLaunchCheck({ root, env: { ...GOOD_ENV, MISTRAL_API_KEY: 'm'.repeat(32) } }).map((f) => f.art);
     expect(arten).toEqual(expect.arrayContaining(['Platzhalter', 'Vor Aktivierung']));
   });
 
@@ -173,5 +173,43 @@ describe('Launch-Check Domain', () => {
     const f = runLaunchCheck({ root, env: { ...GOOD_ENV, SITE_URL: 'http://localhost:4321' } });
     expect(new Set(f.map((x) => x.art))).toEqual(new Set(['Domain']));
     expect(f.map((x) => x.text).join(' ')).toMatch(/https.*localhost/);
+  });
+});
+
+describe('Grundriss-KI (Modus B): Flag und MISTRAL_API_KEY', () => {
+  const KEY = 'm'.repeat(32);
+
+  it('Flag ohne Key ist ein offener Punkt, zu kurzer Key ebenso', () => {
+    expect(pruefeGrundrissKi({ floorplanAi: true }).findings).toHaveLength(1);
+    expect(pruefeGrundrissKi({ floorplanAi: true, apiKey: '   ' }).findings[0].text).toMatch(/fehlt/);
+    expect(pruefeGrundrissKi({ floorplanAi: true, apiKey: 'kurz' }).findings[0].text).toMatch(/zu kurz/);
+  });
+
+  it('Flag mit Key: nichts zu melden', () => {
+    expect(pruefeGrundrissKi({ floorplanAi: true, apiKey: KEY })).toEqual({ findings: [], warnungen: [] });
+  });
+
+  it('Key ohne Flag nur Hinweis, kein offener Punkt', () => {
+    const r = pruefeGrundrissKi({ floorplanAi: false, apiKey: KEY });
+    expect(r.findings).toEqual([]);
+    expect(r.warnungen).toHaveLength(1);
+    expect(pruefeGrundrissKi({ floorplanAi: false })).toEqual({ findings: [], warnungen: [] });
+  });
+
+  it('runLaunchCheck meldet Flag ohne Key, runLaunchHinweise den Key ohne Flag', () => {
+    const root = fixture();
+    makeReady(root);
+    const f = path.join(root, 'src/content/settings/features.yaml');
+    const d = parse(readFileSync(f, 'utf8'));
+    d.floorplan_ai = true;
+    writeFileSync(f, stringify(d));
+    const texte = runLaunchCheck({ root, env: GOOD_ENV }).map((x) => x.text);
+    expect(texte.some((t) => t.startsWith('MISTRAL_API_KEY fehlt'))).toBe(true);
+    expect(runLaunchCheck({ root, env: { ...GOOD_ENV, MISTRAL_API_KEY: KEY } }).some((x) => x.text.includes('MISTRAL'))).toBe(false);
+    d.floorplan_ai = false;
+    writeFileSync(f, stringify(d));
+    expect(runLaunchCheck({ root, env: { ...GOOD_ENV, MISTRAL_API_KEY: KEY } })).toEqual([]);
+    expect(runLaunchHinweise({ root, env: { MISTRAL_API_KEY: KEY } })).toHaveLength(1);
+    expect(runLaunchHinweise({ root, env: {} })).toEqual([]);
   });
 });
