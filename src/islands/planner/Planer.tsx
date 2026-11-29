@@ -406,8 +406,6 @@ export function Planer({ webgl, leicht, stilpakete = [] }: { webgl: boolean; lei
               </button>
             </div>
           </div>
-          <Projektleiste onSenden={() => setSenden(true)} />
-          <Absenden offen={senden} onSchliessen={() => setSenden(false)} webgl={webgl} leicht={leicht} />
           <div className="planer-arbeit">
             <div className="planer-buehne">
               {/* drawing area and status message share one box, so on small screens the guide (in flow above it)
@@ -433,6 +431,9 @@ export function Planer({ webgl, leicht, stilpakete = [] }: { webgl: boolean; lei
             </div>
             <Seitenleiste webgl={webgl} />
           </div>
+          {/* below the work area, so the drawing area keeps its position (and nothing shifts while drawing) */}
+          <Projektleiste onSenden={() => setSenden(true)} />
+          <Absenden offen={senden} onSchliessen={() => setSenden(false)} webgl={webgl} leicht={leicht} />
         </>
       )}
       <p className="planer-hinweis" data-planer-hinweis="">
