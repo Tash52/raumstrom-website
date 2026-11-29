@@ -156,8 +156,9 @@ test.describe('Kontakt-API (Produktions-Build + Mailpit)', () => {
     await expect(page.locator('[data-altcha-platz]')).toBeVisible();
     await expect(page.locator('altcha-widget')).toBeVisible();
     await expect(page.locator('altcha-widget input[type="checkbox"]')).toBeVisible();
-    await expect(page.getByRole('checkbox', { name: /Roboter/i })).toBeVisible();
     await expect(page.locator('altcha-widget input[name="altcha"]')).toHaveValue(/.{40,}/, { timeout: 30_000 });
+    // The proof of work starts on load, so the label is checked in its final (verified) state.
+    await expect(page.locator('altcha-widget').getByRole('checkbox', { name: /Roboter|Überprüft/i })).toBeVisible();
     expect(await page.locator('altcha-widget [style]').count()).toBe(0);
     await expect(page.locator('altcha-widget a[href*="altcha.org"]')).toHaveCount(0);
     const { violations } = await new AxeBuilder({ page }).include('#kontakt-formular').analyze();
