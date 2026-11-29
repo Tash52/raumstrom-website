@@ -1,6 +1,6 @@
 // planner-export (Phase 6): draft only on click (save, reopen, delete), project file export/import,
-// submit dialog up to "Was wird übertragen?" and sending (POST /api/planner/submit mocked with page.route
-// while the real route lives on the backend-api branch), field errors from the answer, internal viewer
+// submit dialog up to "Was wird übertragen?" and sending (request body checked via page.route, plus one run
+// against the real POST /api/planner/submit), field errors from the answer, internal viewer
 // /planer/ansehen/ with JSON and GLB. Zero foreign requests, no CSP violations.
 // Screenshots for the report: E2E_SCREENSHOTS=1 writes docs/agent-reports/screenshots/6-planner-export-*.png.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -260,6 +260,26 @@ test.describe('Raumplaner: Export und Absenden', () => {
     await expect(d.locator('#planer-anfrage-email')).toHaveAttribute('aria-invalid', 'true');
     await expect(d.locator('[data-anfrage-fehler]')).toContainText('Bitte prüfen Sie die markierten Angaben.');
     await bild(page, 'feldfehler');
+    await pruefen();
+  });
+
+  test('Absenden gegen die echte Route: Server nimmt alle erzeugten Dateien an', async ({ page, baseURL }) => {
+    test.setTimeout(180_000);
+    const pruefen = await beobachten(page, baseURL!);
+    await mitVorlage(page, '1-zimmer');
+    await page.click('[data-planer-senden]');
+    await fuelleFormular(page);
+    const d = page.locator('dialog.anfrage-dialog');
+    await d.locator('[data-anfrage-weiter]').click();
+    await expect(d.locator('[data-anfrage-absenden]')).toBeVisible({ timeout: 120_000 });
+    const [antwort] = await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/planner/submit'), { timeout: 120_000 }), d.locator('[data-anfrage-absenden]').click()]);
+    const json = (await antwort.json()) as { ok: boolean; fehler?: Record<string, string>; nachricht?: string };
+    // 200: mailed (Mailpit with SMTP running). 502: every check passed, only the SMTP delivery failed
+    // (E2E_MAILPIT=extern with an HTTP-only stub). Never a field error or 4xx for the generated files.
+    expect(json.fehler, JSON.stringify(json)).toBeUndefined();
+    expect([200, 502], JSON.stringify(json)).toContain(antwort.status());
+    if (antwort.status() === 200) await expect(d.locator('[data-anfrage-fertig]')).toBeVisible();
+    else await expect(d.locator('[data-anfrage-fehler]')).toContainText('konnte gerade nicht gesendet werden');
     await pruefen();
   });
 });

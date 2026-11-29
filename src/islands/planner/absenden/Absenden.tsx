@@ -1,10 +1,11 @@
 // Submit dialog of the planner (planner-export, Briefing 7.4). Step 1: contact form with privacy notice
 // (acknowledgement, Art. 6 (1) b GDPR), ALTCHA (loaded on first focus), honeypot. Step 2: the files are
 // generated in the browser and listed ("Was wird übertragen?") with sizes before the customer clicks
-// "Absenden". Step 3: upload with progress (XHR), CSRF token from /api/csrf, field errors from the
+// "Absenden". Step 3: upload with progress (sendeMitFortschritt, shared with the contact form), CSRF token from /api/csrf, field errors from the
 // server answer (PlanerAntwort) shown at the fields. Contract: src/components/forms/planer-schnittstelle.ts.
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { CSRF_URL, FELD, LIMITS, OBJEKTARTEN, PLANER_ACCEPT, PLANER_ENDPOINT, type PlanerFeld } from '../../../components/forms/planer-schnittstelle.ts';
+import { CSRF_URL, FELD, LIMITS, OBJEKTARTEN, PLANER_ENDPOINT, type PlanerFeld } from '../../../components/forms/planer-schnittstelle.ts';
+import { sendeMitFortschritt } from '../../../components/forms/hochladen.ts';
 import type { AltchaElement } from '../../../components/forms/altcha-widget.ts';
 import {
   type Fehler,
@@ -96,30 +97,6 @@ function Vorschau({ datei, titel }: { datei: File; titel: string }) {
   return <canvas ref={ref} className="anfrage-vorschau" role="img" aria-label={titel} width={240} height={180} />;
 }
 
-/** POST with upload progress (fetch has none). */
-function sende(daten: FormData, fortschritt: (a: number) => void): Promise<{ status: number; json: unknown }> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', PLANER_ENDPOINT);
-    xhr.setRequestHeader('Accept', PLANER_ACCEPT);
-    xhr.responseType = 'text';
-    xhr.timeout = 180_000;
-    xhr.upload.onprogress = (e) => e.lengthComputable && fortschritt(e.loaded / e.total);
-    xhr.onload = () => {
-      let json: unknown = null;
-      try {
-        json = JSON.parse(xhr.responseText);
-      } catch {
-        /* non-JSON answer */
-      }
-      resolve({ status: xhr.status, json });
-    };
-    xhr.onerror = () => reject(new Error('netz'));
-    xhr.ontimeout = () => reject(new Error('zeit'));
-    xhr.send(daten);
-  });
-}
-
 export function Absenden({ offen, onSchliessen, webgl, leicht }: { offen: boolean; onSchliessen: () => void; webgl: boolean; leicht: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -203,7 +180,19 @@ export function Absenden({ offen, onSchliessen, webgl, leicht }: { offen: boolea
       }
       const r = await fetch(CSRF_URL, { credentials: 'same-origin', headers: { accept: 'application/json' } });
       const csrf = ((await r.json().catch(() => ({}))) as { token?: string }).token ?? '';
-      const antwort = await sende(baueFormData(angaben, dateien, { altcha: payload, csrf }), setUpload);
+      const antwort = await sendeMitFortschritt(PLANER_ENDPOINT, baueFormData(angaben, dateien, { altcha: payload, csrf }), {
+        onFortschritt: (f) => setUpload(f.anteil ?? 0),
+        timeoutMs: 180_000,
+      });
+      if (!antwort.ok) {
+        setPhase('pruefen');
+        return zeigeFehler(
+          {},
+          antwort.grund === 'zu-langsam'
+            ? 'Die Verbindung ist zu langsam für diese Datenmenge. Bitte lassen Sie Fotos weg oder versuchen Sie es mit einer schnelleren Verbindung erneut.'
+            : 'Die Verbindung ist fehlgeschlagen. Bitte prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.',
+        );
+      }
       const erg = werteAntwortAus(antwort.status, antwort.json);
       if (erg.ok) {
         setPhase('fertig');

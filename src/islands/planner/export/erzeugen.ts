@@ -2,7 +2,8 @@
 // project JSON, plus the optional photos (downscaled). Nothing is uploaded here.
 import type { Projekt } from '../../../lib/geometry/index.ts';
 import type { PlanerDateien } from '../../../lib/export/anfrage.ts';
-import { verkleinereFoto } from '../../../lib/export/foto-verkleinern.ts';
+import { LIMITS } from '../../../components/forms/planer-schnittstelle.ts';
+import { verkleinereBild } from '../../../components/forms/bild-verkleinern.ts';
 import { erzeugeZusammenfassung } from '../../../lib/export/pdf/zusammenfassung.ts';
 import { projektBytes } from '../../../lib/export/projekt-datei.ts';
 import regularUrl from '../../../lib/export/schriften/archivo-regular.ttf?url';
@@ -53,7 +54,7 @@ export async function erzeugeDateien(
   const fotos: File[] = [];
   for (const [i, f] of eingabe.fotos.entries()) {
     melde('fotos', i / Math.max(1, eingabe.fotos.length));
-    fotos.push(await verkleinereFoto(f));
+    fotos.push(await verkleinereBild(f, { maxKante: LIMITS.foto.zielKante }));
   }
   return { modell, projekt, zusammenfassung, renders, fotos };
 }
