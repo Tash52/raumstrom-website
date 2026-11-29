@@ -3,6 +3,8 @@
 import { FELD, type KontaktAntwort } from './kontakt-schnittstelle.ts';
 import type { AltchaElement } from './altcha-widget.ts';
 import { erstesFehlerfeld, fehlerName } from './formular-hilfen.ts';
+import { verkleinereBilder, STANDARD_KANTE } from './bild-verkleinern.ts';
+import { sendeMitFortschritt } from './hochladen.ts';
 
 const form = document.getElementById('kontakt-formular') as HTMLFormElement | null;
 
@@ -13,6 +15,7 @@ if (form) {
   const status = document.getElementById('kontakt-status') as HTMLElement;
   const erfolg = document.getElementById('kontakt-erfolg') as HTMLElement;
   const senden = document.getElementById('kontakt-senden') as HTMLButtonElement;
+  const fortschritt = document.getElementById('kontakt-fortschritt') as HTMLProgressElement | null;
 
   const maxDateien = Number(form.dataset.maxDateien);
   const maxDateiBytes = Number(form.dataset.maxDateiBytes);
@@ -28,17 +31,30 @@ if (form) {
 
   form.noValidate = true; // our messages replace the browser bubbles
 
-  // ALTCHA spam protection (backend-api): loaded on demand into [data-altcha-platz], writes the field "altcha".
+  // ALTCHA spam protection (backend-api): loaded only when someone starts filling in the form (first focus
+  // or touch inside it) or at the latest on submit, into [data-altcha-platz]; writes the field "altcha".
+  // The proof of work starts right after loading, so it is usually done before sending.
   let altcha: AltchaElement | null = null;
   const altchaPlatz = form.querySelector<HTMLElement>('[data-altcha-platz]');
-  const altchaLaden = altchaPlatz
-    ? import('./altcha-widget.ts')
-        .then((m) => (altcha = m.bindeAltchaEin(altchaPlatz, FELD.altcha)))
-        .catch(() => null)
-    : Promise.resolve(null);
+  let altchaLaden: Promise<AltchaElement | null> | null = null;
+  function ladeAltcha(starten: boolean): Promise<AltchaElement | null> {
+    altchaLaden ??= altchaPlatz
+      ? import('./altcha-widget.ts')
+          .then((m) => {
+            altcha = m.bindeAltchaEin(altchaPlatz, FELD.altcha);
+            if (starten) customElements.whenDefined('altcha-widget').then(() => altcha?.verify().catch(() => null));
+            return altcha;
+          })
+          .catch(() => null)
+      : Promise.resolve(null);
+    return altchaLaden;
+  }
+  const beimStart = () => void ladeAltcha(true);
+  form.addEventListener('focusin', beimStart, { once: true });
+  form.addEventListener('pointerdown', beimStart, { once: true });
 
   async function altchaPayload(): Promise<boolean> {
-    const w = await altchaLaden;
+    const w = await ladeAltcha(false);
     if (!w) return false;
     if (w.getState() === 'verified' && feld(FELD.altcha)?.value) return true;
     status.textContent = 'Der Spam-Schutz wird geprüft.';
@@ -125,12 +141,24 @@ if (form) {
     if (!nachricht) f[FELD.nachricht] = 'Bitte beschreiben Sie kurz Ihr Vorhaben.';
     else if (nachricht.length < nachrichtMin) f[FELD.nachricht] = `Bitte schreiben Sie mindestens ${nachrichtMin} Zeichen.`;
     const dateien = [...(feld(FELD.fotos)!.files ?? [])];
+    // Sizes are checked after the photos were downscaled in the browser (groessenFehler).
     if (dateien.length > maxDateien) f[FELD.fotos] = `Bitte wählen Sie höchstens ${maxDateien} Fotos aus.`;
-    else if (dateien.some((d) => d.size > maxDateiBytes)) f[FELD.fotos] = `Ein Foto ist größer als ${mb(maxDateiBytes)}. Bitte wählen Sie kleinere Dateien.`;
-    else if (dateien.reduce((s, d) => s + d.size, 0) > maxGesamtBytes) f[FELD.fotos] = `Alle Fotos zusammen dürfen höchstens ${mb(maxGesamtBytes)} groß sein.`;
     else if (dateien.some((d) => d.type && !typen.includes(d.type))) f[FELD.fotos] = 'Bitte wählen Sie nur Bilder im Format JPG, PNG, WebP oder HEIC aus.';
     if (!feld(FELD.einwilligung)!.checked) f[FELD.einwilligung] = 'Bitte stimmen Sie der Verarbeitung Ihrer Angaben zu, damit wir Ihre Anfrage bearbeiten können.';
     return f;
+  }
+
+  function groessenFehler(dateien: File[]): string | null {
+    if (dateien.some((d) => d.size > maxDateiBytes)) return `Ein Foto ist größer als ${mb(maxDateiBytes)}. Bitte wählen Sie kleinere Dateien.`;
+    if (dateien.reduce((s, d) => s + d.size, 0) > maxGesamtBytes) return `Alle Fotos zusammen dürfen höchstens ${mb(maxGesamtBytes)} groß sein.`;
+    return null;
+  }
+
+  function zeigeFortschritt(anteil: number | null) {
+    if (!fortschritt) return;
+    fortschritt.hidden = false;
+    if (anteil === null) fortschritt.removeAttribute('value');
+    else fortschritt.value = Math.round(anteil * 100);
   }
 
   for (const name of Object.values(FELD)) {
@@ -168,15 +196,45 @@ if (form) {
         zeigeZusammenfassung('Der Spam-Schutz konnte nicht geprüft werden. Bitte laden Sie die Seite neu oder schreiben Sie uns direkt per E-Mail.', {});
         return;
       }
+      const daten = new FormData(form);
+      const original = daten.getAll(FELD.fotos).filter((d): d is File => d instanceof File && d.size > 0);
+      daten.delete(FELD.fotos);
+      if (original.length) status.textContent = 'Die Fotos werden für den Versand verkleinert.';
+      const fotos = await verkleinereBilder(original, { maxKante: STANDARD_KANTE });
+      const zuGross = groessenFehler(fotos);
+      if (zuGross) {
+        setFehler(FELD.fotos, zuGross);
+        zeigeZusammenfassung('Bitte prüfen Sie eine Angabe', { [FELD.fotos]: zuGross });
+        return;
+      }
+      for (const d of fotos) daten.append(FELD.fotos, d);
       status.textContent = 'Ihre Anfrage wird gesendet.';
       await holeCsrf();
-      const daten = new FormData(form);
-      const fotos = daten.getAll(FELD.fotos).filter((d) => d instanceof File && d.size > 0);
-      daten.delete(FELD.fotos);
-      for (const d of fotos) daten.append(FELD.fotos, d);
+      daten.set(FELD.csrf, feld(FELD.csrf)!.value);
+      daten.set(FELD.altcha, feld(FELD.altcha)?.value ?? '');
       if (!daten.get(FELD.altcha)) daten.delete(FELD.altcha);
-      const res = await fetch(form.action, { method: 'POST', body: daten, headers: { accept: 'application/json' }, signal: AbortSignal.timeout(60_000) });
-      const antwort = (await res.json().catch(() => null)) as KontaktAntwort | null;
+      const gross = fotos.length > 0;
+      if (gross) zeigeFortschritt(0);
+      const ergebnis = await sendeMitFortschritt(form.action, daten, {
+        onFortschritt: (f) => {
+          if (!gross) return;
+          zeigeFortschritt(f.anteil);
+          if (f.anteil !== null) status.textContent = `Ihre Anfrage wird gesendet: ${Math.round(f.anteil * 100)} %.`;
+        },
+      });
+      if (!ergebnis.ok) {
+        altcha?.reset();
+        const text =
+          ergebnis.grund === 'zu-langsam'
+            ? 'Die Verbindung ist für diese Fotos zu langsam. Bitte senden Sie weniger Fotos oder versuchen Sie es mit einer schnelleren Verbindung.'
+            : ergebnis.grund === 'zeit'
+              ? 'Die Übertragung hat zu lange gedauert. Bitte versuchen Sie es mit weniger Fotos erneut.'
+              : 'Die Verbindung ist fehlgeschlagen. Bitte prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.';
+        zeigeZusammenfassung(text, {});
+        return;
+      }
+      const antwort = ergebnis.json as KontaktAntwort | null;
+      const res = { ok: ergebnis.status >= 200 && ergebnis.status < 300 };
       if (res.ok && antwort?.ok) {
         form.hidden = true;
         status.textContent = '';
@@ -196,6 +254,7 @@ if (form) {
     } catch {
       zeigeZusammenfassung('Die Verbindung ist fehlgeschlagen. Bitte prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.', {});
     } finally {
+      if (fortschritt) fortschritt.hidden = true;
       senden.removeAttribute('aria-disabled');
       senden.disabled = false;
       status.textContent = '';
