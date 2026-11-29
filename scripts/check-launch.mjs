@@ -1,14 +1,25 @@
-// npm run check:launch [-- --allow-placeholders] [-- --write-platzhalter]
+// npm run check:launch [-- --allow-placeholders] [-- --write-platzhalter] [-- --dns]
+// SPF/DKIM/DMARC (DoH via cloudflare-dns.com) run in the full check (npm run build, check:launch) and
+// with --dns; staging and PLATZHALTER.md stay offline and deterministic. LAUNCH_DNS=aus skips them.
 // Fails while anything is open. The production build runs it; staging uses --allow-placeholders.
 // Schema errors always fail, also with --allow-placeholders.
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { KATEGORIEN, renderChecklist, runLaunchCheck } from './lib/launch-check.mjs';
+import { KATEGORIEN, renderChecklist, runLaunchCheck, runMailDnsCheck } from './lib/launch-check.mjs';
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const allow = process.argv.includes('--allow-placeholders');
 const findings = runLaunchCheck({ root });
+const dns = (!allow || process.argv.includes('--dns')) && process.env.LAUNCH_DNS !== 'aus';
+const warnungen = [];
+if (dns) {
+  const r = await runMailDnsCheck({ root });
+  findings.push(...r.findings);
+  warnungen.push(...r.warnungen);
+} else {
+  warnungen.push('SPF/DKIM/DMARC nicht geprüft (nur im vollen Launch-Check, npm run check:launch).');
+}
 
 if (process.argv.includes('--write-platzhalter')) {
   writeFileSync(path.join(root, 'PLATZHALTER.md'), renderChecklist(findings.filter((f) => !f.fatal)));
@@ -27,6 +38,11 @@ for (const k of KATEGORIEN) {
 if (fatal.length) {
   console.error('\nUngültige Einstellungen (immer ein Fehler):');
   for (const f of fatal) console.error(`  - ${f.datei}: ${f.text}`);
+}
+
+if (warnungen.length) {
+  console.warn('\nHinweise (blockieren nicht):');
+  for (const w of warnungen) console.warn(`  - ${w}`);
 }
 
 console.log(`\nLaunch-Check: ${open.length} offene(r) Punkt(e), ${fatal.length} Fehler.`);

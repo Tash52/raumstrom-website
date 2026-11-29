@@ -39,6 +39,8 @@ export const envSchema = z.object({
    * (e.g. Mailpit in E2E). Ignored as soon as firma.yaml has a real address.
    */
   MAIL_TO_STAGING: z.preprocess((v) => (v === '' ? undefined : v), z.email({ error: 'keine gültige E-Mail-Adresse' }).optional()),
+  /** DKIM selector(s) of the mail provider, comma separated; only read by the launch check (SPF/DKIM/DMARC). */
+  DKIM_SELECTOR: z.string().optional(),
   /** Only needed when features.floorplan_ai is true (Phase 6). */
   MISTRAL_API_KEY: z.string().optional(),
 });

@@ -3,7 +3,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
-import { createServer } from 'node:net';
+import { connect, createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { brotliDecompressSync, gunzipSync } from 'node:zlib';
@@ -117,7 +117,11 @@ writeFileSync(path.join(client, 'pdfjs/anderes.mjs'), 'export {};');
 // Stands in for Astro's handler: reports the headers it receives.
 writeFileSync(
   path.join(dist, 'server/entry.mjs'),
-  `export function handler(req, res) { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({ method: req.method, headers: req.headers, body: 'x'.repeat(2000) })); }\n`,
+  `export function handler(req, res) {
+  // Like the API body reader on a too slow upload: answer 408 without reading the body.
+  if (req.url.startsWith('/api/langsam')) { res.statusCode = 408; res.setHeader('Content-Type', 'text/plain; charset=utf-8'); return res.end('zu langsam'); }
+  res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({ method: req.method, headers: req.headers, body: 'x'.repeat(2000) }));
+}\n`,
 );
 const envFile = path.join(dist, '.env');
 writeFileSync(envFile, '');
@@ -299,5 +303,42 @@ describe("Server: Worker-CSP für pdf.js", () => {
     expect(WASM_WORKER_CSP).not.toMatch(/'unsafe-(inline|eval)'/);
     expect(anderes.headers['content-security-policy']).toBe(FALLBACK_CSP);
     expect(kodiert.headers['content-security-policy']).toBe(FALLBACK_CSP);
+  });
+});
+
+// Slow upload: headers announce a large body, the client then sends 1 byte every 200 ms.
+function trickle(port: number, p: string): Promise<{ response: string; closedAfter: number }> {
+  return new Promise((resolve, reject) => {
+    const t0 = Date.now();
+    let response = '';
+    const c = connect(port, '127.0.0.1', () => {
+      c.write(`POST ${p} HTTP/1.1\r\nHost: raumstrom.de\r\nContent-Type: application/octet-stream\r\nContent-Length: 1000000\r\n\r\nabc`);
+    });
+    const iv = setInterval(() => c.writable && c.write('x'), 200);
+    const guard = setTimeout(() => { clearInterval(iv); c.destroy(); reject(new Error(`Socket nach 15 s noch offen: ${response}`)); }, 15_000);
+    c.on('data', (d) => (response += d.toString()));
+    c.on('error', () => {});
+    c.on('close', () => { clearInterval(iv); clearTimeout(guard); resolve({ response, closedAfter: Date.now() - t0 }); });
+  });
+}
+
+describe('Server: Socket nach frühem 408', () => {
+  it('Connection: close, vollständige Antwort, Socket trotz weiter tröpfelndem Body nach ≤ 3 s zu', async () => {
+    const { response, closedAfter } = await trickle(direct, '/api/langsam');
+    expect(response).toMatch(/^HTTP\/1\.1 408 /);
+    expect(response).toMatch(/\r\nConnection: close\r\n/i);
+    expect(response).not.toMatch(/keep-alive/i);
+    expect(response).toContain('zu langsam');
+    expect(closedAfter).toBeLessThan(3_000);
+  });
+  it('405 auf statischem Pfad mit unvollständigem Body schließt ebenso', async () => {
+    const { response, closedAfter } = await trickle(direct, '/kontakt/');
+    expect(response).toMatch(/^HTTP\/1\.1 405 /);
+    expect(response).toMatch(/\r\nConnection: close\r\n/i);
+    expect(closedAfter).toBeLessThan(3_000);
+  });
+  it('normale Anfragen behalten Keep-Alive', async () => {
+    const r = await request(direct, 'GET', '/api/echo');
+    expect(r.headers.connection).toBe('keep-alive');
   });
 });

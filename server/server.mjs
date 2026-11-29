@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadDotEnv, parseEnv } from './env.mjs';
 import { WASM_WORKER_CSP, WASM_WORKERS } from './csp.mjs';
+import { closeAfterEarlyResponse } from './early-close.mjs';
 import { applySecurityHeaders } from './headers.mjs';
 import { prepareProxyHeaders } from './proxy.mjs';
 import { loadPagePolicies, resolveStatic, routeKey, sendFile } from './static.mjs';
@@ -25,6 +26,11 @@ if (!parsed.ok) {
   process.exit(1);
 }
 const { HOST, PORT, TRUST_PROXY } = parsed.env;
+// glibc reads MALLOC_ARENA_MAX only at process start; npm start sets 2 (docs/DEPLOYMENT.md).
+// Without it, parallel image uploads (HEIC/sharp) raise the peak by about 110 MB.
+if (process.platform === 'linux' && !process.env.MALLOC_ARENA_MAX) {
+  console.warn('Hinweis: MALLOC_ARENA_MAX ist nicht gesetzt. Für den Betrieb MALLOC_ARENA_MAX=2 setzen (docs/DEPLOYMENT.md).');
+}
 // Test-only run ID (E2E isolation); empty in production, then any ?lauf= value is answered with 409.
 const LAUF_ID = process.env.RAUMSTROM_LAUF_ID ?? '';
 
@@ -108,6 +114,8 @@ async function handle(req, res) {
 }
 
 const server = http.createServer((req, res) => {
+  // Error answers before the body is read (408 slow upload, 413, 405 …): close instead of draining.
+  closeAfterEarlyResponse(req, res);
   handle(req, res).catch((err) => {
     // Only class and code: messages can contain request data (paths, header values, user input).
     const code = typeof err?.code === 'string' && /^[A-Z0-9_]{2,40}$/.test(err.code) ? ` ${err.code}` : '';
