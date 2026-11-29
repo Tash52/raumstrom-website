@@ -12,6 +12,7 @@ import {
   ANNAHME,
   ANNAHME_KLEIN,
   ANNAHME_PRO_CLIENT,
+  BYTE_BUDGET,
   EINMAL,
   KLEIN_BODY,
   LIMITS,
@@ -111,9 +112,16 @@ export async function verarbeiteKontakt(request: Request, d: KontaktAbhaengigkei
     // Reading the body (N-2): a slot only for the read itself. Small bodies have their own pool; large ones
     // may displace the slowest reader. Bounded by size, a deadline and a minimum rate (slowloris).
     const grenzen = { ...BODY_GRENZEN, ...d.bodyGrenzen };
+    // Byte budget per client, shared with the planner (N-4): one maximum body at a time, 150 MiB per hour.
+    const bytes = BYTE_BUDGET.belege(kennung, laenge ?? MAX_BODY);
+    if (!bytes.frei) {
+      protokolliere(`kontakt: byte-budget ${bytes.grund}`);
+      return fehler(429, TEXT.rate, { retryNachS: bytes.retryNachS });
+    }
     const klein = laenge !== null && laenge <= KLEIN_BODY;
     const platz = (klein ? ANNAHME_KLEIN : ANNAHME).belege(laenge ?? MAX_BODY);
     if (!platz) {
+      bytes.frei();
       protokolliere(`kontakt: ausgelastet annahme${klein ? ' klein' : ''}`);
       return fehler(503, TEXT.belegt, { retryNachS: 60 });
     }
@@ -136,6 +144,7 @@ export async function verarbeiteKontakt(request: Request, d: KontaktAbhaengigkei
       }
     } finally {
       platz.frei();
+      bytes.frei();
     }
     const roh = form ? zerlege(form) : null;
     form = undefined; // photos live on in roh.dateien only, released after re-encoding

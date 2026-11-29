@@ -1,0 +1,24 @@
+# Build context for the Dockerfile (backend-api). Secrets, local state and test artefacts never enter the image.
+.env
+.env.*
+!.env.example
+**/*.pem
+**/*.key
+node_modules
+dist
+.astro
+.git
+.github
+.claude
+.vscode
+.idea
+coverage
+test-results
+playwright-report
+tests
+docs
+*.log
+npm-debug.log*
+Dockerfile
+.dockerignore
+compose*.yml
