@@ -179,7 +179,9 @@ export function nimmPipette(ziel: Ziel): boolean {
   const zielKat = teil === 'boden' && kat === 'fliesen' ? 'fliesen' : kat;
   const norm = normalisiereRef(ref, zielKat) ?? ref;
   g.waehle(wahlTeil, norm);
-  st().melde(`Pipette: ${beschreibeRef(norm, farbName)} übernommen. Tippen Sie jetzt auf die Zielfläche.`);
+  // floor tiles have no tiling height: the tile default (halbhoch) is only relevant for walls, do not name it
+  const anzeige = teil === 'boden' ? { ...norm, fliesenhoehe: undefined } : norm;
+  st().melde(`Pipette: ${beschreibeRef(anzeige, farbName)} übernommen. Tippen Sie jetzt auf die Zielfläche.`);
   return true;
 }
 

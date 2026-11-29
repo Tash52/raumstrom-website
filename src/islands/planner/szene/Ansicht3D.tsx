@@ -318,12 +318,15 @@ function entflechteLabels(gruppe: THREE.Group): void {
       if (el.style.display !== 'none') raeume.push(el.getBoundingClientRect());
     } else laengen.push(el);
   }
+  // wall lengths also must not cover each other (narrow screens): the first one shown wins
+  const belegt = [...raeume];
   for (const el of laengen) {
     el.classList.remove('ist-verdeckt');
     if (el.style.display === 'none') continue;
     const r = el.getBoundingClientRect();
-    const ueber = raeume.some((q) => r.left < q.right + 2 && r.right > q.left - 2 && r.top < q.bottom + 2 && r.bottom > q.top - 2);
+    const ueber = belegt.some((q) => r.left < q.right + 2 && r.right > q.left - 2 && r.top < q.bottom + 2 && r.bottom > q.top - 2);
     el.classList.toggle('ist-verdeckt', ueber);
+    if (!ueber) belegt.push(r);
   }
 }
 

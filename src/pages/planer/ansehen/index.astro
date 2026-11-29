@@ -1,0 +1,43 @@
+---
+// Internal viewer for planner requests (planner-export, Briefing 7.4): noindex (therefore not in the
+// sitemap), not linked anywhere. Runs completely in the browser; the dropped file is never uploaded.
+// CSP extra only here and on /raumplaner/: 'wasm-unsafe-eval' for the meshopt decoder of the GLB
+// (WebAssembly bundled in the script, no worker). insertScriptResource replaces the default list,
+// so 'self' is added again.
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import '../../../islands/viewer/ansehen.css';
+
+Astro.csp?.insertScriptResource("'self'");
+Astro.csp?.insertScriptResource("'wasm-unsafe-eval'");
+---
+<BaseLayout title="Planung ansehen (intern) | RAUMSTROM" description="Interner Viewer für Raumplaner-Anfragen." noindex>
+  <section class="viewer-bereich" aria-labelledby="viewer-titel">
+    <div class="viewer-container">
+      <h1 id="viewer-titel">Planung ansehen</h1>
+      <p class="viewer-lead">Intern: Projekt-JSON oder GLB einer Raumplaner-Anfrage hier ablegen. Die Datei wird nur in diesem Browser geöffnet, nichts wird hochgeladen.</p>
+      <div class="viewer" data-viewer data-viewer-zustand="laedt">
+        <div class="viewer-ablage" data-viewer-ablage>
+          <label for="viewer-datei">Datei hierher ziehen oder auswählen (.json, .glb)</label>
+          <input id="viewer-datei" type="file" accept=".json,.glb,application/json,model/gltf-binary" data-viewer-datei />
+          <p class="viewer-status" role="status" aria-live="polite" data-viewer-status></p>
+        </div>
+        <div class="viewer-knoepfe" role="toolbar" aria-label="Ansicht" data-viewer-knoepfe hidden>
+          <button type="button" data-viewer-aktion="schraeg">Schrägansicht</button>
+          <button type="button" data-viewer-aktion="drauf">Draufsicht</button>
+          <button type="button" data-viewer-aktion="decken" aria-pressed="false">Decken zeigen</button>
+        </div>
+        <div class="viewer-arbeit">
+          <div class="viewer-buehne" data-viewer-buehne></div>
+          <div class="viewer-info" data-viewer-info></div>
+        </div>
+      </div>
+      <noscript><p>Der Viewer benötigt JavaScript.</p></noscript>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { starteViewer } from '../../../islands/viewer/viewer.ts';
+  const host = document.querySelector<HTMLElement>('[data-viewer]');
+  if (host) starteViewer(host);
+</script>

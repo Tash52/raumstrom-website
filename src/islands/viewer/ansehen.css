@@ -1,0 +1,93 @@
+/* Internal viewer /planer/ansehen/ (planner-export). */
+.viewer-bereich {
+  padding-block: var(--space-6) var(--space-8);
+}
+.viewer-container {
+  width: min(100% - 2 * var(--gutter), 96rem);
+  margin-inline: auto;
+  display: grid;
+  gap: var(--space-4);
+}
+.viewer-container h1 {
+  font-size: var(--step-3);
+}
+.viewer-lead {
+  max-width: var(--measure);
+}
+.viewer {
+  display: grid;
+  gap: var(--space-3);
+}
+.viewer-ablage {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 2px dashed var(--line-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface-field);
+}
+.viewer-ablage.ist-aktiv {
+  border-color: var(--leitung);
+  background: var(--surface-2);
+}
+.viewer-ablage label {
+  font-weight: var(--weight-ui);
+}
+.viewer-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.viewer-knoepfe[hidden] {
+  display: none;
+}
+.viewer-knoepfe button {
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border) solid var(--line-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.viewer-knoepfe button[aria-pressed='true'] {
+  background: var(--button-bg);
+  color: var(--button-text);
+}
+.viewer :is(button, input):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.viewer-arbeit {
+  display: grid;
+  gap: var(--space-3);
+}
+@media (min-width: 60em) {
+  .viewer-arbeit {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+}
+.viewer-buehne {
+  height: min(70vh, 44rem);
+  min-height: 20rem;
+  border: var(--border) solid var(--line-strong);
+  background: var(--surface-2);
+}
+.viewer-buehne canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.viewer-info dl {
+  display: grid;
+  gap: var(--space-1);
+}
+.viewer-info dt {
+  color: var(--text-muted);
+  font-size: var(--step--1);
+}
+.viewer-info dd {
+  margin-bottom: var(--space-2);
+  overflow-wrap: anywhere;
+}
