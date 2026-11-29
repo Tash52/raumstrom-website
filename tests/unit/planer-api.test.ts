@@ -50,7 +50,7 @@ async function altchaPayload(k: ApiKontext) {
 }
 
 const render = (w = 640, h = 480, fmt: 'png' | 'webp' | 'jpeg' = 'png') => sharp({ create: { width: w, height: h, channels: 3, background: '#d8d2c4' } })[fmt]().toBuffer();
-const datei = (b: Buffer, name: string, type = 'application/octet-stream') => new File([b], name, { type });
+const datei = (b: Buffer, name: string, type = 'application/octet-stream') => new File([new Uint8Array(b)], name, { type });
 
 interface Teile {
   modell?: File[];
