@@ -1,0 +1,31 @@
+# Example for operating the image (backend-api). Behind a TLS reverse proxy on the same host:
+# set TRUST_PROXY=true in .env and let the proxy forward to 127.0.0.1:8080. See docs/DEPLOYMENT.md.
+# Start: docker compose -f compose.prod.yml up -d --build
+name: raumstrom
+services:
+  web:
+    build: .
+    image: raumstrom-website:latest
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8080"
+      MALLOC_ARENA_MAX: "2"
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    mem_limit: 1g
+    memswap_limit: 1g
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3

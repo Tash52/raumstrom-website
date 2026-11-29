@@ -1,0 +1,62 @@
+# syntax=docker/dockerfile:1.7
+# RAUMSTROM website: static pages from dist/client plus the Node server for /api/* (server/server.mjs).
+# Owner: backend-api. Operation, proxy, memory: docs/DEPLOYMENT.md.
+#
+# Build:   docker build -t raumstrom-website .
+#          (runs `npm run build`, which stops while `npm run check:launch` reports open items, including the
+#          mail DNS check; for a staging image: --build-arg BUILD_SCRIPT=build:staging)
+# Run:     docker run --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+#            --memory=1g --memory-swap=1g --restart=unless-stopped \
+#            --cap-drop=ALL --security-opt=no-new-privileges \
+#            --env-file .env -p 127.0.0.1:8080:8080 raumstrom-website
+#          Container memory limit at least 1 GB (image work with sharp/libheif, see docs/DEPLOYMENT.md).
+#          Compose example: compose.prod.yml.
+# Pin the base image by digest in production (docker buildx imagetools inspect node:22.23.4-bookworm-slim).
+
+ARG NODE_IMAGE=node:22.23.4-bookworm-slim
+
+# ---- 1: all dependencies + build ------------------------------------------------------------------------
+FROM ${NODE_IMAGE} AS build
+WORKDIR /app
+ENV NODE_ENV=development \
+    ASTRO_TELEMETRY_DISABLED=1
+# Lockfile install without lifecycle scripts (.npmrc ignore-scripts); sharp/libheif ship prebuilt binaries.
+COPY package.json package-lock.json .npmrc ./
+RUN npm ci --no-audit --no-fund
+COPY . .
+ARG BUILD_SCRIPT=build
+# Optional for builds without network: LAUNCH_DNS=aus skips the mail DNS check (then check once with network).
+ARG LAUNCH_DNS
+ENV LAUNCH_DNS=${LAUNCH_DNS}
+RUN npm run ${BUILD_SCRIPT}
+
+# ---- 2: production dependencies only --------------------------------------------------------------------
+FROM ${NODE_IMAGE} AS deps
+WORKDIR /app
+ENV NODE_ENV=production
+COPY package.json package-lock.json .npmrc ./
+RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
+
+# ---- 3: runtime -----------------------------------------------------------------------------------------
+FROM ${NODE_IMAGE} AS runtime
+WORKDIR /app
+ENV NODE_ENV=production \
+    HOST=0.0.0.0 \
+    PORT=8080 \
+    MALLOC_ARENA_MAX=2 \
+    ASTRO_TELEMETRY_DISABLED=1 \
+    NPM_CONFIG_UPDATE_NOTIFIER=false
+# Remove npm/corepack from the runtime image (not needed to run, smaller attack surface).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+# Files owned by root and read-only for the app user; the app writes nothing (uploads stay in memory).
+COPY --from=deps --chown=root:root /app/node_modules ./node_modules
+COPY --from=build --chown=root:root /app/dist ./dist
+COPY --from=build --chown=root:root /app/server ./server
+COPY --chown=root:root package.json ./
+USER node
+EXPOSE 8080
+# /healthz is answered by server/server.mjs before any other route.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||8080)+'/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+STOPSIGNAL SIGTERM
+CMD ["node", "server/server.mjs"]
