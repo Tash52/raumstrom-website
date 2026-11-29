@@ -2,10 +2,11 @@
 // Responses never contain internals; logs contain only event names, never personal data or IPs.
 import { getServerEnv } from '../../../server/env.mjs';
 import { LIMITS as FORM_LIMITS } from '../../components/forms/kontakt-schnittstelle.ts';
+import { LIMITS as PLANER_LIMITS } from '../../components/forms/planer-schnittstelle.ts';
 import { altchaSchluessel, type AltchaSchluessel } from './altcha.ts';
 import { BODY_GRENZEN } from './body.ts';
 import { ableiten, clientAdresse, clientSchluessel, netzSchluessel48 } from './schluessel.ts';
-import { Annahme, EinmalSpeicher, Parallelitaet, RateLimiter, SchluesselParallelitaet, type LimitErgebnis } from './speicher.ts';
+import { Annahme, ByteBudget, EinmalSpeicher, Parallelitaet, RateLimiter, SchluesselParallelitaet, type LimitErgebnis } from './speicher.ts';
 
 export interface ApiEnv {
   TRUST_PROXY: boolean;
@@ -18,6 +19,7 @@ export interface ApiEnv {
   SMTP_PASS: string;
   MAIL_FROM: string;
   MAIL_TO_STAGING?: string;
+  MISTRAL_API_KEY?: string;
 }
 
 export interface ApiKontext {
@@ -66,6 +68,16 @@ export const LIMITS = {
   bestaetigung: new RateLimiter(2, 23 * 60 * MIN),
   /** All confirmation mails together (L-4): caps backscatter to third-party addresses. */
   bestaetigungGesamt: new RateLimiter(20, 60 * MIN),
+  /** Room planner submissions (POST /api/planner/submit): same scheme as kontakt*, own buckets. */
+  planer: new RateLimiter(5, 15 * MIN),
+  planerNetz: new RateLimiter(20, 15 * MIN),
+  /** SMTP quota for planner mails (large attachments), counted right before sending. */
+  planerGesamt: new RateLimiter(30, 60 * MIN),
+  /** Rejected planner files (bad GLB/PDF/JSON/images) per client: after 3 per hour no more file work. */
+  planerAbgelehnt: new RateLimiter(3, 60 * MIN),
+  /** Floor plan analysis (Modus B, paid API): per client and overall. */
+  grundrissKi: new RateLimiter(3, 60 * MIN),
+  grundrissKiGesamt: new RateLimiter(40, 12 * 60 * MIN),
 };
 export const EINMAL = new EinmalSpeicher();
 
@@ -80,6 +92,21 @@ export const KLEIN_BODY = 256 * 1024;
  */
 export const ANNAHME_KLEIN = new Annahme({ maxSlots: 64, maxBytes: 64 * KLEIN_BODY, schonfristMs: BODY_GRENZEN.schonfristMs, verdraengenUnterBytesProS: 0 });
 export const ANNAHME = new Annahme({ maxSlots: 16, maxBytes: 8 * MAX_BODY, schonfristMs: BODY_GRENZEN.schonfristMs, verdraengenUnterBytesProS: 256 * 1024 });
+/** Planner body limit from the contract (= adapter bodySizeLimit 25 MiB); independent of MAX_BODY. */
+export const PLANER_MAX_BODY = PLANER_LIMITS.maxBodyBytes;
+/**
+ * Own admission pool for planner bodies (contract note): few slots, as each may reserve 25 MiB. Same
+ * displacement rules as ANNAHME (slow or hopeless readers), so planner uploads never block the contact form.
+ */
+export const ANNAHME_PLANER = new Annahme({ maxSlots: 4, maxBytes: 4 * PLANER_MAX_BODY, schonfristMs: BODY_GRENZEN.schonfristMs, verdraengenUnterBytesProS: 256 * 1024 });
+/**
+ * Byte budget per client across contact and planner (N-4 fix 2): at most one maximum body being read at a
+ * time and 150 MiB announced per hour (6 full planner uploads or 7 full contact uploads).
+ */
+export const BYTE_BUDGET = new ByteBudget({ maxGleichzeitig: Math.max(MAX_BODY, PLANER_MAX_BODY), maxProFenster: 150 * 1024 * 1024, fensterMs: 60 * MIN });
+/** Planner processing after reading (file checks, image work, mail): at most 2 at a time, 4 waiting. */
+export const PLANER_PARALLEL = new Parallelitaet(2, 4);
+
 /** Per client at most 2 requests at a time (whole request). */
 export const ANNAHME_PRO_CLIENT = new SchluesselParallelitaet(2);
 /**

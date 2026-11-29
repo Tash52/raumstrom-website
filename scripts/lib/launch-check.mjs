@@ -12,6 +12,7 @@ import {
 import { BLOCK_RE, bedingungErfuellt, renderMitFirma, wendeBloeckeAn } from '../../src/lib/content/rechtstext.ts';
 import { siteConfig } from '../../server/site.mjs';
 import { listFiles, rel } from './files.mjs';
+import { absenderDomain, pruefeMailDns } from './mail-dns.mjs';
 
 export const KATEGORIEN = ['Rechtliches', 'Kontaktdaten', 'Fotos', 'Texte', 'Technik'];
 const PLACEHOLDER = /\[\[PLATZHALTER:\s*([^\]]+?)\s*\]\]/g;
@@ -133,6 +134,30 @@ export function runLaunchCheck({ root, env = process.env }) {
 }
 
 /**
+ * SPF/DKIM/DMARC of the sender domain (async, network via DoH). Missing records are open items
+ * (art 'Mail-DNS'); anything that could not be checked is a warning only.
+ * @param {{ root: string, env?: Record<string, string | undefined>, fetch?: typeof fetch, timeoutMs?: number }} opts
+ * @returns {Promise<{ findings: Finding[], warnungen: string[] }>}
+ */
+export async function runMailDnsCheck({ root, env = process.env, fetch: f, timeoutMs }) {
+  const merged = { ...readDotEnv(path.join(root, '.env')), ...env };
+  let firmaDomain;
+  try {
+    firmaDomain = parseYaml(readFileSync(path.join(root, 'src/content/settings/firma.yaml'), 'utf8'))?.domain;
+  } catch {
+    firmaDomain = undefined;
+  }
+  const domain = absenderDomain({ mailFrom: merged.MAIL_FROM, firmaDomain });
+  const befunde = await pruefeMailDns({ domain, selector: merged.DKIM_SELECTOR, firmaDomain, fetch: f, timeoutMs });
+  return {
+    findings: befunde
+      .filter((b) => b.stufe === 'offen')
+      .map((b) => ({ kategorie: 'Technik', art: 'Mail-DNS', datei: 'DNS', text: b.text })),
+    warnungen: befunde.filter((b) => b.stufe === 'warnung').map((b) => b.text),
+  };
+}
+
+/**
  * Validates markers ({{firma.…}}, <!-- wenn … -->) in content files and returns the character
  * ranges of blocks that are currently removed. Comments inside active feature blocks are
  * reminders ("VOR AKTIVIERUNG …") and are listed as open items.
@@ -191,8 +216,8 @@ export function renderChecklist(findings, date = new Date()) {
     '- [ ] Server-Secrets auf dem Server in `.env` gesetzt (Vorlage `.env.example`; `npm run check:launch` prüft sie)',
     '',
   ];
-  // Environment variables differ per machine and are not part of this content checklist.
-  const content = findings.filter((f) => f.art !== 'Umgebungsvariable');
+  // Environment variables and DNS differ per machine/time and are not part of this content checklist.
+  const content = findings.filter((f) => f.art !== 'Umgebungsvariable' && f.art !== 'Mail-DNS');
   for (const k of KATEGORIEN) {
     const items = content.filter((f) => f.kategorie === k);
     if (items.length === 0) continue;

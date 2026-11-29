@@ -112,7 +112,22 @@ export class RateLimiter {
     return { erlaubt: f.anzahl < this.max, retryNachS };
   }
 
+  /** Amount counted in the current window (0 if none). */
+  verbraucht(key: string): number {
+    const f = this.#fenster.get(key);
+    return !f || this.uhr() - f.start >= this.fensterMs ? 0 : f.anzahl;
+  }
+
+  /** Counts `menge` units at once (ByteBudget counts bytes). */
+  addiere(key: string, menge: number): LimitErgebnis {
+    return this.#zaehle(key, menge);
+  }
+
   pruefe(key: string): LimitErgebnis {
+    return this.#zaehle(key, 1);
+  }
+
+  #zaehle(key: string, menge: number): LimitErgebnis {
     const now = this.uhr();
     if (now - this.#letzteBereinigung >= BEREINIGUNG_MS) this.raeume();
     let f = this.#fenster.get(key);
@@ -122,7 +137,7 @@ export class RateLimiter {
       this.#fenster.delete(key);
       this.#fenster.set(key, f);
     }
-    f.anzahl += 1;
+    f.anzahl += menge;
     const retryNachS = Math.max(1, Math.ceil((f.start + this.fensterMs - now) / 1000));
     return { erlaubt: f.anzahl <= this.max, retryNachS };
   }
@@ -202,6 +217,10 @@ export class Parallelitaet {
 export interface Lesevorgang {
   readonly start: number;
   bytes: number;
+  /** Expected body size (declared Content-Length or the limit); set by leseBody. */
+  erwartet?: number;
+  /** Absolute deadline (ms) of the read; set by leseBody. */
+  fristBis?: number;
   /** Set when the pool displaced this reader; leseBody then stops with grund 'verdraengt'. */
   verdraengt: boolean;
   abbrechen?: () => void;
@@ -216,6 +235,27 @@ export interface AnnahmeOptionen {
   /** When the pool is full, readers with an average rate below this may be displaced (slowest first). 0 = never. */
   verdraengenUnterBytesProS: number;
   uhr?: Uhr;
+}
+
+function zuLangsam(v: Lesevorgang, dauer: number, grenze: number): boolean {
+  return (v.bytes * 1000) / dauer < grenze;
+}
+
+/**
+ * N-4 fix 1: a reader that cannot finish before its deadline at its current average rate ends with 408
+ * anyway, so it may be displaced even if it is fast. Holding a slot for the full deadline then needs a
+ * rate that actually completes the body (which is rejected right after, e.g. CSRF), not just 256 KB/s.
+ */
+export function aussichtslos(v: Lesevorgang, now: number): boolean {
+  if (v.erwartet === undefined || v.fristBis === undefined) return false;
+  const dauer = now - v.start;
+  if (dauer <= 0) return false;
+  const rest = Math.max(0, v.erwartet - v.bytes);
+  if (rest === 0) return false;
+  const restZeit = v.fristBis - now;
+  if (restZeit <= 0) return true;
+  const rate = v.bytes / dauer; // bytes per ms
+  return rate <= 0 || rest / rate > restZeit;
 }
 
 /**
@@ -246,7 +286,7 @@ export class Annahme {
       // Pick victims (slowest first) only if displacing them actually makes room; otherwise touch nobody.
       const kandidaten = [...this.#aktiv]
         .map(([v, res]) => ({ v, res, dauer: now - v.start }))
-        .filter((k) => k.dauer > 0 && k.dauer >= this.o.schonfristMs && (k.v.bytes * 1000) / k.dauer < this.o.verdraengenUnterBytesProS)
+        .filter((k) => k.dauer > 0 && k.dauer >= this.o.schonfristMs && (zuLangsam(k.v, k.dauer, this.o.verdraengenUnterBytesProS) || aussichtslos(k.v, now)))
         .sort((a, b) => a.v.bytes / a.dauer - b.v.bytes / b.dauer);
       const opfer: Lesevorgang[] = [];
       let slots = 0;
@@ -303,6 +343,52 @@ export class SchluesselParallelitaet {
       const rest = (this.#laufend.get(key) ?? 1) - 1;
       if (rest <= 0) this.#laufend.delete(key);
       else this.#laufend.set(key, rest);
+    };
+  }
+}
+
+/**
+ * Byte budget per client (SECURITY-REPORT N-4 fix 2), shared by all upload endpoints:
+ * - `reserviert`: sum of the reservations of the bodies this client is reading right now, at most
+ *   `maxGleichzeitig` (one maximum body), so one client can never fill a pool alone;
+ * - `fenster`: bytes announced per client within a fixed window (counted at admission with the declared
+ *   Content-Length, or the limit when it is missing), so repeated large uploads run out.
+ * Keys are the pseudonymous client keys from api.ts; nothing else is stored.
+ */
+export class ByteBudget {
+  readonly #laufend = new Map<string, number>();
+  readonly #fenster: RateLimiter;
+  readonly maxGleichzeitig: number;
+  constructor(o: { maxGleichzeitig: number; maxProFenster: number; fensterMs: number; uhr?: Uhr }) {
+    this.maxGleichzeitig = o.maxGleichzeitig;
+    // A RateLimiter counting bytes instead of requests (same window and cleanup rules).
+    this.#fenster = new RateLimiter(o.maxProFenster, o.fensterMs, 20_000, o.uhr ?? jetzt);
+  }
+
+  get groesse() {
+    return this.#laufend.size;
+  }
+
+  /** Reserves `bytes` for `key`; null if the client is already reading too much or its window is used up. */
+  belege(key: string, bytes: number): { frei: () => void } | { frei?: undefined; grund: 'gleichzeitig' | 'fenster'; retryNachS: number } {
+    const b = Math.max(0, Math.ceil(bytes));
+    const laufend = this.#laufend.get(key) ?? 0;
+    if (laufend + b > this.maxGleichzeitig) return { grund: 'gleichzeitig', retryNachS: 60 };
+    const stand = this.#fenster.stand(key);
+    if (!stand.erlaubt || this.#fenster.verbraucht(key) + b > this.#fenster.max) {
+      return { grund: 'fenster', retryNachS: Math.max(stand.retryNachS, 60) };
+    }
+    this.#fenster.addiere(key, b);
+    this.#laufend.set(key, laufend + b);
+    let frei = false;
+    return {
+      frei: () => {
+        if (frei) return;
+        frei = true;
+        const rest = (this.#laufend.get(key) ?? b) - b;
+        if (rest <= 0) this.#laufend.delete(key);
+        else this.#laufend.set(key, rest);
+      },
     };
   }
 }

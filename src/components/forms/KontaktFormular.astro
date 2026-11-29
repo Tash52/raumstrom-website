@@ -91,6 +91,7 @@ const mb = (b: number) => `${Math.round(b / 1024 / 1024)} MB`;
   <div class="aktionen">
     <Button type="submit" groesse="l" icon="arrow-right" id="kontakt-senden">Anfrage senden</Button>
     <p class="status" id="kontakt-status" role="status" aria-live="polite"></p>
+    <progress class="fortschritt" id="kontakt-fortschritt" max="100" value="0" aria-label="Fortschritt des Uploads" hidden></progress>
   </div>
 </form>
 
@@ -142,6 +143,17 @@ const mb = (b: number) => `${Math.round(b / 1024 / 1024)} MB`;
   }
 
   .status:empty {
+    display: none;
+  }
+
+  .fortschritt {
+    flex: 1 1 12rem;
+    max-width: 20rem;
+    height: 0.5rem;
+    accent-color: var(--leitung);
+  }
+
+  .fortschritt[hidden] {
     display: none;
   }
 

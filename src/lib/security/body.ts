@@ -47,7 +47,11 @@ export async function leseBody(request: Request, g: BodyGrenzen, vorgang?: Lesev
     // Resolves the pending read() with done: true.
     reader.cancel().catch(() => {});
   };
-  if (vorgang) vorgang.abbrechen = () => stoppe('verdraengt');
+  if (vorgang) {
+    vorgang.abbrechen = () => stoppe('verdraengt');
+    vorgang.erwartet = g.maxBytes;
+    vorgang.fristBis = start + g.maxDauerMs;
+  }
 
   const waechter = setInterval(() => {
     const dauer = Date.now() - start;

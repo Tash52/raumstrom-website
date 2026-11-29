@@ -98,7 +98,6 @@ test.describe('Kontakt-API (Produktions-Build + Mailpit)', () => {
     const kunde = `kunde-${marker}@beispiel.test`;
     await page.setExtraHTTPHeaders({ 'x-forwarded-for': ipFuer(info.title, info.project.name) });
     await page.goto('/kontakt/');
-    await expect(page.locator('altcha-widget')).toHaveCount(1);
     await formularAusfuellen(page, marker, kunde);
     await page.locator('#feld-anliegen').selectOption('wallbox');
     await page.locator('#feld-fotos').setInputFiles([
@@ -143,14 +142,23 @@ test.describe('Kontakt-API (Produktions-Build + Mailpit)', () => {
       if (/Content Security Policy|Refused to/i.test(m.text())) csp.push(m.text());
     });
     await page.setExtraHTTPHeaders({ 'x-forwarded-for': ipFuer(info.title, info.project.name) });
+    const altchaAbrufe: string[] = [];
+    page.on('request', (r) => {
+      if (new URL(r.url()).pathname === '/api/altcha') altchaAbrufe.push(r.url());
+    });
     await page.goto('/kontakt/');
+    // Phase 6: the widget (and its challenge) loads only once someone starts filling in the form.
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('altcha-widget')).toHaveCount(0);
+    expect(altchaAbrufe).toEqual([]);
+    await page.locator('#feld-name').focus(); // loads the widget and starts the proof of work
     // QA B1: widget and its checkbox are visible (the mount point must not carry the class "altcha").
     await expect(page.locator('[data-altcha-platz]')).toBeVisible();
     await expect(page.locator('altcha-widget')).toBeVisible();
     await expect(page.locator('altcha-widget input[type="checkbox"]')).toBeVisible();
-    await expect(page.getByRole('checkbox', { name: /Roboter/i })).toBeVisible();
-    await page.locator('#feld-name').focus(); // auto="onfocus" starts the proof of work
     await expect(page.locator('altcha-widget input[name="altcha"]')).toHaveValue(/.{40,}/, { timeout: 30_000 });
+    // The proof of work starts on load, so the label is checked in its final (verified) state.
+    await expect(page.locator('altcha-widget').getByRole('checkbox', { name: /Roboter|Überprüft/i })).toBeVisible();
     expect(await page.locator('altcha-widget [style]').count()).toBe(0);
     await expect(page.locator('altcha-widget a[href*="altcha.org"]')).toHaveCount(0);
     const { violations } = await new AxeBuilder({ page }).include('#kontakt-formular').analyze();
