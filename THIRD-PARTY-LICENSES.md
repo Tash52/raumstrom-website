@@ -20,7 +20,7 @@ Projektregel: nur MIT, Apache-2.0, BSD, ISC (und gleich oder freizügigere Lizen
 
 LGPL-Bibliotheken werden unverändert und als austauschbare Einheit genutzt (dynamisch gelinkt bzw. eigener Chunk). MPL-2.0-Werkzeuge werden unverändert genutzt und nicht ausgeliefert.
 
-## Laufzeit- und Build-Abhängigkeiten (339)
+## Laufzeit- und Build-Abhängigkeiten (340)
 
 Plattform-spezifische optionale Pakete (z. B. `@img/sharp-*`, `lightningcss-*`) werden nur für das jeweilige Betriebssystem installiert.
 
@@ -262,6 +262,7 @@ Plattform-spezifische optionale Pakete (z. B. `@img/sharp-*`, `lightningcss-*`) 
 | mdast-util-to-hast | 13.2.2 | MIT |
 | mdn-data | 2.0.28 | CC0-1.0 |
 | mdn-data | 2.27.1 | CC0-1.0 |
+| meshoptimizer | 1.1.1 | MIT |
 | micromark-util-character | 2.1.1 | MIT |
 | micromark-util-encode | 2.0.1 | MIT |
 | micromark-util-sanitize-uri | 2.0.1 | MIT |
@@ -366,7 +367,7 @@ Plattform-spezifische optionale Pakete (z. B. `@img/sharp-*`, `lightningcss-*`) 
 | zustand | 5.1.0 | MIT |
 | zwitch | 2.0.4 | MIT |
 
-## Nur Entwicklung und Tests (260)
+## Nur Entwicklung und Tests (259)
 
 | Paket | Version | Lizenz |
 |---|---|---|
@@ -522,7 +523,6 @@ Plattform-spezifische optionale Pakete (z. B. `@img/sharp-*`, `lightningcss-*`) 
 | mdast-util-phrasing | 4.1.0 | MIT |
 | mdast-util-to-markdown | 2.2.3 | MIT |
 | mdast-util-to-string | 4.0.0 | MIT |
-| meshoptimizer | 1.1.1 | MIT |
 | micromark | 4.0.3 | MIT |
 | micromark-core-commonmark | 2.0.4 | MIT |
 | micromark-extension-gfm-autolink-literal | 2.1.0 | MIT |
