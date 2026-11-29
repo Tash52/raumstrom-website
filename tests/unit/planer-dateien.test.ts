@@ -52,7 +52,7 @@ describe('GLB', () => {
 
   it('rejects invalid JSON, BOM and asset version', () => {
     expect(pruefeGlb(glbAus('{"asset":', null))).toEqual({ ok: false, grund: 'json' });
-    expect(pruefeGlb(glbAus('﻿{"asset":{"version":"2.0"}}', null))).toEqual({ ok: false, grund: 'json' });
+    expect(pruefeGlb(glbAus('\ufeff{"asset":{"version":"2.0"}}', null))).toEqual({ ok: false, grund: 'json' });
     expect(pruefeGlb(glbAus({ asset: { version: '1.0' } }, null))).toEqual({ ok: false, grund: 'version' });
     expect(pruefeGlb(glbAus([1, 2], null))).toEqual({ ok: false, grund: 'json' });
   });
@@ -163,7 +163,7 @@ describe('Projekt-JSON', () => {
   });
   it('rejects BOM, non-object start, invalid UTF-8, v1, v3 and schema errors', () => {
     const p = JSON.stringify(minimalesProjekt());
-    expect(pruefeProjektJson(bytes(`﻿${p}`))).toEqual({ ok: false, grund: 'signatur' });
+    expect(pruefeProjektJson(bytes(`\ufeff${p}`))).toEqual({ ok: false, grund: 'signatur' });
     expect(pruefeProjektJson(bytes(`[${p}]`))).toEqual({ ok: false, grund: 'signatur' });
     expect(pruefeProjektJson(new Uint8Array([0x7b, 0xff, 0x7d]))).toEqual({ ok: false, grund: 'signatur' });
     expect(pruefeProjektJson(bytes('{"version":2'))).toEqual({ ok: false, grund: 'json' });

@@ -34,8 +34,10 @@ const istObjekt = (v: unknown): v is Record<string, unknown> => typeof v === 'ob
 const nichtNeg = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
 
 class Abbruch extends Error {
-  constructor(readonly grund: GlbFehler) {
+  readonly grund: GlbFehler;
+  constructor(grund: GlbFehler) {
     super(grund);
+    this.grund = grund;
   }
 }
 

@@ -60,11 +60,12 @@ export type PdfFehler = 'signatur' | 'aktiv' | 'filter' | 'defekt' | 'umfang';
 export type PdfErgebnis = { ok: true } | { ok: false; grund: PdfFehler; /** the forbidden name (for tests and the log), never content */ name?: string };
 
 class Abbruch extends Error {
-  constructor(
-    readonly grund: PdfFehler,
-    readonly name?: string,
-  ) {
+  readonly grund: PdfFehler;
+  readonly pdfName: string | undefined;
+  constructor(grund: PdfFehler, pdfName?: string) {
     super(grund);
+    this.grund = grund;
+    this.pdfName = pdfName;
   }
 }
 
@@ -92,12 +93,12 @@ interface Kontext {
 
 class Lexer {
   pos: number;
-  constructor(
-    readonly b: Uint8Array,
-    start: number,
-    readonly ende: number,
-  ) {
+  readonly b: Uint8Array;
+  readonly ende: number;
+  constructor(b: Uint8Array, start: number, ende: number) {
+    this.b = b;
     this.pos = start;
+    this.ende = ende;
   }
 
   /** Next token; null at the end. Names are checked here, so every name in the file passes this point. */
@@ -152,7 +153,7 @@ class Lexer {
     while (this.pos < ende) {
       const c = b[this.pos]!;
       if (istLeer(c) || istTrenner(c)) break;
-      if (c === 0x23 && this.pos + 2 < ende + 0 && istHex(b[this.pos + 1]!) && istHex(b[this.pos + 2]!)) {
+      if (c === 0x23 && this.pos + 2 < ende && istHex(b[this.pos + 1]!) && istHex(b[this.pos + 2]!)) {
         bytes.push(Number.parseInt(String.fromCharCode(b[this.pos + 1]!, b[this.pos + 2]!), 16));
         this.pos += 3;
         continue;
@@ -361,7 +362,7 @@ export async function pruefePdf(daten: Uint8Array): Promise<PdfErgebnis> {
     await scanne(daten, 0, daten.length, { gesamt: 0, streams: 0 }, 0);
     return { ok: true };
   } catch (e) {
-    if (e instanceof Abbruch) return e.name ? { ok: false, grund: e.grund, name: e.name } : { ok: false, grund: e.grund };
+    if (e instanceof Abbruch) return e.pdfName ? { ok: false, grund: e.grund, name: e.pdfName } : { ok: false, grund: e.grund };
     return { ok: false, grund: 'defekt' };
   }
 }
