@@ -181,8 +181,8 @@ describe('Grundriss-KI (Modus B): Flag und MISTRAL_API_KEY', () => {
 
   it('Flag ohne Key ist ein offener Punkt, zu kurzer Key ebenso', () => {
     expect(pruefeGrundrissKi({ floorplanAi: true }).findings).toHaveLength(1);
-    expect(pruefeGrundrissKi({ floorplanAi: true, apiKey: '   ' }).findings[0].text).toMatch(/fehlt/);
-    expect(pruefeGrundrissKi({ floorplanAi: true, apiKey: 'kurz' }).findings[0].text).toMatch(/zu kurz/);
+    expect(pruefeGrundrissKi({ floorplanAi: true, apiKey: '   ' }).findings[0]?.text).toMatch(/fehlt/);
+    expect(pruefeGrundrissKi({ floorplanAi: true, apiKey: 'kurz' }).findings[0]?.text).toMatch(/zu kurz/);
   });
 
   it('Flag mit Key: nichts zu melden', () => {

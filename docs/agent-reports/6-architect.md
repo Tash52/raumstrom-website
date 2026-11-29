@@ -32,3 +32,10 @@
 - Die CLAUDE.md-Zeile zum Planer-Versand ist nur ein Verweis; Teilnamen gegen die fertige `planer-schnittstelle.ts` gegenlesen. Unklar, ob `FLOORPLAN_AI` eine Umgebungsvariable oder `features.floorplan_ai` meint; bei Bedarf angleichen.
 - `npm start` nutzt POSIX-Syntax (Windows-Betrieb nicht vorgesehen).
 - CI-Schritt „Production build must refuse" fragt jetzt DNS ab (GitHub-Runner haben Netz; bei Ausfall nur Hinweis).
+
+## Nacharbeiten nach dem Merge (architect)
+- CLAUDE.md (77 Zeilen): Planer-Versand (Vertrag `planer-schnittstelle.ts`, `planer-ablauf.ts`, Prüfer `uploads/{projekt-json,glb,pdf}.ts`, `planer-mails.ts`), Planer-Export `src/lib/export/` + `src/islands/planner/export/`, Viewer, `bild-verkleinern.ts`/`hochladen.ts`, Modus B `/api/floorplan/analyze` (`grundriss-ki-schnittstelle.ts`, `kiAktiv`), `BYTE_BUDGET`/Annahme-Pools, Dockerfile/compose.prod.yml. Veraltetes „`FLOORPLAN_AI=false`" ersetzt.
+- `docs/DEPLOYMENT.md`: Abschnitte Docker und Grundriss-KI.
+- Launch-Check: `pruefeGrundrissKi` (Flag ohne Key bzw. Key < 16 Zeichen offen, gleiche Regel wie `kiAktiv`), `runLaunchHinweise` (Key ohne Flag nur Hinweis, in `check-launch.mjs` ausgegeben); 4 Tests in `launch-check.test.ts`. `.env.example`-Kommentar zu `MISTRAL_API_KEY` präzisiert.
+- Geprüft: `npm test` 43 Dateien / 581 Tests grün, Hook 7/7; `npm run check` 0 Fehler.
+- **Offen (Docker, backend-api + architect):** Im Build-Container fehlen `.env`/Secrets, daher meldet der Launch-Check im Produktions-`docker build` die Pflicht-Secrets als offen und der Build bricht ab (lokal nachgestellt). Vorschlag: Secret-Prüfung im Launch-Check per Build-Variable auf den Laufzeitstart verschieben (Server ist ohnehin fail-secure), Dockerfile setzt sie; nicht ohne Abstimmung umgesetzt. In DEPLOYMENT.md als offen vermerkt.
