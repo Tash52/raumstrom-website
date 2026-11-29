@@ -5,7 +5,7 @@ import { type Projekt, type Punkt, abstand, knotenMap, punktImPolygon, raumHoehe
 
 export type Vec3 = [number, number, number];
 
-export type Kamera =
+export type Blick =
   | { id: RenderAnsicht; art: 'perspektive'; position: Vec3; ziel: Vec3; fov: number; decken: boolean }
   | { id: RenderAnsicht; art: 'ortho'; mitte: Vec3; halbeBreite: number; halbeHoehe: number; hoehe: number; decken: false };
 
@@ -38,7 +38,7 @@ function raumBlick(poly: Punkt[], hoehe: number, ecke: Punkt): { position: Vec3;
 }
 
 /** Cameras for the given image aspect (width / height), in the order of RENDER_ANSICHTEN. */
-export function renderKameras(p: Projekt, aspekt = 4 / 3): Kamera[] {
+export function renderBlicke(p: Projekt, aspekt = 4 / 3): Blick[] {
   const g = grenzen(p);
   const cx = (g.min.x + g.max.x) / 2;
   const cz = (g.min.y + g.max.y) / 2;
@@ -46,13 +46,13 @@ export function renderKameras(p: Projekt, aspekt = 4 / 3): Kamera[] {
   const bz = g.max.y - g.min.y;
   const groesse = Math.hypot(bx, bz, p.standardHoehe);
   const d = Math.max(6, groesse * 1.05) / Math.min(1, Math.max(0.62, aspekt / 1.3));
-  const iso: Kamera = { id: 'iso', art: 'perspektive', position: [cx + d * 0.55, d * 0.85, cz + d * 0.75], ziel: [cx, 0, cz], fov: 50, decken: false };
+  const iso: Blick = { id: 'iso', art: 'perspektive', position: [cx + d * 0.55, d * 0.85, cz + d * 0.75], ziel: [cx, 0, cz], fov: 50, decken: false };
   const rand = 0.6;
   let hb = bx / 2 + rand;
   let hh = bz / 2 + rand;
   if (hb / hh < aspekt) hb = hh * aspekt;
   else hh = hb / aspekt;
-  const drauf: Kamera = { id: 'draufsicht', art: 'ortho', mitte: [cx, 0, cz], halbeBreite: hb, halbeHoehe: hh, hoehe: p.standardHoehe + 20, decken: false };
+  const drauf: Blick = { id: 'draufsicht', art: 'ortho', mitte: [cx, 0, cz], halbeBreite: hb, halbeHoehe: hh, hoehe: p.standardHoehe + 20, decken: false };
 
   const km = knotenMap(p);
   const raeume = [...p.raeume].sort((a, b) => b.flaeche - a.flaeche);
@@ -84,7 +84,7 @@ export function renderKameras(p: Projekt, aspekt = 4 / 3): Kamera[] {
   ];
   while (blicke.length < 2) blicke.push(ersatz[blicke.length]!);
   const innen = Boolean(ersterRaum);
-  const persp = blicke.map((b, i): Kamera => ({
+  const persp = blicke.map((b, i): Blick => ({
     id: RENDER_ANSICHTEN[2 + i]!.id,
     art: 'perspektive',
     position: b.position,

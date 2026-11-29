@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { LIMITS, RENDER_ANSICHTEN } from '../../../components/forms/planer-schnittstelle.ts';
 import type { Projekt } from '../../../lib/geometry/index.ts';
-import { type Kamera, renderKameras } from '../../../lib/export/ansichten.ts';
+import { type Blick, renderBlicke } from '../../../lib/export/ansichten.ts';
 import { type Primitiv, zeichneGrundriss } from '../../../lib/export/grundriss.ts';
 import { baueAnsichtsSzene } from './szene.ts';
 
@@ -43,7 +43,7 @@ async function kodiere(canvas: HTMLCanvasElement, name: string): Promise<File> {
   throw new Error('Ansicht zu groß');
 }
 
-function kameraFuer(k: Kamera, aspekt: number): THREE.Camera {
+function blickFuer(k: Blick, aspekt: number): THREE.Camera {
   if (k.art === 'ortho') {
     const c = new THREE.OrthographicCamera(-k.halbeBreite, k.halbeBreite, k.halbeHoehe, -k.halbeHoehe, 0.1, k.hoehe + 10);
     c.position.set(k.mitte[0], k.hoehe, k.mitte[2]);
@@ -75,9 +75,9 @@ export async function erzeugeRenders(p: Projekt, opt: RenderOptionen): Promise<F
     renderer.shadowMap.type = THREE.PCFShadowMap;
     await ansicht.bereit;
     const dateien: File[] = [];
-    for (const k of renderKameras(p, b / h)) {
+    for (const k of renderBlicke(p, b / h)) {
       ansicht.szene.decken.visible = k.decken;
-      renderer.render(ansicht.scene, kameraFuer(k, b / h));
+      renderer.render(ansicht.scene, blickFuer(k, b / h));
       dateien.push(await kodiere(renderer.domElement, k.id));
       opt.fortschritt?.(dateien.length / RENDER_ANSICHTEN.length);
     }

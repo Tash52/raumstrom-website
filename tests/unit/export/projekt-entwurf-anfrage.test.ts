@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { FELD, LIMITS, RENDER_ANSICHTEN } from '../../../src/components/forms/planer-schnittstelle.ts';
 import { PROJEKT_VERSION, punktImPolygon, raumPolygon, serialisiere } from '../../../src/lib/geometry/index.ts';
 import { type PlanerAngaben, baueFormData, leereAngaben, pruefeAngaben, pruefeDateien, uebertragungsListe, werteAntwortAus } from '../../../src/lib/export/anfrage.ts';
-import { renderKameras } from '../../../src/lib/export/ansichten.ts';
+import { renderBlicke } from '../../../src/lib/export/ansichten.ts';
 import { ENTWURF_SCHLUESSEL, type Speicher, ladeEntwurf, loescheEntwurf, speichereEntwurf } from '../../../src/lib/export/entwurf.ts';
 import { leseProjektText, projektBytes, projektDateiName } from '../../../src/lib/export/projekt-datei.ts';
 import { beispielProjekt } from './hilfen.ts';
@@ -136,9 +136,9 @@ describe('Anfrage an /api/planner/submit', () => {
   });
 });
 
-describe('Render-Kameras', () => {
+describe('Render-Blicke', () => {
   it('liefert vier Ansichten in Vertragsreihenfolge, Raumblicke innerhalb der Räume', () => {
-    const k = renderKameras(p, 4 / 3);
+    const k = renderBlicke(p, 4 / 3);
     expect(k.map((x) => x.id)).toEqual(RENDER_ANSICHTEN.map((a) => a.id));
     expect(k[1]!.art).toBe('ortho');
     const polys = p.raeume.map((r) => raumPolygon(p, r.knoten));
@@ -150,7 +150,7 @@ describe('Render-Kameras', () => {
     }
   });
   it('funktioniert ohne Räume', () => {
-    const k = renderKameras({ ...p, raeume: [], knoten: [], waende: [], oeffnungen: [], elektro: [], einrichtung: [], wandSeiten: [] });
+    const k = renderBlicke({ ...p, raeume: [], knoten: [], waende: [], oeffnungen: [], elektro: [], einrichtung: [], wandSeiten: [] });
     expect(k).toHaveLength(4);
     expect(k.every((x) => x.decken === false)).toBe(true);
   });

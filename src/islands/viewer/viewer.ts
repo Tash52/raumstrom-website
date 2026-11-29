@@ -41,35 +41,35 @@ export function starteViewer(host: HTMLElement): void {
   renderer.shadowMap.enabled = true;
   renderer.domElement.setAttribute('aria-hidden', 'true');
   buehne.append(renderer.domElement);
-  const kamera = new THREE.PerspectiveCamera(50, 1, 0.05, 1000);
-  const steuerung = new OrbitControls(kamera, renderer.domElement);
+  const blick = new THREE.PerspectiveCamera(50, 1, 0.05, 1000);
+  const steuerung = new OrbitControls(blick, renderer.domElement);
   steuerung.maxPolarAngle = Math.PI / 2 - 0.05;
   let scene = new THREE.Scene();
   let geladen: Geladen | null = null;
   let mitte = new THREE.Vector3();
   let groesse = 10;
 
-  const zeichne = () => renderer.render(scene, kamera);
+  const zeichne = () => renderer.render(scene, blick);
   steuerung.addEventListener('change', zeichne);
   const passeAn = () => {
     const b = buehne.clientWidth || 800;
     const h = buehne.clientHeight || 500;
     renderer.setSize(b, h, false);
-    kamera.aspect = b / h;
-    kamera.updateProjectionMatrix();
+    blick.aspect = b / h;
+    blick.updateProjectionMatrix();
     zeichne();
   };
   new ResizeObserver(passeAn).observe(buehne);
 
   const schraeg = () => {
     const d = Math.max(6, groesse * 1.05);
-    kamera.position.set(mitte.x + d * 0.55, d * 0.85, mitte.z + d * 0.75);
+    blick.position.set(mitte.x + d * 0.55, d * 0.85, mitte.z + d * 0.75);
     steuerung.target.copy(mitte).setY(0);
     steuerung.update();
     zeichne();
   };
   const drauf = () => {
-    kamera.position.set(mitte.x, Math.max(6, groesse * 1.1), mitte.z + 0.001);
+    blick.position.set(mitte.x, Math.max(6, groesse * 1.1), mitte.z + 0.001);
     steuerung.target.copy(mitte).setY(0);
     steuerung.update();
     zeichne();

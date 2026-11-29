@@ -49,6 +49,7 @@
 /* ---------- dialog ---------- */
 .anfrage-dialog {
   width: min(100% - 1rem, 52rem);
+  margin: auto;
   max-height: calc(100dvh - 1rem);
   padding: 0;
   border: var(--border) solid var(--line-strong);
