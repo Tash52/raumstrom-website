@@ -467,3 +467,257 @@ Pflege: `security-auditor`. Jede Prüfphase als eigener Abschnitt. Befunde mit S
   - N-4: fristlose Leser verdrängbar machen, Reservierung je Client begrenzen.
   - Eigener Text für die Foto-Sperre.
 - **page-builder/backend-api (Usability):** clientseitige Verkleinerung und Upload-Fortschritt (Empfehlung 2 und 3).
+
+---
+
+## Phase 6 – Planer-Versand, Modus B, Viewer, Docker
+
+- **Stand:** `39828b0` (main). Build: `npm run build:staging` vom Orchestrator, eigene Kopie `dist-sec` im Scratchpad. Im Checkout wurde nichts gebaut und nichts geändert.
+- **Umgebung:** `node server/server.mjs` mit `RAUMSTROM_DIST=<dist-sec>`, Port 4611, `TRUST_PROXY=true` (wechselnde Client-Kennung per XFF), `MALLOC_ARENA_MAX=2` und Test-Secrets. Als SMTP diente eine eigene Senke mit implizitem TLS auf 127.0.0.1:1126 (Wegwerf-Zertifikat über `NODE_EXTRA_CA_CERTS`); sie speichert jede Mail als `.eml`. Damit liefen die Erfolgsfälle mit echtem Versand: Header und Anhänge sind direkt geprüft.
+- **Werkzeuge:** eigene Node-Skripte (fetch/net, ALTCHA über `altcha-lib`, sharp, die Fixtures aus `tests/fixtures/backend-api/`), pdf.js (`pdfjs-dist`, Gegenprobe mit einem echten Reader), three `GLTFLoader` + `MeshoptDecoder`, `npm run audit`, `npm run licenses -- --check`.
+- **Nicht verfügbar:** Docker-Daemon (kein Build, kein ZAP), Semgrep, echtes Mailpit. Die E2E-Suite braucht Mailpit fest auf 8025 (siehe P6-I-6).
+
+### Gesamturteil
+
+**Nicht bestanden. Es gibt 1 High und 2 Medium.**
+
+- **High:** Der PDF-Prüfer lässt sich mit einfachen Mitteln umgehen, z. B. mit Objekten in Kommentarzeilen. Ein Angreifer kann so ein aktives PDF (OpenAction-JavaScript, Link, Dateianhang) über die Eingangsbestätigung von `raumstrom.de` an eine beliebige Adresse schicken (P6-H-1).
+- **Medium:**
+  - Viele leere Multipart-Teile blockieren den Server **vor jeder Authentifizierung** sekundenlang (P6-M-1).
+  - Unter gemischter gültiger Upload-Last übersteigt der Speicher das vorgesehene Container-Limit von 1 GB (P6-M-2).
+- **Was hält:** Origin, Accept, CSRF, ALTCHA mit Replay-Schutz, Rate-Limits, Feldvalidierung, Mail-Header, Neukodierung der Renders und Fotos, GLB-`uri`/Erweiterungen, Projekt-JSON, Header/CSP, Keystatic-404, Modus-B-Abschaltung, Logs und Lizenzen. Der N-4-Nachtest ist behoben (belegt).
+
+| ID | Schwere | Kurz | Status | Zuständig |
+|---|---|---|---|---|
+| P6-H-1 | High | PDF-Prüfer umgehbar (Kommentar, `ID…EI`, Dateianhang ohne `/Type`), aktives PDF geht per Bestätigung an Dritte | belegt (Server + Mail + pdf.js) | backend-api, Orchestrator |
+| P6-M-1 | Medium | Pre-Auth: 25 MiB aus 240 000 leeren Teilen → 1,4 s Event-Loop-Block je Anfrage, Welle aus 20 Anfragen → `/healthz` 16 s | belegt | backend-api |
+| P6-M-2 | Medium | Gemischte gültige Last (4 Planer max. + 12 Kontakt) → 929 MB frisch, 1074 MB nach Vorlast, Limit 1 GB | belegt (Host-Prozess) | backend-api, architect |
+| P6-L-1 | Low | Kleines PDF mit Flate-Streams blockiert den Event-Loop 1,3 s je Stream | belegt | backend-api |
+| P6-L-2 | Low | Bestätigung bleibt auch ohne Umgehung ein Inhalts-Relay (Text, QR-Bilder, ungeprüfte Bild-/Font-Codecs) | belegt (Design) | Orchestrator, backend-api |
+| P6-L-3 | Low | GLB-Prüfer begrenzt meshopt-Felder, `accessor.count` und Bildbytes nicht; der Viewer prüft vor dem Laden nicht | belegt (Prüfer, three in Node), Wirkung im Browser: Vermutung | backend-api, planner-export |
+| P6-I-1…6 | Info | siehe unten | – | – |
+
+### P6-H-1 · High · PDF-Prüfer umgehbar, aktives PDF per Bestätigungsmail an beliebige Adressen
+
+- **Ort:**
+  - `src/lib/uploads/pdf.ts:111-115`: Kommentare werden bis zum Zeilenende übersprungen.
+  - `src/lib/uploads/pdf.ts:343-349`: `ID` wird auf jeder Ebene als Inline-Bild behandelt und alles bis ` EI ` übersprungen, auch außerhalb von Content-Streams.
+  - `src/lib/uploads/pdf.ts:37-48`: Die Namensliste ist unvollständig, z. B. fehlen `/EF`, `/FileAttachment` und `/3D`.
+  - Versand: `src/lib/security/planer-ablauf.ts:261-263`, `src/lib/mail/planer-mails.ts:123`.
+- **Ursache:** Der Prüfer liest die Datei sequenziell als Token-Strom. PDF-Reader lesen Objekte dagegen über die Byte-Offsets der xref-Tabelle bzw. über eine Rekonstruktion, die nach `n g obj` sucht. Ein Offset darf mitten in eine Kommentarzeile oder in einen `ID…EI`-Bereich zeigen. Was der Prüfer als „kein Name“ verwirft, liest der Reader als Objekt.
+- **Reproduktion (belegt):** Die Testdateien wurden mit einem Skript erzeugt (5 Objekte und eine gültige xref). Jede Datei lief als vollständige, gültige Planer-Anfrage (CSRF, gelöstes ALTCHA) an `POST /api/planner/submit`:
+
+  | Datei | Technik | `pruefePdf` | Server | pdf.js liest |
+  |---|---|---|---|---|
+  | `0-offen` | Katalog mit `/OpenAction` (Kontrolle) | abgelehnt `/OpenAction` | 422 | – |
+  | `A-kommentar` | Katalog und JS-Aktion je als `%1 0 obj << … /OpenAction 6 0 R >>`; die xref zeigt hinter das `%` | ok | **200** | `OpenAction: app.alert(1)` |
+  | `B-ID-EI` | `ID` vor den Objekten, ` EI` dahinter | ok | **200** | `OpenAction: app.alert(1)` |
+  | `D-anhang` | `/Subtype /FileAttachment /FS << /F (rechnung.exe) /EF << /F 7 0 R >> >>`, Stream ohne `/Type /EmbeddedFile` | ok | **200** | Anhang `rechnung.exe` |
+  | `E-uri-kommentar` | Seite mit `/Link`-Annotation `/S /URI` in Kommentarzeile | ok | **200** | Link `https://evil.example/` |
+
+  - Die Senke erhielt je eine Mail an den Betrieb und eine **Bestätigung an die angegebene Fremdadresse** (`opfer-…@fremd.example`). Absender: `RAUMSTROM <anfrage@raumstrom.de>`, fester Text, Anhang `raumplan-zusammenfassung.pdf`.
+  - Der Anhang wurde aus der `.eml` extrahiert: Er ist byte-gleich mit der Eingabe, und pdf.js meldet `{"OpenAction":["app.alert(1)"]}`.
+  - Ein String-Versteck (Objekt in `(…)`) scheitert an pdf.js. Das ist für andere Reader nicht geprüft.
+- **Wirkung:**
+  - Ein Angreifer verschickt über die Domain `raumstrom.de` (nach dem Launch mit SPF/DKIM/DMARC) aktive PDFs an beliebige Dritte: JavaScript beim Öffnen, Phishing-Links über die ganze Seite, ausführbare Anhänge.
+  - Grenze: 2 je Adresse in 23 h, 20 je Stunde gesamt (gemeinsam mit dem Kontakt), also bis zu 480 je Tag.
+  - Die Folgen sind Reputationsschaden, Sperrlisten für die Absender-Domain und Haftungsfragen.
+  - Dasselbe PDF erreicht auch das Postfach des Betriebs.
+  - Kosten des Angreifers: ein ALTCHA je Mail.
+  - CVSS 3.1 etwa 7.4 (AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N).
+- **Fix-Vorschlag:**
+  1. **Bevorzugt (Orchestrator-Entscheidung, backend-api):** Das Kunden-PDF nie weiterleiten. Der Server erzeugt die Zusammenfassung selbst aus dem geprüften Projekt-JSON und den validierten Feldern.
+     - `src/lib/export/pdf/zusammenfassung.ts` (`erzeugeZusammenfassung`) ist reines TS ohne DOM.
+     - Schriften als Server-Asset, `deflate` über `node:zlib`.
+     - Das Teil `zusammenfassung` entfällt dann im Vertrag oder wird ignoriert.
+     - Alternative: Die Bestätigung kommt **ohne Anhang** und enthält nur festen Text.
+  2. Falls der Prüfer bleibt (nicht empfohlen), reicht keine Namensliste. Dann sind mindestens nötig:
+     - Ablehnung von `%` außerhalb der Kopfzeilen, von `ID`/`EI` außerhalb von Content-Streams und von Objekt-Offsets, die nicht auf ein vom Lexer gesehenes `n g obj` zeigen (xref/ObjStm-Offsets gegen die Token-Positionen abgleichen).
+     - Zusätzlich eine Allowlist statt einer Blocklist: nur die Schlüssel und Typen, die der eigene Schreiber erzeugt (Catalog, Pages, Page, Font, FontDescriptor, FontFile2, Content, Info), keine `/Annots`, keine Bild-XObjects.
+- **Nachtest:** Die vier Dateien aus der Tabelle → 422 oder keine Weitergabe an Dritte. Der Generator liegt im Prüfer-Scratchpad (`…/scratchpad/sec/pdfpoc.ts`); er ist im Abschnitt beschrieben und lässt sich nachbauen.
+
+### P6-M-1 · Medium · Pre-Auth: Multipart mit sehr vielen Teilen blockiert den Server
+
+- **Ort:**
+  - `src/lib/security/body.ts:96-98` (`formDataAus` = undici `Response.formData()` ohne Teil-Limit). Aufgerufen wird es vor jeder CSRF-Prüfung: `planer-ablauf.ts:129` (CSRF erst `:143`), `kontakt-ablauf.ts:140`, `grundriss-ablauf.ts:86`.
+  - `src/lib/security/planer-validierung.ts:98`: Leere Datei-Teile `fotos` werden still übersprungen und nicht gezählt.
+- **Reproduktion (belegt):**
+  - Gemessen direkt an `formDataAus`:
+    - 5 MiB aus 48 099 Teilen `Content-Disposition: form-data; name="fotos"; filename=""` → 362 ms Event-Loop-Block, RSS 174 MB.
+    - 25 MiB aus 240 498 Teilen → **1378 ms, RSS 483 MB**.
+  - Am Server, frisch gestartet, nur Origin/Accept/Content-Type, ohne Token:
+    - 4 × 24,9 MiB an `/api/planner/submit` → 4 × 403 (CSRF), RSS-Spitze 580 MB, **`/healthz` bis 3,9 s**.
+    - Gleichzeitig 4 × Planer und 16 × 21,9 MiB an `/api/contact` → 13 × 403, 7 × 503, RSS 640 MB, **`/healthz` bis 16,3 s**. In dieser Zeit beantwortet der Prozess keine Seite und keine API.
+- **Wirkung:**
+  - Der Angreifer braucht kein ALTCHA und kein CSRF.
+  - Je Adresse sind 5 Versuche in 15 min möglich, das Byte-Budget erlaubt 6–7 große Bodys pro Stunde.
+  - Eine Welle aus 20 Adressen legt die ganze Website für etwa 16 s lahm.
+  - Mit etwa 100 Adressen ist ein spürbarer Dauerausfall möglich (Rechnung: 100 × 6 × 1,4 s ≈ 14 min/h).
+  - CVSS etwa 5.3 (AV:N/AC:L/PR:N/UI:N/A:L).
+- **Fix-Vorschlag (backend-api):**
+  - Vor `formDataAus` die Boundary-Vorkommen im Roh-Body zählen (`Buffer.indexOf`-Schleife, Mikrosekunden) und über einer Obergrenze mit 400 abbrechen: Planer z. B. 32 (19 Felder + 7 Pflichtdateien + 5 Fotos), Kontakt 24, Modus B 8.
+  - Leere Datei-Teile mitzählen.
+  - Optional ein Streaming-Parser mit Teil- und Feldlimits.
+- **Nachtest:** Die Welle oben → 400 in unter 50 ms, `/healthz` unter 100 ms.
+
+### P6-M-2 · Medium · Speicher über 1 GB bei gemischter gültiger Last
+
+- **Ort:**
+  - `src/lib/security/api.ts:101`: `ANNAHME_PLANER` mit 4 × 25 MiB, unabhängig von `ANNAHME`, die 8 × 22 MiB hält.
+  - `src/lib/security/api.ts:108`: `PLANER_PARALLEL(2, 4)`. Wartende halten ihre vollständigen Bodys samt FormData-Kopien.
+  - `src/lib/security/api.ts:116`: `PARALLEL(3, 6)` für den Kontakt.
+  - `compose.prod.yml:19` und `docs/DEPLOYMENT.md:15`: 1 GB.
+- **Reproduktion (belegt, Host-Prozess mit `MALLOC_ARENA_MAX=2`, alle Anfragen gültig mit CSRF/ALTCHA, je eigene Adresse):**
+
+  | Szenario | Ergebnis | VmHWM | `/healthz` max |
+  |---|---|---|---|
+  | 4 × Planer maximal (GLB 8 MiB, PDF 4 MiB, 4 × 1,6-MiB-WebP 2048 px, 3 × 1,8-MiB-JPEG 2560 px ≈ 23,8 MiB) | 4 × 200 in 24 s | 628 MB | – |
+  | 4 × Planer maximal + 6 × Kontakt (3 × 24-MP-JPEG 5,5 MiB) | 10 × 200 in 39 s | 846 MB | 852 ms |
+  | dasselbe mit 12 × Kontakt, frischer Prozess | 13 × 200, 2 × 503, 1 × EPIPE | **929 MB**, RSS danach 901 MB | 721 ms |
+  | dasselbe mit 12 × Kontakt, nach den Läufen oben | 14 × 200, 2 × 503 | **1074 MB** | 603 ms |
+
+- **Wirkung:**
+  - Im Container mit `--memory=1g --memory-swap=1g` beendet der OOM-Killer den Prozess. Das ist eine **Vermutung**, denn ohne Docker-Daemon fehlt die Messung im Container.
+  - Laufende Anfragen gehen verloren. `restart: unless-stopped` startet den Prozess neu.
+  - Beim Neustart gehen alle Rate-Limits, Budgets und der Einmal-Speicher für ALTCHA und CSRF verloren. Damit sind Replays innerhalb der Token-Gültigkeit wieder möglich (Vermutung).
+  - Nötig sind etwa 16 Adressen mit gelöstem ALTCHA, das ist realistisch.
+- **Fix-Vorschlag:**
+  - **backend-api:**
+    - Ein **globales Speicherbudget** über alle Pools: Bytes in Annahme plus Bytes in Warteschlangen, z. B. höchstens 300 MB Roh-Bodys. Darüber 503.
+    - Wartende in `PLANER_PARALLEL` auf 1 senken und `ANNAHME_PLANER` auf 2 Slots.
+    - Roh-Body und FormData nicht parallel halten (`body.daten` nach `formDataAus` verwerfen, Dateien sofort in einzelne Buffer überführen).
+  - **architect:** Das Container-Limit in `compose.prod.yml`, Dockerfile-Kommentar und DEPLOYMENT auf 1,5 GB als Standard setzen, solange das Budget fehlt.
+- **Nachtest:** Das Szenario „4 + 12“ zweimal hintereinander → VmHWM unter 750 MB, danach im Container mit 1 GB ohne Neustart.
+
+### P6-L-1 · Low · PDF-Prüfung blockiert den Event-Loop
+
+- **Ort:** `src/lib/uploads/pdf.ts:51-57` (`maxStreamBytes` 16 MiB, `maxGesamtBytes` 32 MiB), `:299-352` (Lexer synchron, nur `inflate` asynchron).
+- **Reproduktion (belegt, `pruefePdf` direkt):**
+
+  | Eingabe | Dauer | Block |
+  |---|---|---|
+  | 30-KB-PDF mit 2 Flate-Streams, entpackt je 16 MiB `"1 "` | 2,66 s | **1,28 s** je Stream |
+  | 4 MiB unkomprimierte Operatoren | 342 ms | 337 ms |
+  | Tiefe Arrays (60), 16 MiB | 344 ms | 299 ms |
+
+  Das PDF wird angenommen, die Anfrage geht weiter bis zum Versand.
+- **Wirkung:** Rund 2,7 s Stillstand des ganzen Servers je gültiger Planer-Anfrage. Das braucht CSRF und ALTCHA, ist pro Adresse auf 5 in 15 min begrenzt und skaliert mit der Zahl der Adressen.
+- **Fix (backend-api):** Grenzen an den echten Export anpassen; das Planer-PDF hat etwa 40 KB und entpackt unter 1 MiB. Vorschlag: `maxStreamBytes` 2 MiB, `maxGesamtBytes` 4 MiB, alle etwa 50 000 Token per `setImmediate` abgeben, oder die Prüfung in einen Worker legen. Mit Fix 1 aus P6-H-1 entfällt der Prüfer ganz.
+
+### P6-L-2 · Low · Bestätigung als Inhalts-Relay (auch ohne Umgehung)
+
+- **Ort:** `src/lib/mail/planer-mails.ts:94-127`, `src/lib/uploads/pdf.ts:249-258`: Bild-, Font-, XMP- und XRef-Streams bleiben ungeprüft, die Filter in Bild-Streams sind frei.
+- **Belegt:**
+  - Passive PDFs mit beliebigem sichtbarem Text, Telefonnummern, „URLs als Text“ und Bildern (z. B. QR-Codes) gehen unverändert an die eingegebene Adresse.
+  - Diese Streams nimmt `pruefePdf` an: ein Bild-Stream mit `/JBIG2Decode` (bekannter Exploit-Codec), ein TrueType-Programm (`/Length1`), `/Named /Print`, `/3D`/`/3DD`, `/SetOCGState`.
+  - Groß-/Kleinschreibung der Adresse ist normalisiert (3 Sendungen → 2 Bestätigungen). Plus-Adressen (`name+1@…`) zählen getrennt; die Grenze setzt dann erst das globale Limit von 20/h.
+- **Fix:** wie P6-H-1, Variante 1 (Server erzeugt das PDF oder die Bestätigung kommt ohne Anhang).
+
+### P6-L-3 · Low · GLB: Ressourcenfelder unbegrenzt, Viewer ohne Vorprüfung
+
+- **Ort:**
+  - `src/lib/uploads/glb.ts:90-96`: Fallback-Buffer `byteLength` ist nur auf ≥ 0 geprüft, die Felder der Erweiterung `EXT_meshopt_compression` in den bufferViews gar nicht.
+  - `:105-108`: `accessor.count` ohne Bezug zur Datenlänge, ohne `bufferView` unbegrenzt.
+  - `:109-113`: `images` mit beliebigen Bytes.
+  - `src/islands/viewer/viewer.ts:105`: `parseAsync` ohne vorherige Strukturprüfung.
+- **Belegt (`pruefeGlb`):** Angenommen werden ein Fallback-Buffer mit 2^52 Byte, meshopt `count` 1e9, meshopt `buffer: 99` mit `byteOffset` 1e12, ein Accessor ohne bufferView mit `count` 2^53−1 und `image/png` aus beliebigen Bytes. three `GLTFLoader` in Node legt für „Accessor ohne bufferView, `count` 1e8, MAT4“ einen **4-GB-ArrayBuffer** an. Der meshopt-Fall mit `count` 6e8 bricht mit RangeError ab.
+- **Vermutung:** Im Browser des Betreibers (Viewer `/planer/ansehen/`) oder in Desktop-Viewern stürzt der Tab bzw. das Programm ab. Weiter reicht die Wirkung nicht, die Bilddekoder laufen in der Browser-Sandbox.
+- **Fix:**
+  - **backend-api:**
+    - `images`/`textures`/`samplers` ablehnen; der Export erzeugt keine.
+    - `accessor.count × Elementgröße ≤ bufferView.byteLength`; Accessoren ohne bufferView ablehnen.
+    - Für meshopt: `buffer === 0`, `byteOffset + byteLength ≤ BIN`, `count × byteStride ≤` Fallback-`byteLength ≤` 64 MiB.
+  - **planner-export:** Im Viewer vor `parseAsync` `pruefeGlb` aus `src/lib/export/glb.ts` bzw. den Server-Prüfer aufrufen.
+
+### Info
+
+- **P6-I-1** (backend-api/architect): Dependabot ohne `docker`-Ökosystem (`.github/dependabot.yml`); das Basis-Image ist nicht per Digest gepinnt (`Dockerfile:16`, nur als Kommentar). `compose.prod.yml` hat kein `pids_limit` und keine Log-Rotation (`logging.options.max-size`).
+- **P6-I-2** (backend-api): Ein chunked Body über 25 MiB ergibt 400 statt 413 (das Adapter-Limit greift zuerst, Log `body abbruch`). `Sec-Fetch-Site: cross-site` ergibt Astros 403 als `text/plain` statt JSON. Funktional unkritisch.
+- **P6-I-3** (planner-export/qa-verifier): Frühe Fehlerantworten (406/413/429/503 vor Body-Ende) mit early-close ergeben bei Node-`fetch` (undici) `EPIPE` statt der Antwort (belegt). Ob XHR im Browser die 429/503-Antwort bei großen Uploads sicher liest, ist ungeprüft (Vermutung: Chrome meist ja). Das gehört in die E2E für `sendeMitFortschritt`.
+- **P6-I-4:** `ANNAHME_PLANER` hat nur 4 Slots, und Leser bleiben 5 s geschützt. Rotierende frische Verbindungen sperren Planer-Uploads; rechnerisch braucht das etwa 144 IPv4-Adressen pro Stunde (analog N-6). Grenze, kein praktikabler Einzelangriff.
+- **P6-I-5:** `src/lib/uploads/grundriss-ki.ts:98-102` liest eine Antwort ohne `Content-Length` vollständig, bevor die Größe geprüft wird. Die Gegenstelle ist fest (`redirect: 'error'`, 30 s Timeout), daher nur Info. Besser stream-basiert abbrechen.
+- **P6-I-6** (architect): Der E2E-Mailpit ist fest auf 8025/1025 eingestellt (`tests/e2e/mailpit/umgebung.ts:9-10`). Parallele Prüfer können die Mail-E2E deshalb nicht mit eigenem Port fahren, in dieser Prüfung lief keine E2E. Vorschlag: `E2E_MAILPIT_API`/`E2E_MAILPIT_SMTP`.
+
+### Geprüft ohne Befund (belegt am Server 4611, sofern nicht anders vermerkt)
+
+- **Reihenfolge und Protokoll:**
+  - ohne bzw. mit falschem `Accept` → 406
+  - ohne Origin, mit fremdem Origin oder `null` → 403; `Sec-Fetch-Site: cross-site` → 403
+  - `text/plain` oder urlencoded → 415
+  - GET/PUT/OPTIONS → 405 `Allow: POST`
+  - `Content-Length` 25 MiB + 1 → 413 nach 5 ms, Socket sofort zu
+  - 1 B/500 ms → 408 nach 5 s mit `Connection: close`, Socket zu (early-close wirkt)
+- **CSRF/ALTCHA:**
+  - gefälschtes Token → 403
+  - CSRF-Replay mit neuem ALTCHA → 403
+  - ALTCHA-Replay mit neuem CSRF → 403 (`altcha wiederholt`)
+  - leeres ALTCHA → 403
+- **Rate-Limit:**
+  - 7 Anfragen ohne Token von einer Adresse → 5 × 403, 2 × 429 (`Retry-After: 900`)
+  - eine andere Adresse kommt danach mit 200 durch
+- **Struktur:**
+  - unbekanntes oder doppeltes Feld → 400
+  - 3 Renders, 2 Modelle, 6 Fotos → 422
+  - Honeypot → 200 ohne Mail
+  - Steuerzeichen/CRLF in Name und E-Mail, Adresslisten, quoted local part, Bidi in der Nachricht, 4001 Zeichen, ungültige Objektart, `kenntnisnahme=nein` → 422
+- **Dateien:**
+  - Renders: SVG, JPEG, PNG mit 4000 px oder 200 px, PNG-Kopf plus HTML → 422
+  - Projekt: v1, BOM, > 2 MiB → 422; `__proto__` wird normalisiert verworfen
+  - GLB: externe `uri` (auch als `uri`), fremde Erweiterungen, `extensions` unter `extras` → abgelehnt
+  - PDF:
+    - `#xx`-Escapes, Groß-/Kleinschreibung, JS in ObjStm und in Flate-Content → abgelehnt
+    - Flate-Bombe mit 1 GB → abgelehnt nach 47 ms
+    - ASCIIHex → abgelehnt
+- **Mail (Senke, `.eml`):**
+  - From ist fest (`RAUMSTROM Website <anfrage@raumstrom.de>`).
+  - Reply-To ist gefaltet, mit bereinigtem Anzeigenamen (`<`, `>`, `=?…?=` entschärft) und der geprüften Adresse.
+  - Der Betreff ist fest.
+  - Raumnamen mit CRLF erscheinen einzeilig im Text.
+  - Die Anhangsnamen vergibt der Server.
+  - Die Bestätigung hat festen Text, nur das PDF, `Auto-Submitted: auto-replied` und keine Kundeneingaben im Text.
+- **N-4-Nachtest:**
+  - Kontakt: 8 × 300 KB/s mit 22 MB → das legitime 6,3-MB-Foto erhält **200**, ein Angreifer wird mit 503 verdrängt.
+  - Planer: 4 × 300 KB/s mit 25 MiB → das legitime Planer-Paket erhält **200**.
+  - Rest (gewollt): 8 × 480 KB/s (≈ 31 Mbit/s, 8 Adressen) → legitim 503, je Runde etwa 48 s; das Byte-Budget erlaubt 6 Runden je Adresse und Stunde.
+- **Modus B:**
+  - `POST /api/floorplan/analyze` mit `floorplan_ai: false` → 404 JSON vor allem anderen (GET → 405).
+  - Im Code: `kiAktiv` verlangt Flag und Key ≥ 16 Zeichen; fester EU-Endpunkt, `redirect: 'error'`, 30-s-Timeout, Antwort per zod (0–1, Anzahlen, Namen bereinigt), keine Fehltexte im Log; der Key steht nicht im Client-Bundle.
+- **Viewer `/planer/ansehen/`:**
+  - `'wasm-unsafe-eval'` nur dort und auf `/raumplaner/` (`blob:` nur `/raumplaner/`); alle 31 Einträge in `_headers.json` sind ohne `unsafe-inline`/`unsafe-eval`.
+  - `noindex`, nicht in der Sitemap.
+  - Im Code: nur `File.arrayBuffer()`, Ausgabe über `textContent`, JSON über `leseProjektText`/zod, Material-Refs über `normalisiereRef`.
+- **Entwurf (localStorage):** nur `{art, gespeichertAm, projekt}`, keine Kontaktdaten, kein Grundrissbild (Code).
+- **Header:**
+  - alle geprüften Routen mit HSTS, nosniff, DENY, Referrer-Policy, Permissions-Policy, COOP/CORP und CSP
+  - pdf.js-Worker mit `WASM_WORKER_CSP`
+  - `/keystatic` und `/api/keystatic/*` → 404
+- **Fremd-Requests:** Die Client-Bundles enthalten nur Doku- und Namespace-Strings, keine Request-Ziele; Mistral nur im Server-Bundle.
+- **Abhängigkeiten:**
+  - `npm run audit`: 0 Funde
+  - `licenses --check`: ok (599)
+  - `meshoptimizer@1.1.1`: MIT, keine Abhängigkeiten, keine Install-Skripte, einziger Maintainer ist der Autor (zeux), Release 15.04.2026, Lock mit Integrity
+  - `npm audit signatures` war nicht ausführbar (Schlüssel-Download über den Proxy scheiterte)
+- **Eigener PDF-Schreiber:** Text und Metadaten als Hex-Strings, also keine Injection über die Kundennachricht (Code).
+- **Logs:** Nach rund 150 Anfragen enthielten sie nur Ereignisnamen, keine IPs, Adressen, Inhalte oder Stacks.
+- **Temporäre Dateien:** keine (Code, alles im Speicher).
+- **Launch-Check DNS:** nur `https://cloudflare-dns.com/dns-query`, Name per `encodeURIComponent`, Timeout 5 s.
+- **Docker (statisch):**
+  - Mehrstufig, Laufzeit als `USER node`, Dateien root-eigen, npm/corepack entfernt.
+  - `ignore-scripts`, `.dockerignore` ohne `.env*`/Schlüssel; nur `dist`, `server` und Prod-`node_modules` im Image.
+  - Healthcheck auf `/healthz`.
+  - Compose: `read_only`, tmpfs `noexec,nosuid`, `cap_drop: ALL`, `no-new-privileges`, Port nur an `127.0.0.1`.
+
+### Nicht geprüft / Grenzen
+
+- Kein `docker build`/`run` (kein Daemon). Damit fehlen OOM-Verhalten, Healthcheck, Read-only-Betrieb und ZAP. Semgrep war nicht installiert.
+- Keine E2E (Mailpit-Port fest auf 8025, siehe P6-I-6), kein echtes Mailpit, kein IPv6-Socket.
+- Reader-Gegenprobe nur mit pdf.js, Acrobat und Mail-Vorschauen nicht geprüft. Das verbreitete Lesen über xref-Offsets bzw. eine Rekonstruktion spricht dafür, dass auch andere Reader die versteckten Objekte finden (Vermutung).
+- Browser-Verhalten des Viewers bei GLB-Bomben (P6-L-3) und frühe Antworten bei XHR (P6-I-3) wurden nicht gemessen.
+
+### Rückgabe
+
+- **backend-api:** P6-H-1 (nach Orchestrator-Entscheidung), P6-M-1, P6-M-2 (Budget), P6-L-1, P6-L-3 (Prüfer), P6-I-2, P6-I-5.
+- **Orchestrator:** Entscheidung P6-H-1/P6-L-2: Server-PDF aus geprüftem JSON oder Bestätigung ohne Anhang.
+- **architect:** P6-M-2 (Limit 1,5 GB), P6-I-1, P6-I-6.
+- **planner-export:** P6-L-3 (Viewer-Vorprüfung), P6-I-3 (E2E für frühe Antworten).
+- Danach Nachtest durch security-auditor: die PoC-Dateien aus P6-H-1, die Wellen aus P6-M-1 und P6-M-2, außerdem P6-L-1.
