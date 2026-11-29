@@ -126,7 +126,7 @@ export function pruefeGlb(daten: Uint8Array): GlbErgebnis {
     if (dv.getUint32(16, true) !== sig.chunkJson) return { ok: false, grund: 'chunk' };
     if (jsonLaenge === 0 || jsonLaenge % 4 !== 0 || 20 + jsonLaenge > gesamt) return { ok: false, grund: 'chunk' };
     if (jsonLaenge > GLB_JSON_MAX) return { ok: false, grund: 'umfang' };
-    let pos = 20 + jsonLaenge;
+    const pos = 20 + jsonLaenge;
 
     // Optional chunk 1: BIN, then the file must end.
     let binBytes: number | null = null;
@@ -136,7 +136,6 @@ export function pruefeGlb(daten: Uint8Array): GlbErgebnis {
       if (dv.getUint32(pos + 4, true) !== sig.chunkBin) return { ok: false, grund: 'chunk' };
       if (binLaenge % 4 !== 0 || pos + 8 + binLaenge !== gesamt) return { ok: false, grund: 'chunk' };
       binBytes = binLaenge;
-      pos = gesamt;
     }
 
     // JSON: strict UTF-8 (no BOM), trailing padding only spaces (glTF spec).
