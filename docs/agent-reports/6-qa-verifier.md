@@ -1,0 +1,38 @@
+# Phase 6 · qa-verifier · Abnahme Planer-Export, Versand, Viewer (29.11.2026)
+
+Grundlage: `dist`-Kopie des Orchestrators (`build:staging`, Commit 39828b0), nicht neu gebaut. Eigener Server auf Port 4712 (`node server/server.mjs`, `RAUMSTROM_DIST`), E2E auf 4711/4713. Statt Mailpit lief ein lokaler **Mailpit-Emulator** (Node, nur unter `/tmp`, nicht eingecheckt): SMTP mit STARTTLS (Wegwerf-Zertifikat, `requireTLS` und Zertifikatsprüfung der App aktiv), AUTH, MIME-Zerlegung und die Mailpit-API-Teile, die die Tests nutzen (`/api/v1/info|search|message/:id|part`). Damit die Ports 1025/8025 frei bleiben (paralleler Prüfer), lief die Suite aus einer Kopie des Testbaums mit den Ports 1026/8026. Browser: Chromium (SwiftShader), 1280×800 und 390×844 (Pixel 7, Touch). Skripte: `qa-flow.mjs`, `dbg.mjs`, `mailemu.mjs` (Scratchpad).
+
+## Ergebnis: bestanden mit 1 Befund (hoch) und 2 niedrigen
+
+| Abnahmepunkt | Ergebnis | Beleg |
+|---|---|---|
+| E2E-Suite komplett (`E2E_MAILPIT=extern`, Emulator) | **bestanden**: 241 grün, 5 übersprungen, 2 rot. Rot ist nur `seiten.spec.ts:178` (beide Projekte). Ursache: Der Test liest `dist/` relativ zum Arbeitsverzeichnis und ignoriert `E2E_DIST`. In meiner Testkopie fehlte `dist/`, das ist ein Artefakt der Kopie. Mit `dist` als Link auf die Kopie 2/2 grün. Alle Mail-Tests sind grün, darunter `planer-api.spec.ts:97` (Anfrage mit allen 8 Anhängen in Vertragsreihenfolge, Bestätigung nur mit PDF) und `kontakt-api.spec.ts:96/170/197/214/230`. | Ausgabe: `241 passed (3.2m)`, `2 failed` |
+| Planer-Flow im Browser: Grundriss (Vorlage 2 Zimmer) → Gestalten (Stilpaket „dark-moody“ für die Wohnung, Bad-Fliesen Marmor, Deckenauslass und Steckdose) → Dialog → „Was wird übertragen?“ → Absenden | **bestanden** (1280 und 390). Vor „Absenden“ gab es 0 Requests an `/submit`. Antwort `200 {"ok":true}`. Fortschritt sichtbar: „Wird gesendet …“ 0 → „Wird verarbeitet …“ 100. Danach Erfolgsmeldung, Escape schließt den Dialog. | `6-qa-1`, `-2`, `-6`, `-7-*.png` |
+| Felder laut 7.4 | **bestanden**: Name*, E-Mail*, Telefon, PLZ/Ort*, Objektart (Wohnung/Haus/Gewerbe), Zeitraum, Nachricht, Fotos, Kenntnisnahme mit Art. 6 Abs. 1 lit. b DSGVO und Link zur Datenschutzerklärung, ALTCHA. Der Dialog ist `:modal`. | `6-qa-4-dialog-*.png` |
+| Feldfehler feldgenau | **bestanden**. Client: 5 Fehler am Feld und in der Fehlerliste (`role=alert`, Fokus auf der Liste). Server-422 und Dateifehler decken `planer-export.spec.ts` und `planer-api.spec.ts:148` ab (grün). | `6-qa-5-*.png` |
+| Tastaturbedienung im Dialog | **nicht bestanden** (Befund B1). Die Tab-Reihenfolge ist logisch und bleibt im Dialog; der eine Schritt nach außen geht in die Browser-Oberfläche, das ist natives `<dialog>`-Verhalten. Leertaste und Enter funktionieren. **Aber:** Nach einer Fehlermeldung springt der Fokus beim ersten getippten Zeichen in jedem markierten Feld zurück auf die Fehlerliste. Das gilt auch nach einem Mausklick ins Feld. Dabei gehen Eingaben verloren: Das Feld enthält nur „E“, der Rest landet im Nirgendwo. | `dbg.mjs`: `getippt {a:'DIV', v:['E',…]}`; `6-qa-fokusverlust-nach-fehler-1280.png` |
+| Erzeugte Dateien | **bestanden**. Die Mail an RAUMSTROM enthält `raumplan.glb`, `render-1…4`, die PDF, die JSON und `foto-1.webp`. Die Bestätigung enthält nur `raumplan-zusammenfassung.pdf`, ohne Kundentext, und kein Reply-To. Die Kunden-PDF und der Mail-Anhang sind byte-gleich. | `out-desktop/` |
+| PDF-Inhalt (3 Seiten, `pdftotext`) | **bestanden**: Kundennachricht; Raumliste mit Flächen, Höhen und Summe 47,8 m²; Grundriss mit Symbolen DA/SD2, Legende und 1-m-Maßstab; Materialien je Raum mit Stilpaket; Elektro-Stückliste je Raum mit Gesamt; Hinweis „unverbindlich“. | `6-qa-12-renders-pdf-grundriss.png` |
+| GLB | **bestanden**: glTF 2, Länge stimmt, `EXT_meshopt_compression` als required, 0 Texturen/Bilder, keine externe URI. Material-IDs stehen als Name plus `extras.raumstrom.ref`, z. B. `fliese.marmor`, Format, Muster. 12 von 18 Materialien sind unbenannt (Kanten, Rahmen), das ist laut Bericht gewollt. | Node-Auswertung |
+| 4 Renders | **bestanden**: WebP 1200×900 (leichtes Profil); Iso, Draufsicht, 2 Raumblicke. Inhalt plausibel (Bild gesichtet). | `6-qa-12-*.png` |
+| JSON v2 wieder einlesbar | **bestanden**: Die gemailte JSON (`version:2`) wurde im Planer importiert: „Projekt … geöffnet: 5 Räume“. Der Viewer zeigt die Räume mit Flächen. | `ergebnis.json` |
+| Viewer `/planer/ansehen/` | **bestanden**: `noindex`, fehlt in `sitemap-0.xml`, 0 `href` darauf in `dist`. GLB lädt mit Original-Materialien (42 Flächen, 5 Katalog-IDs), JSON ebenso. Außer GET wird nichts gesendet. | `6-qa-8`, `-9-*.png` |
+| Entwurf nur auf Klick | **bestanden**: `localStorage` ist vor dem Klick leer. Der einzige `setItem`-Aufruf im ganzen Lauf kam vom Klick. Danach bietet der Startbildschirm „Entwurf öffnen“ an. „Entwurf löschen“ leert den Speicher. Export liefert `raumplan-2-zimmer-wohnung-2026-11-29.json`, Import funktioniert. | Init-Skript-Spion `LS-SET` |
+| Kontaktformular | **bestanden**: ALTCHA lädt erst bei Fokus (vorher 0 Requests, danach Widget und `/api/altcha`). Fortschritt 0 → 100. Antwort 200. Das 4000×3000-JPEG kam in der Mail als 2560×1920 ohne EXIF an. | `6-qa-10`, `-11-*.png` |
+| Keine Fremd-Requests, keine Konsolen-, CSP- oder Skriptfehler | **bestanden**: 0 Fremd-Requests, 0 `securitypolicyviolation`, 0 `pageerror`, keine Fehlermeldungen auf der Konsole. Es gab nur Warnungen: `THREE.Clock` veraltet und GPU-Stall bei ReadPixels unter SwiftShader. | `ergebnis.json` |
+| Phase 5: Pipette bei Bodenfliesen | **bestanden** (nur Code und Unit-Test): `aktionen.ts:182`, `fixes-phase5-export.test.ts`. Im Browser nicht separat geklickt. | |
+| Phase 5: Maßlabels bei 390 px | **teilweise** (Befund B2): Längenlabels überdecken sich nicht mehr. Raumlabels überdecken sich aber weiter, z. B. „Flur · 2,8 m²“ über „Wohnzimmer“. Gemessen: 2 Überlappungen bei 390 px, 0 bei 1280 px. | `6-qa-3-ansicht-masse-390.png` |
+| Wording-Stichprobe (Dialog, Mails, PDF, Viewer) | **bestanden**: keine verbotenen Begriffe. Die Bestätigung enthält keine Werbung. | |
+
+## Befunde
+- **B1 (hoch, planner-export)** `src/islands/planner/absenden/Absenden.tsx:123-125`. Der Effekt mit den Abhängigkeiten `[meldung, fehler]` setzt den Fokus bei jeder Änderung von `fehler` auf die Fehlerliste. `setze()` (`:129`) löscht beim ersten Tastendruck den Feldfehler, dadurch springt der Fokus mitten im Tippen weg. Vorschlag: Den Fokus nur setzen, wenn eine neue Meldung entsteht (Abhängigkeit nur `meldung` bzw. ein Zähler pro Prüfung). E2E-Test mit `keyboard.type` nach einem Fehler ergänzen. Die vorhandenen Tests nutzen `fill()` und sehen den Fehler deshalb nicht.
+- **B2 (niedrig, planner-design/planner-export)** `src/islands/planner/szene/Ansicht3D.tsx:310-330`. `entflechteLabels` prüft Raumlabels nicht gegeneinander.
+- **B3 (niedrig, Testlücke)**
+  - `tests/e2e/planer-export.spec.ts:280`: Der UI-Flow gegen die echte Route akzeptiert auch 502. Selbst mit echtem Mailpit in der CI prüft kein Test den vollständigen UI-Flow bis zur Mail mit den im Browser erzeugten Anhängen. Vorschlag: Bei 200 die Mail über die Mailpit-API prüfen; in der CI 200 erzwingen (planner-export).
+  - `tests/e2e/seiten.spec.ts:179`: Der Test liest `dist/` statt `E2E_DIST` (architect/page-builder).
+
+## Ungeprüft
+- Echtes Mailpit bzw. echter SMTP-Server: Der Emulator ist nachgebaut. Header-Kodierung, Größenlimits und Zustellung eines echten MTA deckt nur die CI ab.
+- 60 fps auf echter GPU.
+- Drag & Drop im Viewer: geprüft wurde nur die Dateiauswahl.
+- Ohne WebGL: Der 2D-Ersatz der Renders wurde nicht im Browser nachgestellt.
