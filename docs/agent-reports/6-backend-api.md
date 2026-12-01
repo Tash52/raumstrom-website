@@ -81,3 +81,17 @@ Header (Magic, Version 2, Länge = Dateigröße, Vielfaches von 4), Chunk 0 JSON
 - **E2E `kontakt-api.spec.ts:197`:** Ursache ist `scroll-behavior: smooth` (base.css): Mit `force` klickte Playwright während des Scrollens daneben. Der Kontext ohne JS nutzt jetzt `reducedMotion: 'reduce'`, ohne `force`. Grün, auch wiederholt.
 - **Geprüft** (gemeinsamer Stand mit main a454d34 und planner-export): `npm test` 598/598, `npm run check` 0 Fehler, `build:staging` ok. E2E (`E2E_MAILPIT=emulator`): `planer-api`, `kontakt-api` und `planer-export` 36/36, darunter „Absenden gegen die echte Route: 200".
 - **Offen:** GLB-Bomben im Viewer (planner-export, `pruefen.ts`) nicht selbst nachgestellt. P6-I-2 und P6-I-5 sind unverändert.
+
+## Fixes Runde 2
+
+- **P6-N-1:** `boundaryAus` (`src/lib/security/body.ts`) parst streng. Erlaubt ist genau ein `boundary` (Name ohne Rücksicht auf Groß/Klein), 1–70 RFC-2046-bchars, als Token oder in Anführungszeichen ohne `\`. Andere Parameter müssen wohlgeformt sein. Kein Leerraum um `=`, Leerraum nur um `;`. Die Prüfung läuft vor Budget und Lesen, sonst 400 (bzw. 415 wie bisher). `formDataAus(daten, boundary)` setzt den Content-Type mit `multipartKopf(boundary)` neu, der Client-Header geht nicht mehr an undici. Tests: `tests/unit/backend-api-runde2.test.ts` (Kontakt, Planer, Modus B; Body bleibt ungelesen). Nachtest `n4.ts` gegen den eigenen Server: `"z\z"` und `q"; boundary=zz` je 20 × 400, healthz ≤ 321 ms, RSS ≤ 109 MB.
+- **P6-L-2:** `src/lib/uploads/projekt-katalog.ts` (`unbekannteKatalogId`) kommt nach `pruefeProjektJson` im Planer-Ablauf. Abgelehnt mit 422 `projekt` wird jede ID, die der Katalog nicht kennt: Material (`materialVon`), Muster/Tapete, Format, Tür-/Fensterstil, Zarge, Glas, Fensterbank, Elektro-Typ, Möbel-Typ, Stilpaket. Die Stilpaket-IDs liefert die Route aus `getCollection('trends')`. Fehlt die Menge, wird jedes Stilpaket abgelehnt. Im PDF stehen sonst nur noch Projekt- und Raumname (gekürzt), Hex-Farben (Schema) und Katalognamen. Die Bestätigungsmail enthält keinen Freitext.
+- **P6-L-3:** `GLB_GRENZEN` in `src/lib/uploads/glb.ts`:
+  - Accessoren ≤ 10 000, Meshes und Primitive ≤ 4 000, Knoten ≤ 20 000, Szenen ≤ 8.
+  - Summe `count × Elementgröße` über alle Accessoren ≤ 64 MiB.
+  - Referenzierte Bytes je Primitive ≤ 64 MiB, gezeichnete Bytes je Knoteninstanz ≤ 256 MiB.
+  - meshopt-Summe ≤ 64 MiB, dazu `count × stride == view`.
+  - Gültige Verweise in Meshes und Primitiven. Der Knotenbaum hat höchstens einen Elternknoten je Knoten, keine Zyklen, jede Wurzel einmal.
+  - Gemessen: voll ausgestattete Vorlage 350/123/858, 0,13 MB. Extremraster mit 196 Räumen: 7036/2089/15 978, 2,9 MB, gezeichnet 24,5 MB. Dessen JSON hat 4,1 MiB und scheitert schon an `GLB_JSON_MAX`. Der Planer kann also so große Projekte nicht senden, dafür ist planner-export zuständig.
+  - Die Grenzen liegen über denen des Viewers (4096/2048/8192). Die Datei `bombe-accessoren.glb` → `umfang`.
+- **Geprüft** (nach `git merge main` 08136c7): `npm test` 641/641 plus Hook, `npm run check` 0 Fehler, `build:staging` ok. E2E `E2E_MAILPIT=emulator E2E_PORT=4733` mit `planer-api`, `kontakt-api` und `planer-export`: 38/38, auch „echte Route: 200". Nicht nachgestellt: `n6.ts`-Mischlast und Container-Lauf.

@@ -15,6 +15,7 @@ import type { Firma } from '../schemas/index.ts';
 import { BildFehler, kodiereBild, MAX_KANTE, type NeuesBild } from '../uploads/bild.ts';
 import { pruefeGlb } from '../uploads/glb.ts';
 import { pruefeProjektJson } from '../uploads/projekt-json.ts';
+import { unbekannteKatalogId } from '../uploads/projekt-katalog.ts';
 import { pruefeAltcha } from './altcha.ts';
 import {
   ANNAHME_PLANER,
@@ -47,6 +48,8 @@ export interface PlanerAbhaengigkeiten {
   bodyGrenzen?: Partial<BodyGrenzen>;
   /** Fonts for the PDF summary (default: the bundled Archivo files). */
   schriften?: Record<SchriftSchnitt, Uint8Array>;
+  /** Ids of the trend entries (style packages). Missing: projects with a style package are rejected (P6-L-2). */
+  stilpakete?: ReadonlySet<string>;
 }
 
 type FehlerStatus = 400 | 403 | 406 | 408 | 413 | 415 | 422 | 429 | 500 | 502 | 503;
@@ -86,6 +89,9 @@ export async function verarbeitePlaner(request: Request, d: PlanerAbhaengigkeite
   }
   const ct = request.headers.get('content-type') ?? '';
   if (!/^multipart\/form-data;\s*boundary=/i.test(ct)) return fehler(415, TEXT.typ);
+  // Strict boundary (P6-N-1): the part counter and the parser use exactly this value, checked before reading.
+  const boundary = boundaryAus(ct);
+  if (!boundary) return fehler(400, TEXT.allgemein);
   const laengeKopf = request.headers.get('content-length');
   const laenge = laengeKopf === null ? null : Number(laengeKopf);
   if (laenge !== null && (!Number.isSafeInteger(laenge) || laenge < 0 || laenge > PLANER_MAX_BODY)) return fehler(413, TEXT.gross);
@@ -125,8 +131,6 @@ export async function verarbeitePlaner(request: Request, d: PlanerAbhaengigkeite
       freiSpeicher = platz.freiSpeicher;
       try {
         // Part limit (P6-M-1): counted while reading, before anything is parsed or authenticated.
-        const boundary = boundaryAus(ct);
-        if (!boundary) return fehler(400, TEXT.allgemein);
         const body = await leseBody(request, { ...grenzen, maxBytes: Math.min(PLANER_MAX_BODY, laenge ?? PLANER_MAX_BODY), maxDauerMs: leseFrist(laenge, grenzen) }, platz.vorgang, { boundary, max: MAX_TEILE });
         platz.frei();
         if (!body.ok) {
@@ -137,7 +141,7 @@ export async function verarbeitePlaner(request: Request, d: PlanerAbhaengigkeite
           return fehler(400, TEXT.allgemein);
         }
         try {
-          form = await formDataAus(body.daten, ct);
+          form = await formDataAus(body.daten, boundary);
         } catch {
           return fehler(400, TEXT.allgemein);
         }
@@ -203,6 +207,9 @@ export async function verarbeitePlaner(request: Request, d: PlanerAbhaengigkeite
     const projektRoh = await bytesVon(roh.dateien.projekt[0]!);
     const projekt = pruefeProjektJson(projektRoh);
     if (!projekt.ok) return ablehnen('projekt', projekt.grund);
+    // Unknown catalogue ids would reach the PDF word for word (P6-L-2).
+    const unbekannt = unbekannteKatalogId(projekt.projekt, d.stilpakete);
+    if (unbekannt) return ablehnen('projekt', `katalog ${unbekannt}`);
     const modell = Buffer.from(await roh.dateien.modell[0]!.arrayBuffer());
     const glb = pruefeGlb(modell);
     if (!glb.ok) return ablehnen('modell', glb.grund);
