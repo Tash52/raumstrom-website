@@ -1,6 +1,6 @@
 # Offene Inhalte vor dem Launch
 
-Automatisch erzeugt mit `npm run platzhalter` am 2026-11-20. Nicht von Hand bearbeiten, sondern die genannte Datei ändern (am einfachsten per Keystatic: `npm run dev`, dann http://localhost:4321/keystatic) und den Befehl erneut ausführen.
+Automatisch erzeugt mit `npm run platzhalter` am 2026-12-01. Nicht von Hand bearbeiten, sondern die genannte Datei ändern (am einfachsten per Keystatic: `npm run dev`, dann http://localhost:4321/keystatic) und den Befehl erneut ausführen.
 
 `npm run check:launch` schlägt fehl, solange hier etwas offen ist.
 
@@ -83,22 +83,24 @@ Automatisch erzeugt mit `npm run platzhalter` am 2026-11-20. Nicht von Hand bear
 - [ ] Gerolzhofen: bestätigen, dass der Ort bedient wird (bestaetigt: true) · `src/content/settings/firma.yaml`
 - [ ] Bad Kissingen: bestätigen, dass der Ort bedient wird (bestaetigt: true) · `src/content/settings/firma.yaml`
 
-## Fotos (3)
+## Fotos (4)
 
 - [ ] Nachweis der Prüfbefugnis des Prüfenden (Ausbildung, Prüfschein) benennen, Formulierung vom Betreiber und der Handwerkskammer bestätigen lassen · `src/content/leistungen/pruefservice-ladesaeulen.md:30`
+- [ ] Nachweis der Prüfbefugnis (Ausbildung, Prüfschein, Aussteller) benennen, Formulierung vom Betreiber und der Handwerkskammer bestätigen lassen · `src/content/ratgeber/dguv-v3-ladepunkte-pruefen.md:39`
 - [ ] Alternativtext zum Foto, sobald ein Foto vorliegt · `src/content/team/christian-maul.yaml:4`
 - [ ] Alternativtext zum Foto, sobald ein Foto vorliegt · `src/content/team/jernar-kassimov.yaml:4`
 
-## Texte (51)
+## Texte (62)
 
 - [ ] Einzugsgebiet vom Betreiber bestätigen lassen · `src/content/faq/einzugsgebiet.yaml:2`
+- [ ] Maße gegen den Normtext prüfen, siehe Ratgeber Installationszonen · `src/content/faq/elektro-bohren.yaml:2`
 - [ ] Angebotsform und Preisbindung laut AGB, von legal-compliance zu bestätigen · `src/content/faq/komplett-angebot.yaml:2`
 - [ ] Fristen gegen DGUV-Primärquelle prüfen · `src/content/faq/pruef-frist.yaml:2`
 - [ ] aktuelle Förderlage recherchieren · `src/content/faq/wallbox-foerderung.yaml:2`
 - [ ] Sanitärinstallation – ausführendes Gewerk (Partner) in gewerke.yaml noch nicht enthalten, vom Betreiber festlegen · `src/content/leistungen/bad-fliesen.md:22`
 - [ ] Umgang mit Sanitär- und Heizungsinstallation klären, ob Leistung angeboten wird und von wem sie ausgeführt wird · `src/content/leistungen/bad-fliesen.md:39`
 - [ ] Parkettverlegung im Leistungsumfang ja/nein, vom Betreiber festzulegen · `src/content/leistungen/boden.md:34`
-- [ ] technische Mindestanforderungen laut TAB des örtlichen Netzbetreibers prüfen · `src/content/leistungen/elektro-modernisierung.md:40`
+- [ ] technische Mindestanforderungen laut TAB des örtlichen Netzbetreibers prüfen · `src/content/leistungen/elektro-modernisierung.md:41`
 - [ ] Hinweis zu rechtlichen Rahmenbedingungen für Wohnungseigentümergemeinschaften nur nach Recherche · `src/content/leistungen/ladepunkte-unternehmen.md:37`
 - [ ] Vertragsinhalt und Konditionen vom Betreiber · `src/content/leistungen/pruefservice-ladesaeulen.md:36`
 - [ ] Konditionen für Rahmenvereinbarungen · `src/content/leistungen/renovierung-mieterwechsel.md:43`
@@ -115,30 +117,40 @@ Automatisch erzeugt mit `npm run platzhalter` am 2026-11-20. Nicht von Hand bear
 - [ ] Gründungsjahr und Gründungsgeschichte vom Betreiber · `src/content/pages/ueber-uns.md:9`
 - [ ] Partnerbetriebe namentlich nennen, sofern gewünscht und abgestimmt · `src/content/pages/ueber-uns.md:17`
 - [ ] Qualifikationsnachweise der Gründer (Abschlüsse, Prüfscheine) mit genauer Bezeichnung, geprüft durch legal-compliance und Betreiber · `src/content/pages/ueber-uns.md:21`
+- [ ] Vorgehen von RAUMSTROM bei Asbestverdacht (Gutachter, Entsorgung, Zuständigkeit) vom Betreiber festlegen und rechtlich prüfen lassen · `src/content/ratgeber/hinter-der-wand-altbau.md:39`
+- [ ] Klären, ob RAUMSTROM Sanitär und Heizung koordiniert oder ausdrücklich ausschließt, Betreiber · `src/content/ratgeber/renovierungsreihenfolge-wohnungskauf.md:30`
+- [ ] Parkett ist in der Gewerke-Matrix kein eigenes Gewerk. Betreiber klärt, ob Parkett verlegt, an eine Partnerfirma vermittelt oder nicht angeboten wird; Text danach anpassen · `src/content/ratgeber/vinyl-laminat-parkett.md:40`
+- [ ] zuständige Netzbetreiber für Schweinfurt und die Orte des Einzugsgebiets recherchieren und Anmeldeverfahren (Portal, Formular) je Netzbetreiber eintragen · `src/content/ratgeber/wallbox-anmelden-netzbetreiber.md:33`
+- [ ] Leistungsgrenze, Pflichten und Entgeltvorteile nach aktueller Festlegung der Bundesnetzagentur am Primärdokument prüfen · `src/content/ratgeber/wallbox-anmelden-netzbetreiber.md:38`
+- [ ] aktuelle Fördermöglichkeiten recherchieren, siehe Leistungsseite Wallbox · `src/content/ratgeber/wallbox-anmelden-netzbetreiber.md:44`
 - [ ] Ort, sobald ein echtes Projekt vorliegt · `src/content/referenzen/beispiel-altbauwohnung.md:3`
 - [ ] Ort, sobald ein echtes Projekt vorliegt · `src/content/referenzen/beispiel-wallbox-stellplatz.md:3`
 - [ ] Anfahrtszeit und Entfernung ab Firmensitz, sobald die Adresse feststeht · `src/content/regionen/bad-kissingen.md:6`
-- [ ] konkrete Vorgaben der Stadt/Denkmalbehörde (Kern- und Pufferzone) recherchieren, bevor Aussagen zu Genehmigungen erfolgen · `src/content/regionen/bad-kissingen.md:14`
-- [ ] Erfahrungen des Betreibers mit Kurstadt-Bestand · `src/content/regionen/bad-kissingen.md:17`
-- [ ] belegte Ortsbesonderheiten für Bergrheinfeld; in der Recherche vom 2026-11-18 wurden keine belastbaren Quellen gefunden, daher bewusst keine Aussage · `src/content/regionen/bergrheinfeld.md:5`
+- [ ] konkrete Vorgaben der Stadt und der Denkmalbehörde (Kern- und Pufferzone, Gestaltungsregeln) recherchieren, bevor Aussagen zu Genehmigungen erfolgen · `src/content/regionen/bad-kissingen.md:14`
+- [ ] Erfahrungen des Betreibers mit Kurstadt-Bestand, etwa Wohnungen in repräsentativen Altbauten · `src/content/regionen/bad-kissingen.md:17`
 - [ ] Anfahrtszeit und Entfernung ab Firmensitz, sobald die Adresse feststeht · `src/content/regionen/bergrheinfeld.md:6`
+- [ ] Beobachtungen des Betreibers zum Gebäudebestand in Bergrheinfeld (Siedlungshäuser, Altbestand), Netzbetreiber der Gemeinde · `src/content/regionen/bergrheinfeld.md:14`
+- [ ] Erfahrungswerte zu Baujahren und typischen Befunden in Bergrheinfeld, vom Betreiber · `src/content/regionen/bergrheinfeld.md:17`
 - [ ] Anfahrtszeit und Entfernung ab Firmensitz, sobald die Adresse feststeht · `src/content/regionen/gerolzhofen.md:6`
-- [ ] Erfahrungen des Betreibers zu Altstadt-Bestand in Gerolzhofen · `src/content/regionen/gerolzhofen.md:14`
-- [ ] Auskunft der Denkmalbehörde einholen · `src/content/regionen/gerolzhofen.md:17`
+- [ ] Auskunft der Denkmalbehörde zu Anforderungen im Altstadt-Ensemble einholen; Hinweis, ob die Stadt einen Gestaltungsleitfaden für die Altstadt anwendet · `src/content/regionen/gerolzhofen.md:14`
+- [ ] Erfahrungen des Betreibers zu Altstadt-Bestand in Gerolzhofen · `src/content/regionen/gerolzhofen.md:17`
 - [ ] Anfahrtszeit und Entfernung ab Firmensitz, sobald die Adresse feststeht · `src/content/regionen/gochsheim.md:6`
 - [ ] Erfahrungswerte oder Beobachtungen zu Gebäudebestand in Gochsheim, vom Betreiber · `src/content/regionen/gochsheim.md:17`
 - [ ] Anfahrtszeit und Entfernung ab Firmensitz, sobald die Adresse feststeht · `src/content/regionen/grafenrheinfeld.md:6`
-- [ ] konkrete Beobachtungen zum Bestand vor Ort, vom Betreiber · `src/content/regionen/grafenrheinfeld.md:14`
+- [ ] konkrete Beobachtungen zum Bestand vor Ort, vom Betreiber; zuständiger Netzbetreiber für Grafenrheinfeld · `src/content/regionen/grafenrheinfeld.md:14`
 - [ ] Anfahrtszeit und Entfernung ab Firmensitz, sobald die Adresse feststeht · `src/content/regionen/hassfurt.md:6`
 - [ ] Erfahrungen des Betreibers mit Fachwerk- und Altbaubestand in Haßfurt · `src/content/regionen/hassfurt.md:14`
 - [ ] Hinweis nach Rücksprache mit der Denkmalbehörde · `src/content/regionen/hassfurt.md:17`
 - [ ] Anfahrtszeit und Entfernung ab Firmensitz, sobald die Adresse feststeht · `src/content/regionen/niederwerrn.md:6`
 - [ ] Beobachtungen des Betreibers zum Bestand in Niederwerrn und Oberwerrn · `src/content/regionen/niederwerrn.md:14`
+- [ ] Auszug der Bayerischen Denkmalliste für Niederwerrn auswerten, bevor Aussagen zu einzelnen Gebäuden erfolgen · `src/content/regionen/niederwerrn.md:17`
 - [ ] Anfahrtszeit und Entfernung ab Firmensitz, sobald die Adresse feststeht · `src/content/regionen/schweinfurt.md:6`
 - [ ] Erfahrungswerte RAUMSTROM zu typischen Baujahren und Befunden in Schweinfurt, vom Betreiber · `src/content/regionen/schweinfurt.md:14`
-- [ ] Bezug zu konkreten Quartieren erst nach Prüfung · `src/content/regionen/schweinfurt.md:17`
+- [ ] Bezug zu konkreten Quartieren erst nach Prüfung, ob RAUMSTROM dort tätig ist · `src/content/regionen/schweinfurt.md:17`
+- [ ] Anmeldeverfahren und Unterlagen der Stadtwerke Schweinfurt für Wallboxen am Primärdokument prüfen · `src/content/regionen/schweinfurt.md:20`
 - [ ] Anfahrtszeit und Entfernung ab Firmensitz, sobald die Adresse feststeht · `src/content/regionen/werneck.md:6`
-- [ ] Hinweis zu Denkmalschutz nur nach Rücksprache mit Fachstelle (Landratsamt/Denkmalamt) · `src/content/regionen/werneck.md:14`
+- [ ] Erfahrungen des Betreibers mit Bestand im Ortskern und in den Ortsteilen von Werneck · `src/content/regionen/werneck.md:14`
+- [ ] Hinweis zu Denkmalschutz nur nach Rücksprache mit Fachstelle (Landratsamt, Denkmalamt) · `src/content/regionen/werneck.md:17`
 - [ ] persönlicher Kurztext, Werdegang ohne Nennung früherer oder aktueller Arbeitgeber, vom Betreiber · `src/content/team/christian-maul.yaml:3`
 - [ ] genaue Abschlussbezeichnung und Bezeichnung des Prüfscheins mit Aussteller, vom Betreiber und legal-compliance bestätigen lassen · `src/content/team/jernar-kassimov.yaml:3`
 - [ ] E-Mail-Adresse für Sicherheitsmeldungen, z. B. sicherheit@raumstrom.de · `public/.well-known/security.txt:2`
