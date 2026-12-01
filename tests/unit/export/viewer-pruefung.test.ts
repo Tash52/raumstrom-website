@@ -4,7 +4,7 @@
 import { MeshoptEncoder } from 'meshoptimizer';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { LIMITS } from '../../../src/components/forms/planer-schnittstelle.ts';
-import { GLB_DEKODIERT_MAX, glbSpeicherGrenzen, leseGlb, schreibeGlb } from '../../../src/lib/export/glb.ts';
+import { GLB_DEKODIERT_MAX, GLB_GRENZEN, glbSpeicherGrenzen, leseGlb, schreibeGlb } from '../../../src/lib/export/glb.ts';
 import { exportiereGlb } from '../../../src/islands/planner/export/modell.ts';
 import { pruefeDatei } from '../../../src/islands/viewer/pruefen.ts';
 import { projektBytes } from '../../../src/lib/export/projekt-datei.ts';
@@ -92,6 +92,43 @@ describe('Viewer prüft Dateien vor dem Laden', () => {
       j.images = [{ bufferView: 0, mimeType: 'image/png' }];
     });
     expect(await fehler(blob(bild))).toMatch(ABGELEHNT);
+  });
+
+  it('lehnt viele Accessoren auf einer bufferView ab (P6-L-3, Fix-Runde 2)', async () => {
+    // auditor pattern: 6000 accessors of a 6.8 MiB view, each its own mesh and node (~40 GB for WebGL)
+    const bombe = (n: number, binLen: number, knoten = n) => {
+      const count = Math.floor(binLen / 12);
+      const json = {
+        asset: { version: '2.0' },
+        buffers: [{ byteLength: count * 12 }],
+        bufferViews: [{ buffer: 0, byteLength: count * 12 }],
+        accessors: Array.from({ length: n }, () => ({ bufferView: 0, componentType: 5126, count, type: 'VEC3' })),
+        meshes: Array.from({ length: n }, (_, i) => ({ primitives: [{ attributes: { POSITION: i } }] })),
+        nodes: Array.from({ length: knoten }, (_, i) => ({ mesh: i % n })),
+        scenes: [{ nodes: Array.from({ length: knoten }, (_, i) => i) }],
+        scene: 0,
+      };
+      return { json, glb: schreibeGlb(json, new Uint8Array(count * 12)) };
+    };
+    const gross = bombe(6000, Math.floor(6.8 * 1024 * 1024));
+    expect(gross.glb.byteLength).toBeLessThan(LIMITS.modell.maxBytes);
+    expect(glbSpeicherGrenzen(gross.json, gross.json.buffers[0]!.byteLength)).toEqual(expect.arrayContaining(['6000 Accessoren', '6000 Meshes', '6000 Primitives', 'Accessor-Daten zu groß']));
+    const t = Date.now();
+    expect(await fehler(blob(gross.glb))).toMatch(ABGELEHNT);
+    expect(Date.now() - t).toBeLessThan(2000);
+    // below the count bounds, the summed accessor bytes (shared view counted per accessor) still reject it
+    const summe = bombe(100, 1024 * 1024);
+    expect(glbSpeicherGrenzen(summe.json, summe.json.buffers[0]!.byteLength)).toEqual(['Accessor-Daten zu groß']);
+    // many nodes on few small meshes: draw calls and nodes
+    const knoten = bombe(4, 1200, GLB_GRENZEN.knoten + 1);
+    expect(glbSpeicherGrenzen(knoten.json, 1200)).toEqual([`${GLB_GRENZEN.knoten + 1} Knoten`, `${GLB_GRENZEN.knoten + 1} Zeichnungen`]);
+    // right at the bounds it passes
+    const grenze = bombe(GLB_GRENZEN.accessoren, Math.floor(GLB_GRENZEN.accessorBytes / GLB_GRENZEN.accessoren), 0);
+    grenze.json.meshes = grenze.json.meshes.slice(0, GLB_GRENZEN.meshes);
+    expect(glbSpeicherGrenzen(grenze.json, grenze.json.buffers[0]!.byteLength)).toEqual([]);
+    const { json, bin } = leseGlb(glb);
+    expect(json.accessors.length * 8).toBeLessThan(GLB_GRENZEN.accessoren);
+    expect(glbSpeicherGrenzen({ ...json, animations: [{}] }, bin!.length)).toEqual(['Animationen']);
   });
 
   it('lehnt fremde Dateien und ungültige Projekte ab', async () => {

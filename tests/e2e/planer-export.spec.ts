@@ -2,7 +2,8 @@
 // submit dialog up to "Was wird übertragen?" and sending (request body checked via page.route, plus one run
 // against the real POST /api/planner/submit up to the mail in Mailpit), field errors from the answer,
 // typing after an error report keeps the focus in the field, internal viewer /planer/ansehen/ with JSON
-// and GLB (oversized/foreign files rejected before loading). Zero foreign requests, no CSP violations.
+// and GLB (oversized/foreign files and GLB bombs rejected before loading), room labels clear of
+// each other and of wall lengths at 390 px. Zero foreign requests, no CSP violations.
 // The PDF summary is not uploaded (the server builds it); the browser offers it as a local download.
 // Screenshots for the report: E2E_SCREENSHOTS=1 writes docs/agent-reports/screenshots/6-planner-export-*.png.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -297,6 +298,10 @@ test.describe('Raumplaner: Export und Absenden', () => {
     const zweiD = await ueberlappungen('svg .raum-text');
     expect(zweiD.n, '2D-Raumlabels').toBe(0);
     expect(zweiD.sichtbar).toBeGreaterThan(0);
+    // H1: wall lengths keep clear of room labels (and of each other)
+    const mitMassen = await ueberlappungen('svg .raum-text, svg text.mass');
+    expect(mitMassen.n, '2D-Raumlabels und Wandlängen').toBe(0);
+    expect(mitMassen.sichtbar - zweiD.sichtbar, 'Wandlängen sichtbar').toBeGreaterThan(0);
     await page.click('[data-gestalt-modus="ansicht"]');
     await expect(page.locator('[data-planer-3d]')).toHaveAttribute('data-planer-3d', 'bereit', { timeout: 30_000 });
     await page.locator('[data-gestalt-masse]').check();
@@ -307,6 +312,47 @@ test.describe('Raumplaner: Export und Absenden', () => {
     expect(dreiD.n, 'Ansicht-Labels').toBe(0);
     expect(dreiD.sichtbar).toBeGreaterThan(0);
     await bild(page, 'labels');
+    await pruefen();
+  });
+
+  test('Viewer lehnt eine GLB mit 6000 Accessoren auf einer bufferView ab, ohne zu hängen (P6-L-3)', async ({ page, baseURL }) => {
+    const pruefen = await beobachten(page, baseURL!);
+    // auditor pattern: 7.6 MiB, every accessor spans the whole 6.8 MiB view, each with its own mesh and node
+    const N = 6000;
+    const count = Math.floor((6.8 * 1024 * 1024) / 12);
+    const json = {
+      asset: { version: '2.0' },
+      buffers: [{ byteLength: count * 12 }],
+      bufferViews: [{ buffer: 0, byteLength: count * 12 }],
+      accessors: Array.from({ length: N }, () => ({ bufferView: 0, componentType: 5126, count, type: 'VEC3' })),
+      meshes: Array.from({ length: N }, (_, i) => ({ primitives: [{ attributes: { POSITION: i } }] })),
+      nodes: Array.from({ length: N }, (_, i) => ({ mesh: i })),
+      scenes: [{ nodes: Array.from({ length: N }, (_, i) => i) }],
+      scene: 0,
+    };
+    let j = Buffer.from(JSON.stringify(json));
+    j = Buffer.concat([j, Buffer.alloc((4 - (j.length % 4)) % 4, 0x20)]);
+    const kopf = Buffer.alloc(20);
+    kopf.write('glTF', 0, 'latin1');
+    kopf.writeUInt32LE(2, 4);
+    kopf.writeUInt32LE(20 + j.length + 8 + count * 12, 8);
+    kopf.writeUInt32LE(j.length, 12);
+    kopf.writeUInt32LE(0x4e4f534a, 16);
+    const bin = Buffer.alloc(8);
+    bin.writeUInt32LE(count * 12, 0);
+    bin.writeUInt32LE(0x004e4942, 4);
+    const bombe = Buffer.concat([kopf, j, bin, Buffer.alloc(count * 12)]);
+    await page.goto('/planer/ansehen/');
+    await expect(page.locator('[data-viewer]')).toBeAttached();
+    const start = Date.now();
+    await page.setInputFiles('[data-viewer-datei]', { name: 'bombe-accessoren.glb', mimeType: 'model/gltf-binary', buffer: bombe });
+    await expect(page.locator('[data-viewer]')).toHaveAttribute('data-viewer-zustand', 'fehler', { timeout: 10_000 });
+    await expect(page.locator('[data-viewer-status]')).toHaveText(/entspricht nicht dem Raumplaner-Export|überschreitet die Grenzen/);
+    // the tab still answers right away
+    const t = Date.now();
+    expect(await page.evaluate(() => 1 + 1)).toBe(2);
+    expect(Date.now() - t, 'Tab reagiert').toBeLessThan(1000);
+    expect(Date.now() - start, 'Ablehnung ohne Hängen').toBeLessThan(10_000);
     await pruefen();
   });
 
