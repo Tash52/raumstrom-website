@@ -1,7 +1,8 @@
 # dependencies and build output
-node_modules/
+node_modules
 dist/
 .astro/
+.cache/
 
 # tests
 test-results/

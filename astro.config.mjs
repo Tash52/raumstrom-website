@@ -160,6 +160,9 @@ export default defineConfig({
   session: false, // no cookies in v1
   prefetch: false,
   devToolbar: { enabled: false },
+  // Caches inside the checkout instead of node_modules/: a worktree under .claude/worktrees/ with a
+  // symlinked node_modules would otherwise share (and overwrite) the main checkout's content store.
+  cacheDir: './.cache/astro/',
   // noindex pages (styleguide, /kontakt/danke/, drafts …) stay out of the sitemap.
   integrations: [
     noindexAwareSitemap(),
@@ -185,6 +188,7 @@ export default defineConfig({
     },
   },
   vite: {
+    cacheDir: fileURLToPath(new URL('./.cache/vite/', import.meta.url)),
     build: { sourcemap: false, assetsInlineLimit: inlineNurCss },
   },
 });
