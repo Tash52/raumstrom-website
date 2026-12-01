@@ -25,6 +25,32 @@ Pflege: `architect` (Server, Launch-Check). Das Dockerfile pflegt `backend-api`.
 
 ## Netz und Proxy
 - Reverse-Proxy mit TLS davor, setzt `Host` und `X-Forwarded-Proto: https`; dann `TRUST_PROXY=true`. Ohne Proxy `TRUST_PROXY=false` (der Server entfernt dann alle `X-Forwarded-*`/`Forwarded`).
+- Mit `TRUST_PROXY=true` glaubt der Server diesen Headern (P8-I-1). Der Proxy muss sie daher **selbst setzen und Client-Werte überschreiben**, nie anhängen oder durchreichen:
+  - `X-Forwarded-Host` = Host der Anfrage (Astro nimmt den ersten Wert für den Herkunfts-Check; ein durchgereichter Client-Wert schwächt diese Prüfung).
+  - `X-Forwarded-Proto` = `https`.
+  - `X-Forwarded-For` = Adresse des Clients. Der Server nimmt den letzten Eintrag; Überschreiben ist am sichersten, Anhängen (`$proxy_add_x_forwarded_for`) bleibt korrekt, solange genau dieser eine Proxy davor steht.
+  - `Forwarded` (RFC 7239) leeren, `X-Forwarded-Port`/`-Prefix` nicht vom Client übernehmen.
+  - nginx (im `location /`):
+    ```nginx
+    proxy_set_header Host              $host;
+    proxy_set_header X-Forwarded-Host  $host;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-For   $remote_addr;
+    proxy_set_header X-Forwarded-Port  "";
+    proxy_set_header X-Forwarded-Prefix "";
+    proxy_set_header Forwarded         "";
+    ```
+  - Caddy (v2): `reverse_proxy` setzt `X-Forwarded-For/-Proto/-Host` selbst und verwirft Client-Werte, solange `trusted_proxies` **nicht** gesetzt ist (so lassen). Ausdrücklich:
+    ```caddyfile
+    raumstrom.de, www.raumstrom.de {
+      reverse_proxy 127.0.0.1:8080 {
+        header_up X-Forwarded-Host {host}
+        header_up X-Forwarded-For {remote_host}
+        header_up -Forwarded
+      }
+    }
+    ```
+  - Prüfen: `curl -H 'X-Forwarded-Host: evil.example' -H 'X-Forwarded-For: 1.2.3.4' https://<domain>/…` darf beim Server weder den fremden Host noch die fremde Adresse ankommen lassen (z. B. kurz im Proxy-Log bzw. per Mitschnitt auf 127.0.0.1:8080 kontrollieren).
 - Genau eine Instanz: Rate-Limit, Byte-Budget und Replay-Schutz liegen im Speicher des Prozesses.
 - Timeouts des Servers: Header 10 s, Anfrage 60 s, Keep-Alive 5 s. Frühe Fehlerantworten vor dem vollständigen Body (408 zu langsamer Upload, 413, 405) gehen mit `Connection: close` hinaus; der Socket wird nach 1 s Nachlauf geschlossen, auch wenn der Client weiter sendet (`server/early-close.mjs`). Proxy-Timeouts nicht kürzer als 60 s setzen, Upload-Limit des Proxys mindestens 26 MB.
 

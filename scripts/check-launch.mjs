@@ -2,16 +2,24 @@
 // SPF/DKIM/DMARC (DoH via cloudflare-dns.com) run in the full check (npm run build, check:launch) and
 // with --dns; staging and PLATZHALTER.md stay offline and deterministic. LAUNCH_DNS=aus skips them.
 // Fails while anything is open. The production build runs it; staging uses --allow-placeholders.
-// Schema errors always fail, also with --allow-placeholders.
+// Schema errors always fail, also with --allow-placeholders. Without it, RAUMSTROM_STAGING set in the
+// environment fails too (P8-L-1; scripts/astro.mjs overwrites it anyway).
 // LAUNCH_SECRETS=laufzeit (build variable, e.g. Dockerfile): server secrets are checked at server start
 // instead of in the build; all other items stay active.
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stagingVariableFehler } from './lib/staging.mjs';
 import { HINWEIS_SECRETS_LAUFZEIT, KATEGORIEN, renderChecklist, secretsZurLaufzeit, runLaunchCheck, runLaunchHinweise, runMailDnsCheck } from './lib/launch-check.mjs';
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const allow = process.argv.includes('--allow-placeholders');
+// P8-L-1: a production build must not run with RAUMSTROM_STAGING from the environment.
+const stagingFehler = stagingVariableFehler(process.env, allow);
+if (stagingFehler) {
+  console.error(`Produktions-Build abgebrochen: ${stagingFehler}`);
+  process.exit(1);
+}
 const findings = runLaunchCheck({ root });
 const dns = (!allow || process.argv.includes('--dns')) && process.env.LAUNCH_DNS !== 'aus';
 const warnungen = runLaunchHinweise({ root });

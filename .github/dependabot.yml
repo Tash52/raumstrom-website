@@ -32,3 +32,11 @@ updates:
     ignore:
       - dependency-name: node
         update-types: ['version-update:semver-major']
+  # Test-only Mailpit image in compose.test.yml (tag + digest, P8-I-4). The `docker` ecosystem only
+  # reads Dockerfiles; Compose files need `docker-compose`. compose.prod.yml only names the
+  # locally built image (build: .), Dependabot finds nothing to update there.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday

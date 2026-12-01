@@ -41,3 +41,28 @@ Bereits erledigt, keine Änderung nötig: `tests/e2e/mailpit/umgebung.ts` liest 
 ## Tests
 
 `npm run check` 0 Fehler/0 Warnungen; `npm test` 682/682 + 7/7; `npm run build:staging` grün (alles im Worktree mit Symlink).
+
+## Fixes P8
+
+Befunde aus `docs/SECURITY-REPORT.md`, Abschnitt „Phase 8 – Gesamtaudit".
+
+- **P8-L-1 (Low), behoben.**
+  - `scripts/astro.mjs` setzt `RAUMSTROM_STAGING` immer explizit: `--staging` → `1`, sonst `0`. Ein geerbter Wert wird überschrieben, mit Hinweis im Log. Die Logik liegt in `scripts/lib/staging.mjs` (`astroAufruf`).
+  - `scripts/check-launch.mjs` bricht ohne `--allow-placeholders` sofort ab, wenn `RAUMSTROM_STAGING` nicht leer ist (`stagingVariableFehler`). Damit scheitert `npm run build` vor dem Astro-Lauf; `build:staging` ist nicht betroffen.
+  - Belegt: `RAUMSTROM_STAGING=1 node scripts/astro.mjs build` ergibt kein `/styleguide/`, und `robots.txt` erlaubt alles außer `/api/`.
+  - Test: `tests/unit/staging-variable.test.ts` (Funktionen, package.json-Skripte, CLI Exit 1/0).
+- **P8-I-1 (Doku), erledigt.** `docs/DEPLOYMENT.md` → „Netz und Proxy": Der Proxy setzt `X-Forwarded-Host/-Proto/-For` selbst und überschreibt Client-Werte; `Forwarded` wird geleert. Mit Beispielen für nginx und Caddy (bei Caddy `trusted_proxies` nicht setzen). Der optionale Code-Fix (feste Origins im Produktions-Build) bleibt bei backend-api.
+- **P8-I-2, behoben.**
+  - `scripts/audit.mjs` wertet über `scripts/lib/audit.mjs` (`bewerteAudit`) aus. Es warnt bei Ausnahmen, die npm audit nicht mehr meldet (nicht bei `--omit=dev`).
+  - Den picomatch-Eintrag (GHSA-fc5q-39xc-vjpf) habe ich entfernt; die Allowlist ist jetzt `[]`. `npm run audit` meldet 0/0/0/0.
+  - Test: `tests/unit/audit.test.ts`.
+  - Offen für den Orchestrator: `docs/UEBERGABE.md` Zeile 45/92 nennt noch die picomatch-Ausnahme (Datei wird nach Phase 8 neu geschrieben).
+- **P8-I-4, behoben.**
+  - `compose.test.yml`: `axllent/mailpit:v1.34.0@sha256:23a2ef85…591a4e` (Index-Digest per `docker buildx imagetools inspect` am 01.12.2026; amd64/arm64/386).
+  - `.github/dependabot.yml`: neues Ökosystem `docker-compose`, weil `docker` nur Dockerfiles liest.
+  - Test: `tests/unit/images-gepinnt.test.ts`.
+  - Nebenbei geprüft: Der Node-Digest im `Dockerfile` (`5ec23b7c…`) stimmt mit `node:22.23.4-bookworm-slim` überein.
+  - Ein `docker pull` war nicht möglich, weil hier kein Daemon läuft.
+- **CLAUDE.md** (79 Zeilen): Build-Abbruch bei `RAUMSTROM_STAGING`, Audit-Warnung, Images per Tag+Digest.
+
+Tests: `npm test` 715/715 + 7/7, `npm run check` 0 Fehler/0 Warnungen, `npm run audit` grün ohne Ausnahmen.
