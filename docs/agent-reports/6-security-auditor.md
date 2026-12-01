@@ -65,3 +65,22 @@ Ich wiederhole folgende Prüfungen:
 - die GLB-Bomben, im Viewer und im Prüfer
 
 Prüfskripte: `/tmp/claude-0/-home-user-raumstrom-website/7cc67857-2ba7-51bf-9c3a-188f1a1c5e5f/scratchpad/sec/` (`pdfpoc.ts`, `t2.ts`–`t14.ts`, `smtp-sink.mjs`).
+
+## Anhang: Nachprüfung der Fixes (Stand `74eb872`)
+
+**Urteil: nicht bestanden.** Grund ist der neue Befund P6-N-1 (Medium). Details stehen in `docs/SECURITY-REPORT.md` im Abschnitt „Phase 6 – Nachprüfung".
+
+| ID | Ergebnis | Kurz |
+|---|---|---|
+| P6-H-1 | bestanden | Server-PDF; Client-PDF → 400; Bestätigung ohne Nachricht, ohne Annotationen/JS/Anhänge; Namen gekürzt (40/30) |
+| P6-M-1 | nicht bestanden | Teilegrenze wirkt bei `boundary=zz` (20 × 400, healthz ≤ 443 ms). Mit `boundary="z\z"` oder `boundary=q"; boundary=zz` gilt sie nicht, healthz steigt auf 4,7 s → **P6-N-1** |
+| P6-N-1 | neu, Medium | `src/lib/security/body.ts:39` liest die Boundary anders als undici. Fix: Content-Type streng prüfen und neu setzen. Zuständig: backend-api |
+| P6-M-2 | bestanden | VmHWM 593/647 MB bei gültiger Mischlast; mit der P6-N-1-Welle 873 MB. 1536m bis nach dem Fix und einem Container-Lauf beibehalten |
+| P6-L-1 | bestanden | `pdf.ts` entfernt |
+| P6-L-2 | teilweise (Low) | Unbekannte Katalog-IDs (60 Zeichen) stehen wörtlich im Bestätigungs-PDF (`katalog.ts:456`) |
+| P6-L-3 | teilweise (Low) | Alte Bomben werden abgelehnt. Neu: eine 7,6-MiB-GLB mit 6000 Accessoren auf einer View besteht Server- und Viewer-Prüfung; der Chromium-Tab hängt 122 s |
+| Docker `LAUNCH_SECRETS` | bestanden (statisch) | Keine Secrets im Kontext oder Image; Server ohne Secrets → Exit 1 |
+| Mail-Emulator | bestanden | Lauscht nur auf 127.0.0.1, liegt nur unter `tests/` (per `.dockerignore` ausgeschlossen), nicht in `dist`/`server` |
+| Regression | bestanden | Header, CSP, Keystatic-404, Kontakt-API (200/403/422/303/405), `npm run audit` 0 |
+
+**Nachtest nach dem Fix von P6-N-1:** `n4.ts` mit `"z\z"`, `q"; boundary=zz` und `zz`, danach `n6.ts` (Mischlast) zusammen mit `n4.ts`.

@@ -721,3 +721,54 @@ Pflege: `security-auditor`. Jede Prüfphase als eigener Abschnitt. Befunde mit S
 - **architect:** P6-M-2 (Limit 1,5 GB), P6-I-1, P6-I-6.
 - **planner-export:** P6-L-3 (Viewer-Vorprüfung), P6-I-3 (E2E für frühe Antworten).
 - Danach Nachtest durch security-auditor: die PoC-Dateien aus P6-H-1, die Wellen aus P6-M-1 und P6-M-2, außerdem P6-L-1.
+
+### Phase 6 – Nachprüfung
+
+Stand `74eb872` (Staging-Build des Orchestrators, Kopie `dist-sec`, Port 4611, `TRUST_PROXY=true`, `MALLOC_ARENA_MAX=2`, eigene TLS-SMTP-Senke auf 1126 mit neuem Wegwerf-Zertifikat, Mails als `.eml` ausgewertet). Projektcode und Git-Stand unverändert. Skripte: `/tmp/claude-0/-home-user-raumstrom-website/7cc67857-2ba7-51bf-9c3a-188f1a1c5e5f/scratchpad/sec/n1.ts` bis `n10.ts`, `n8.mjs` (Viewer im Browser), `pdftext.mjs`.
+
+**Urteil: nicht bestanden.** P6-M-1 lässt sich über die Boundary-Syntax umgehen (Medium, neu P6-N-1). Alle anderen Fixes halten. Zwei Low-Reste: P6-L-2 und P6-L-3.
+
+| ID | Ergebnis | Beleg |
+|---|---|---|
+| P6-H-1 | **bestanden** | Anfrage ohne PDF → 200, Mail an RAUMSTROM mit Server-PDF (3 Seiten, mit Kundennachricht). Jedes mitgesendete `zusammenfassung`-Teil, harmlos oder `D-anhang.pdf`, → 400 vor jeder Verarbeitung. Die Bestätigung hat weder im Text noch im PDF die Nachricht (pdf.js: kein „Ihre Nachricht", 0 Annotationen, 0 Anhänge, 0 JS). Projektname auf 40, Raumname auf 30 Zeichen gekürzt, U+202E und U+2028 entfernt. |
+| P6-M-1 | **nicht bestanden** | Mit `boundary=zz`: Welle 4 Planer + 16 Kontakt → 20 × 400 (`body teile`), `/healthz` ≤ 443 ms. Mit `boundary="z\z"`: dieselbe Welle → 5 × 403 (CSRF, also nach dem vollständigen Parsen) + 15 × 503, `/healthz` bis 4,7 s. Schon 4 Kontakt-Bodies → 5,4 s, 2 Planer → 3,4 s. Siehe P6-N-1. |
+| P6-M-2 | **bestanden** (gültige Last) | 4 Planer (GLB 8 MiB, 4 Renders 2048 px, 5 Fotos) + 12 Kontakt (3 × 5,5-MiB-JPEG mit 40 MP), frischer Prozess, zweimal: VmHWM 593 / 647 MB (vorher 929 / 1074). Antworten 200 / 503 / EPIPE (early-close), `/healthz` ≤ 215 ms. Dieselbe Mischlast plus gleichzeitige Welle nach P6-N-1: VmHWM 873 MB. |
+| P6-L-1 | **bestanden** | `src/lib/uploads/pdf.ts` ist entfernt. Der Server parst und entpackt keine Client-PDFs mehr; `zlib` nutzt er nur noch zum Komprimieren der eigenen Ausgabe. |
+| P6-L-2 | **teilweise** | Der Freitext ist begrenzt (Namen, keine Nachricht). Neu belegt: Unbekannte Katalog-IDs (`material`, `stilpaket`, bis 60 Zeichen aus `[a-z0-9.-]`) stehen wörtlich im Bestätigungs-PDF, etwa `ihr-konto-ist-gesperrt.bitte-anrufen-0900-123456`. `src/lib/materials/katalog.ts:456` (`m?.name ?? ref.material`). Je Raum bis zu 5 Bereiche plus Stilpaket, bei bis zu 200 Räumen. Nicht klickbar und rate-limitiert (2 je Adresse/Tag, 20/h). Low bleibt. |
+| P6-L-3 | **teilweise** | Die alten Bomben (meshopt 2,4 GB, Accessor ohne bufferView, Bilder) lehnen Server und Viewer ab. 200 überlappende 64-MiB-meshopt-Views nimmt der Server an, der Viewer lehnt sie ab („dekodiert zu groß"). Neu belegt: eine GLB mit 7,6 MiB, 6000 Accessoren und Meshes auf derselben 6,8-MiB-bufferView besteht `pruefeGlb` (Server) und `pruefeDatei` (Viewer). Im Chromium-Viewer (`n8.mjs`) hängt der Tab 122 s (Main-Thread, `Box3.setFromObject`). WebGL müsste 42,8 GB Attribute hochladen (Rechnung). `src/lib/uploads/glb.ts:139`, `src/lib/export/glb.ts:162`, `src/islands/viewer/viewer.ts:129`. Low: Es trifft nur das interne Werkzeug, das ein Mitarbeiter bewusst öffnet. |
+| Docker `LAUNCH_SECRETS` | **bestanden** (statisch) | `ARG/ENV LAUNCH_SECRETS=laufzeit` steht nur in der Build-Stufe (`Dockerfile:36-37`), es gibt keine Secret-ARGs. `.dockerignore` schließt `.env*`, `*.pem`, `*.key`, `tests`, `docs` und `.git` aus. Das Laufzeit-Image bekommt nur `node_modules` (prod), `dist`, `server` und `package.json`. Den Wert liest `launch-check.mjs:29` nur aus `process.env`, nicht aus `.env`. Server ohne Secrets bzw. mit kurzem `ALTCHA_HMAC_KEY` → Exit 1 „Start abgebrochen (fail-secure)" (belegt). Image-Historie nicht prüfbar (kein Docker-Daemon). |
+| Mail-Emulator | **bestanden** | `tests/e2e/hilfen/mail-emulator.mjs` lauscht nur auf `HOST = '127.0.0.1'` (SMTP und HTTP) und schreibt keine Plattendateien. Außerhalb von `tests/` verweist nichts auf ihn, `.dockerignore` schließt `tests` aus, `dist` und `server/` enthalten ihn nicht (grep). |
+| Regression | **bestanden** | Header auf `/`, `/kontakt/`, `/leistungen/`, `/raumplaner/`, `/planer/ansehen/`, pdf.js-Worker: HSTS, nosniff, DENY, COOP, Referrer- und Permissions-Policy vorhanden, `frame-ancestors 'none'`, kein `'unsafe-inline'`. `wasm-unsafe-eval` nur auf Raumplaner, Viewer und Worker. Keystatic → 404. Kontakt: gültig 200; CSRF-Replay 403; ALTCHA-Replay 422; fremder Origin 403; ohne JSON-Accept 303 `/kontakt/danke/`; PROPFIND 405; Planer GET 405; Modus B 404. Viewer ohne Fremd-Requests. `npm run audit`: 0. |
+
+#### P6-N-1 · Medium · Teilegrenze per Boundary-Syntax umgehbar (Rest von P6-M-1)
+
+- **Ort:** `src/lib/security/body.ts:39-44` (`boundaryAus`); Aufrufe in `planer-ablauf.ts:128`, `kontakt-ablauf.ts:135` und `grundriss-ablauf.ts:87`.
+- **Ursache (belegt):**
+  - Der Zähler sucht die Boundary, die `boundaryAus` aus dem Content-Type liest.
+  - Geparst wird aber mit undici (`formDataAus`), und undici liest den Parameter nach WHATWG-MIME-Regeln.
+  - Variante 1: `boundary="z\z"`. undici entfernt den Backslash und nutzt `zz`, der Zähler sucht `--z\z`.
+  - Variante 2: `boundary=q"; boundary=zz`. undici nimmt den ersten Wert `q"`, der Regex überspringt ihn und liefert `zz`.
+  - In beiden Fällen zählt der Zähler 0 Teile. Der Body wird vollständig geparst, und erst danach greift der CSRF-Check (403).
+- **Reproduktion:** `node n4.ts '"z\z"' <pid>` → `{"403":5,"503":15}`, `/healthz` max 4740 ms; mit `zz` → 20 × 400. Ohne Token und vor jeder Authentifizierung.
+- **Fix-Vorschlag (backend-api):**
+  - Den Content-Type streng prüfen und alles andere mit 400 ablehnen. Erlaubt ist genau ein `boundary`-Parameter, unquoted aus RFC-2046-`bchars` ohne Leerzeichen bzw. quoted ohne `\` und `"`, und kein weiterer Parameter mit dem Namen `boundary`.
+  - Besser zusätzlich: Die Boundary für `formDataAus` selbst setzen, also den geprüften Content-Type neu zusammenbauen (`multipart/form-data; boundary=<b>`) und nicht den Client-Header durchreichen. Dann parsen Zähler und Parser garantiert dieselbe Boundary.
+  - Unit-Test mit beiden Varianten, außerdem `BOUNDARY=` und Tabs.
+
+#### Bewertung 1536m
+
+- Unter gültiger Mischlast liegt der Spitzenwert bei 593–647 MB, 1 GB reicht dafür.
+- Solange P6-N-1 offen ist, addieren sich ungezählte Pre-Auth-Bodies, im Test auf 873 MB. Der Abstand zu 1 GB ist dann gering, zumal cgroup-Speicher auch Page-Cache und Stacks von sharp/libvips zählt (Vermutung, kein Container-Test).
+- Empfehlung: 1536m bis nach dem Fix von P6-N-1 und einem Container-Lauf (`docker stats`, OOM-Zähler) beibehalten. Danach ist 1 GB vertretbar; 1536m schadet nicht.
+
+#### Fix-Vorschläge Rest-Low
+
+- **P6-L-2 (backend-api/planner-export):** In `pdfProjekt` bzw. vor dem PDF unbekannte Katalog-IDs (`materialVon(id) === undefined`, Stilpaket nicht aktiv) durch „unbekanntes Material" ersetzen. Alternativ lehnt `pruefeProjektJson` beim Versand unbekannte IDs ab.
+- **P6-L-3 (backend-api + planner-export):** Eine Summe über alle Accessoren (`count × Elementgröße`) und die Zahl der Primitive begrenzen, z. B. ≤ 64 MiB bzw. ≤ 2000, und das in `glb.ts` wie in `glbSpeicherGrenzen` gleich prüfen. Außerdem die meshopt-Summe auch serverseitig prüfen, damit Server und Viewer dieselben Dateien annehmen.
+
+#### Nicht geprüft
+
+- `docker build`/`run`: kein Daemon. Damit fehlen Image-Historie, OOM im Container und Read-only-Betrieb.
+- ZAP und Semgrep: nicht vorhanden.
+- E2E-Suite: der qa-verifier lief parallel.
+- Acrobat und Mail-Vorschauen.
