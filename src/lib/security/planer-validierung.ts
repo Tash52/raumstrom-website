@@ -22,7 +22,6 @@ export const PLANER_MELDUNG = {
   kenntnisnahme: 'Bitte bestätigen Sie, dass Sie die Datenschutzhinweise zur Kenntnis genommen haben.',
   modell: 'Das 3D-Modell konnte nicht übernommen werden. Bitte laden Sie den Planer neu und senden Sie erneut.',
   projekt: 'Die Projektdatei konnte nicht übernommen werden. Bitte laden Sie den Planer neu und senden Sie erneut.',
-  zusammenfassung: 'Die PDF-Zusammenfassung konnte nicht übernommen werden. Bitte laden Sie den Planer neu und senden Sie erneut.',
   renders: 'Die Ansichten des Modells konnten nicht übernommen werden. Bitte laden Sie den Planer neu und senden Sie erneut.',
   fotos: 'Bitte wählen Sie nur Fotos im Format JPG, PNG, WebP oder HEIC aus.',
   fotosAnzahl: `Bitte wählen Sie höchstens ${LIMITS.foto.maxAnzahl} Fotos aus.`,
@@ -73,7 +72,6 @@ export type PlanerDaten = z.output<typeof planerSchema>;
 export interface PlanerDateien {
   modell: File[];
   projekt: File[];
-  zusammenfassung: File[];
   renders: File[];
   fotos: File[];
 }
@@ -86,12 +84,13 @@ const TEXT = new Set<string>(TEXTFELDER);
 const DATEI = new Set<string>(DATEIFELDER);
 
 /**
- * Splits FormData into single text values and file lists. Unknown fields, repeated text fields, files in
- * text fields and text in file fields are rejected (null): the planner client never sends them.
+ * Splits FormData into single text values and file lists. Unknown fields (also the former `zusammenfassung`
+ * part, P6-H-1), repeated text fields, files in text fields and text in file fields are rejected (null):
+ * the planner client never sends them.
  */
 export function zerlegePlaner(form: FormData): PlanerRoh | null {
   const felder: Record<string, string> = {};
-  const dateien: PlanerDateien = { modell: [], projekt: [], zusammenfassung: [], renders: [], fotos: [] };
+  const dateien: PlanerDateien = { modell: [], projekt: [], renders: [], fotos: [] };
   for (const [name, wert] of form.entries()) {
     if (DATEI.has(name)) {
       if (typeof wert === 'string') return null;
@@ -111,14 +110,13 @@ export function pruefePlanerDateiLimits(d: PlanerDateien): PlanerFehler {
   const passt = (liste: File[], anzahl: number, max: number) => liste.length === anzahl && liste.every((x) => x.size > 0 && x.size <= max);
   if (!passt(d.modell, LIMITS.modell.anzahl, LIMITS.modell.maxBytes)) f.modell = PLANER_MELDUNG.modell;
   if (!passt(d.projekt, LIMITS.projekt.anzahl, LIMITS.projekt.maxBytes)) f.projekt = PLANER_MELDUNG.projekt;
-  if (!passt(d.zusammenfassung, LIMITS.zusammenfassung.anzahl, LIMITS.zusammenfassung.maxBytes)) f.zusammenfassung = PLANER_MELDUNG.zusammenfassung;
   if (!passt(d.renders, LIMITS.render.anzahl, LIMITS.render.maxBytes)) f.renders = PLANER_MELDUNG.renders;
   if (d.fotos.length > LIMITS.foto.maxAnzahl) f.fotos = PLANER_MELDUNG.fotosAnzahl;
   else if (d.fotos.some((x) => x.size === 0)) f.fotos = PLANER_MELDUNG.fotoDefekt;
   else if (d.fotos.some((x) => x.size > LIMITS.foto.maxBytes)) f.fotos = PLANER_MELDUNG.fotosGroesse;
   else if (d.fotos.reduce((s, x) => s + x.size, 0) > LIMITS.foto.maxGesamtBytes) f.fotos = PLANER_MELDUNG.fotosGesamt;
   if (!Object.keys(f).length) {
-    const gesamt = [...d.modell, ...d.projekt, ...d.zusammenfassung, ...d.renders, ...d.fotos].reduce((s, x) => s + x.size, 0);
+    const gesamt = [...d.modell, ...d.projekt, ...d.renders, ...d.fotos].reduce((s, x) => s + x.size, 0);
     if (gesamt > LIMITS.maxDateienGesamtBytes) f.fotos = PLANER_MELDUNG.dateienGesamt;
   }
   return f;

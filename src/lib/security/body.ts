@@ -30,11 +30,61 @@ export function leseFrist(laenge: number | null, g: Omit<BodyGrenzen, 'maxBytes'
   return Math.min(g.maxDauerMs, g.schonfristMs + Math.ceil((laenge * 1000) / g.minBytesProS));
 }
 
-export type BodyFehler = 'zu-gross' | 'zeit' | 'abbruch' | 'verdraengt';
+export type BodyFehler = 'zu-gross' | 'zeit' | 'abbruch' | 'verdraengt' | 'teile';
+
+/**
+ * Boundary parameter of a multipart/form-data Content-Type (RFC 2046: 1-70 characters), or null.
+ * Quoted and unquoted forms; anything else (missing, empty, too long, control characters) is null.
+ */
+export function boundaryAus(contentType: string): string | null {
+  const m = /;\s*boundary=(?:"([^"]{1,70})"|([^\s;"]{1,70}))\s*(?:;|$)/i.exec(contentType);
+  const b = m?.[1] ?? m?.[2];
+  if (!b || !/^[\x20-\x7e]+$/.test(b) || b.endsWith(' ')) return null;
+  return b;
+}
+
+/**
+ * Counts multipart delimiters ("--" + boundary) in a body that arrives in chunks, also across chunk
+ * borders (P6-M-1). Pure byte search (Buffer.indexOf), no parsing. Every part is preceded by one
+ * delimiter and the body ends with the close delimiter, so parts = delimiters - 1.
+ */
+export class TeilZaehler {
+  readonly #muster: Buffer;
+  #rest: Buffer = Buffer.alloc(0);
+  anzahl = 0;
+  constructor(boundary: string) {
+    this.#muster = Buffer.from(`--${boundary}`, 'latin1');
+  }
+  /** Adds a chunk and returns the number of delimiters seen so far. */
+  zaehle(chunk: Uint8Array): number {
+    const m = this.#muster;
+    const teil = Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength);
+    if (this.#rest.length) {
+      // Matches that start in the tail of the previous chunk (they necessarily end in this chunk).
+      const naht = Buffer.concat([this.#rest, teil.subarray(0, m.length - 1)]);
+      for (let i = naht.indexOf(m); i !== -1 && i < this.#rest.length; i = naht.indexOf(m, i + 1)) this.anzahl++;
+    }
+    for (let i = teil.indexOf(m); i !== -1; i = teil.indexOf(m, i + m.length)) this.anzahl++;
+    const behalte = m.length - 1;
+    this.#rest = teil.length >= behalte ? Buffer.from(teil.subarray(teil.length - behalte)) : Buffer.concat([this.#rest, teil]).subarray(-behalte);
+    return this.anzahl;
+  }
+  /** Number of parts implied by the delimiters (0 while no part has started). */
+  get teile(): number {
+    return Math.max(0, this.anzahl - 1);
+  }
+}
+
+/** Part limit for leseBody: reading stops with 'teile' as soon as more than `max` parts have started. */
+export interface TeilGrenze {
+  boundary: string;
+  max: number;
+}
 export type BodyErgebnis = { ok: true; daten: Uint8Array<ArrayBuffer> } | { ok: false; grund: BodyFehler };
 
-export async function leseBody(request: Request, g: BodyGrenzen, vorgang?: Lesevorgang): Promise<BodyErgebnis> {
+export async function leseBody(request: Request, g: BodyGrenzen, vorgang?: Lesevorgang, teilGrenze?: TeilGrenze): Promise<BodyErgebnis> {
   if (vorgang?.verdraengt) return { ok: false, grund: 'verdraengt' };
+  const zaehler = teilGrenze ? new TeilZaehler(teilGrenze.boundary) : null;
   const body = request.body;
   if (!body) return { ok: true, daten: new Uint8Array(0) };
   const reader = body.getReader();
@@ -69,6 +119,12 @@ export async function leseBody(request: Request, g: BodyGrenzen, vorgang?: Lesev
       if (vorgang) vorgang.bytes = bytes;
       if (bytes > g.maxBytes) {
         abbruch = 'zu-gross';
+        await reader.cancel().catch(() => {});
+        break;
+      }
+      // max parts -> at most max + 1 delimiters (the last one closes the body)
+      if (zaehler && zaehler.zaehle(value) > teilGrenze!.max + 1) {
+        abbruch = 'teile';
         await reader.cancel().catch(() => {});
         break;
       }

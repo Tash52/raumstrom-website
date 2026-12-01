@@ -129,6 +129,48 @@ export function komprimiereMeshopt(glb: Uint8Array, kodierer: MeshoptKodierer): 
   return schreibeGlb(json, neu);
 }
 
+/** Upper bound for the memory three.js allocates for decoded geometry of one GLB (viewer). */
+export const GLB_DEKODIERT_MAX = 64 * 1024 * 1024;
+
+/**
+ * Memory bounds a planner GLB keeps (the viewer checks them before GLTFLoader.parseAsync, P6-L-3):
+ * no images/textures (materials are catalogue IDs), every accessor dense inside its bufferView (no
+ * sparse accessors, none without bufferView: three would allocate count * size zero-filled), meshopt
+ * views read from the BIN chunk and decode to exactly their declared size, all decoded data and the
+ * fallback buffers together at most GLB_DEKODIERT_MAX. Empty list = fine.
+ */
+export function glbSpeicherGrenzen(json: GltfJson, binBytes: number): string[] {
+  const p: string[] = [];
+  const zahl = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+  if ((json.images?.length ?? 0) > 0 || (json.textures?.length ?? 0) > 0) p.push('Bilder/Texturen');
+  const views: any[] = Array.isArray(json.bufferViews) ? json.bufferViews : [];
+  const buffers: any[] = Array.isArray(json.buffers) ? json.buffers : [];
+  let dekodiert = 0;
+  let fallback = 0;
+  buffers.forEach((b, i) => {
+    if (!zahl(b?.byteLength)) p.push(`buffer ${i}`);
+    else if (i > 0) fallback += b.byteLength;
+  });
+  views.forEach((bv, i) => {
+    if (!zahl(bv?.byteLength)) return void p.push(`bufferView ${i}`);
+    const m = bv.extensions?.EXT_meshopt_compression;
+    if (!m) return;
+    if (m.buffer !== 0 || !zahl(m.byteOffset) || !zahl(m.byteLength) || m.byteOffset + m.byteLength > binBytes) return void p.push(`meshopt ${i} Quelle`);
+    if (!zahl(m.count) || !zahl(m.byteStride) || m.byteStride < 1 || m.byteStride > 256 || m.count * m.byteStride !== bv.byteLength) return void p.push(`meshopt ${i} Größe`);
+    dekodiert += m.count * m.byteStride;
+  });
+  (Array.isArray(json.accessors) ? json.accessors : []).forEach((a: any, i: number) => {
+    const elem = (KOMPONENTE[a?.componentType] ?? 0) * (ANZAHL[a?.type] ?? 0);
+    const bv = zahl(a?.bufferView) ? views[a.bufferView] : undefined;
+    if (!elem || !zahl(a.count) || a.count < 1 || a.sparse !== undefined || !bv || !zahl(bv.byteLength)) return void p.push(`accessor ${i}`);
+    const offset = a.byteOffset ?? 0;
+    const schritt = bv.byteStride ?? elem;
+    if (!zahl(offset) || !zahl(schritt) || offset + (a.count - 1) * schritt + elem > bv.byteLength) p.push(`accessor ${i} außerhalb`);
+  });
+  if (dekodiert > GLB_DEKODIERT_MAX || fallback > GLB_DEKODIERT_MAX) p.push('dekodiert zu groß');
+  return p;
+}
+
 /** Structure check like the server (empty list = fine). */
 export function pruefeGlb(daten: Uint8Array): string[] {
   const p: string[] = [];

@@ -6,10 +6,11 @@
 #          (runs `npm run build`, which stops while `npm run check:launch` reports open items, including the
 #          mail DNS check; for a staging image: --build-arg BUILD_SCRIPT=build:staging)
 # Run:     docker run --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m \
-#            --memory=1g --memory-swap=1g --restart=unless-stopped \
+#            --memory=1536m --memory-swap=1536m --restart=unless-stopped \
 #            --cap-drop=ALL --security-opt=no-new-privileges \
 #            --env-file .env -p 127.0.0.1:8080:8080 raumstrom-website
-#          Container memory limit at least 1 GB (image work with sharp/libheif, see docs/DEPLOYMENT.md).
+#          Container memory limit 1536m (image work with sharp/libheif; 1 GB only after the security re-test
+#          of the global memory budget P6-M-2, see docs/DEPLOYMENT.md).
 #          Compose example: compose.prod.yml.
 # Pin the base image by digest in production (docker buildx imagetools inspect node:22.23.4-bookworm-slim).
 
@@ -28,6 +29,12 @@ ARG BUILD_SCRIPT=build
 # Optional for builds without network: LAUNCH_DNS=aus skips the mail DNS check (then check once with network).
 ARG LAUNCH_DNS
 ENV LAUNCH_DNS=${LAUNCH_DNS}
+# Secrets are never part of the image (.dockerignore excludes .env*): the launch check therefore does not
+# require them at build time (LAUNCH_SECRETS=laufzeit, logic in scripts/check-launch.mjs, architect). They are
+# checked fail-secure at runtime instead: server/server.mjs exits on start if ALTCHA_HMAC_KEY, CSRF_SECRET,
+# SMTP_* or MAIL_FROM are missing, too short or placeholders (server/env.mjs).
+ARG LAUNCH_SECRETS=laufzeit
+ENV LAUNCH_SECRETS=${LAUNCH_SECRETS}
 RUN npm run ${BUILD_SCRIPT}
 
 # ---- 2: production dependencies only --------------------------------------------------------------------

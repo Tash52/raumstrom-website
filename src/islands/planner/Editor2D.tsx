@@ -83,6 +83,39 @@ export interface EditorErweiterung {
   hilfe?: string;
 }
 
+/**
+ * Room labels without overlaps (narrow screens, B2 Phase 6): boxes estimated in plan units from the
+ * text length (screen px via px()), larger rooms first. A label that would overlap one already placed
+ * shows the name only; if that still overlaps it is left out (the name stays in the sidebar).
+ */
+function raumLabels(projekt: Projekt, km: ReturnType<typeof knotenVon>, px: (n: number) => number) {
+  type Box = { x0: number; x1: number; y0: number; y1: number };
+  const box = (x: number, y0: number, y1: number, text: string, groesse: number): Box => {
+    const b = px(text.length * groesse * 0.56 + 8);
+    return { x0: x - b / 2, x1: x + b / 2, y0, y1 };
+  };
+  const trifft = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+  const belegt: Box[] = [];
+  const raeume = [...projekt.raeume].sort((a, b) => b.flaeche - a.flaeche);
+  const stufen = new Map<string, 'voll' | 'name' | 'aus'>();
+  for (const r of raeume) {
+    const lp = beschriftungsPunkt(raumPolygon(projekt, r.knoten, km));
+    const name = box(lp.x, lp.y - px(19), lp.y - px(3), r.name, 13);
+    const flaeche = box(lp.x, lp.y, lp.y + px(14), formatFlaeche(r.flaeche), 11.5);
+    if (!belegt.some((q) => trifft(name, q) || trifft(flaeche, q))) {
+      belegt.push(name, flaeche);
+      stufen.set(r.id, 'voll');
+      continue;
+    }
+    const kurz = box(lp.x, lp.y - px(8), lp.y + px(8), r.name, 13);
+    if (!belegt.some((q) => trifft(kurz, q))) {
+      belegt.push(kurz);
+      stufen.set(r.id, 'name');
+    } else stufen.set(r.id, 'aus');
+  }
+  return projekt.raeume.map((r) => ({ r, lp: beschriftungsPunkt(raumPolygon(projekt, r.knoten, km)), stufe: stufen.get(r.id)! }));
+}
+
 export function Editor2D({ erweiterung }: { erweiterung?: EditorErweiterung } = {}) {
   const erwRef = useRef(erweiterung);
   erwRef.current = erweiterung;
@@ -771,19 +804,20 @@ export function Editor2D({ erweiterung }: { erweiterung?: EditorErweiterung } = 
             );
           })}
           {/* room labels */}
-          {projekt.raeume.map((r) => {
-            const lp = beschriftungsPunkt(raumPolygon(projekt, r.knoten, km));
-            return (
-              <g key={r.id} className={`raum-text${ausgewaehlt('raum', r.id) ? ' ist-ausgewaehlt' : ''}`}>
-                <text x={lp.x} y={lp.y - px(7)} fontSize={px(13)} textAnchor="middle" className="raum-name">
+          {raumLabels(projekt, km, px).map(({ r, lp, stufe }) =>
+            stufe === 'aus' ? null : (
+              <g key={r.id} className={`raum-text${ausgewaehlt('raum', r.id) ? ' ist-ausgewaehlt' : ''}`} data-raum-label={stufe}>
+                <text x={lp.x} y={stufe === 'voll' ? lp.y - px(7) : lp.y + px(4)} fontSize={px(13)} textAnchor="middle" className="raum-name">
                   {r.name}
                 </text>
-                <text x={lp.x} y={lp.y + px(10)} fontSize={px(11.5)} textAnchor="middle" className="raum-flaeche">
-                  {formatFlaeche(r.flaeche)}
-                </text>
+                {stufe === 'voll' && (
+                  <text x={lp.x} y={lp.y + px(10)} fontSize={px(11.5)} textAnchor="middle" className="raum-flaeche">
+                    {formatFlaeche(r.flaeche)}
+                  </text>
+                )}
               </g>
-            );
-          })}
+            ),
+          )}
           {erweiterung?.ebene?.({ px, zoom: ansicht.zoom, zeiger, tastatur: tastaturZeiger.current })}
           {/* nodes */}
           {zeigeKnoten &&

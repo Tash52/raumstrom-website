@@ -15,6 +15,7 @@ import {
   BYTE_BUDGET,
   EINMAL,
   KLEIN_BODY,
+  KONTAKT_MAX_TEILE,
   LIMITS,
   MAX_BODY,
   PARALLEL,
@@ -26,7 +27,7 @@ import {
   protokolliere,
   type ApiKontext,
 } from './api.ts';
-import { BODY_GRENZEN, formDataAus, leseBody, leseFrist, type BodyGrenzen } from './body.ts';
+import { BODY_GRENZEN, boundaryAus, formDataAus, leseBody, leseFrist, type BodyGrenzen } from './body.ts';
 import { pruefeCsrfToken, verbraucheCsrfToken } from './csrf.ts';
 import { istGleicherUrsprung } from './herkunft.ts';
 import { MELDUNG, pruefeDateiLimits, validiere, zerlege, type FeldFehler } from './kontakt-validierung.ts';
@@ -108,6 +109,7 @@ export async function verarbeiteKontakt(request: Request, d: KontaktAbhaengigkei
   }
   let freiArbeit: (() => void) | null = null;
   let freiVersand: (() => void) | null = null;
+  let freiSpeicher: (() => void) | null = null;
   try {
     // Reading the body (N-2): a slot only for the read itself. Small bodies have their own pool; large ones
     // may displace the slowest reader. Bounded by size, a deadline and a minimum rate (slowloris).
@@ -125,9 +127,14 @@ export async function verarbeiteKontakt(request: Request, d: KontaktAbhaengigkei
       protokolliere(`kontakt: ausgelastet annahme${klein ? ' klein' : ''}`);
       return fehler(503, TEXT.belegt, { retryNachS: 60 });
     }
+    // Global memory budget (P6-M-2): held until the request has finished.
+    freiSpeicher = platz.freiSpeicher;
     let form: FormData | undefined;
     try {
-      const body = await leseBody(request, { ...grenzen, maxBytes: Math.min(MAX_BODY, laenge ?? MAX_BODY), maxDauerMs: leseFrist(laenge, grenzen) }, platz.vorgang);
+      // Part limit (P6-M-1): counted while reading, before anything is parsed or authenticated.
+      const boundary = boundaryAus(ct);
+      if (!boundary) return fehler(400, TEXT.allgemein);
+      const body = await leseBody(request, { ...grenzen, maxBytes: Math.min(MAX_BODY, laenge ?? MAX_BODY), maxDauerMs: leseFrist(laenge, grenzen) }, platz.vorgang, { boundary, max: KONTAKT_MAX_TEILE });
       platz.frei();
       if (!body.ok) {
         protokolliere(`kontakt: body ${body.grund}`);
@@ -257,6 +264,7 @@ export async function verarbeiteKontakt(request: Request, d: KontaktAbhaengigkei
   } finally {
     freiVersand?.();
     freiArbeit?.();
+    freiSpeicher?.();
     freiClient();
   }
 }

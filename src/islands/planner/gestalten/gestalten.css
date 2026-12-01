@@ -518,6 +518,9 @@
   color: #fff;
   font-family: var(--font-sans);
 }
+.planer-mass-raum.ist-kompakt .planer-mass-flaeche {
+  display: none;
+}
 .planer-joystick {
   position: absolute;
   bottom: 4.5rem;

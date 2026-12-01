@@ -2,17 +2,18 @@
 // GLB of a request and sees the model in 3D with the original materials. Everything runs locally in the
 // browser: the file is read with File.arrayBuffer(), nothing is uploaded, no request besides the site's
 // own textures under /textures/. GLB: materials are restored from their extras (catalogue MaterialRef).
+// Before anything is parsed the file is checked like on the server (P6-L-3): size limit per type from
+// the contract, GLB structure with the server's pruefeGlb plus memory bounds (glbSpeicherGrenzen:
+// accessor counts, meshopt sizes, no images), project JSON with the server's pruefeProjektJson.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { type Projekt, formatFlaeche } from '../../lib/geometry/index.ts';
-import { leseProjektText } from '../../lib/export/projekt-datei.ts';
+import { pruefeDatei } from './pruefen.ts';
 import type { MaterialExtras } from '../planner/export/modell.ts';
 import { baueAnsichtsSzene, setzeTageslicht } from '../planner/export/szene.ts';
 import { MaterialCache } from '../planner/szene/materialien.ts';
-
-const MAX_BYTES = 50 * 1024 * 1024;
 
 interface Geladen {
   wurzel: THREE.Object3D;
@@ -149,17 +150,9 @@ export function starteViewer(host: HTMLElement): void {
     status.textContent = `${datei.name} wird geöffnet …`;
     host.dataset.viewerZustand = 'laedt';
     try {
-      if (datei.size > MAX_BYTES) throw new Error('Die Datei ist zu groß.');
-      const daten = await datei.arrayBuffer();
-      const kopf = new Uint8Array(daten, 0, Math.min(4, daten.byteLength));
-      const istGlb = kopf[0] === 0x67 && kopf[1] === 0x6c && kopf[2] === 0x54 && kopf[3] === 0x46;
-      let neu: Geladen;
-      if (istGlb) neu = await ladeGlb(daten);
-      else {
-        const r = leseProjektText(new TextDecoder().decode(daten));
-        if (!r.ok) throw new Error(r.fehler.slice(0, 3).join(' '));
-        neu = ladeProjekt(r.projekt);
-      }
+      const g = await pruefeDatei(datei);
+      const istGlb = g.art === 'glb';
+      const neu = g.art === 'glb' ? await ladeGlb(g.daten) : ladeProjekt(g.projekt);
       geladen?.dispose();
       geladen = neu;
       const box = new THREE.Box3().setFromObject(neu.wurzel);

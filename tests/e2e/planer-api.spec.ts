@@ -58,7 +58,6 @@ async function standard(request: APIRequestContext, ip: string, marker: string) 
   const teile: Record<string, Teil[]> = {
     modell: [{ name: 'raumplan.glb', mimeType: 'model/gltf-binary', buffer: minimalesGlb() }],
     projekt: [{ name: 'projekt.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(minimalesProjekt())) }],
-    zusammenfassung: [{ name: 'zusammenfassung.pdf', mimeType: 'application/pdf', buffer: minimalesPdf(`Kennung ${marker}`) }],
     renders: ['iso', 'draufsicht', 'perspektive-1', 'perspektive-2'].map((id) => ({ name: `${id}.webp`, mimeType: 'image/webp', buffer: render })),
   };
   return { felder, teile };
@@ -94,7 +93,7 @@ async function keineMails(request: APIRequestContext, marker: string) {
 }
 
 test.describe('Planer-API (Produktions-Build + Mailpit)', () => {
-  test('Erfolg: Anfrage mit allen Anhängen an RAUMSTROM, Bestätigung nur mit PDF', async ({ request }, info) => {
+  test('Erfolg: Anfrage mit allen Anhängen an RAUMSTROM, Bestätigung nur mit dem Server-PDF', async ({ request }, info) => {
     const ip = ipFuer(info.title, info.project.name);
     const marker = randomUUID();
     const { felder, teile } = await standard(request, ip, marker);
@@ -145,7 +144,17 @@ test.describe('Planer-API (Produktions-Build + Mailpit)', () => {
     await keineMails(request, marker);
   });
 
-  test('aktives PDF und GLB mit externer URI werden mit Feldfehler abgelehnt', async ({ request }, info) => {
+  test('mitgesendetes Kunden-PDF wird mit 400 abgelehnt (P6-H-1, der Server erzeugt die Zusammenfassung)', async ({ request }, info) => {
+    const ip = ipFuer(info.title, info.project.name);
+    const marker = randomUUID();
+    const { felder, teile } = await standard(request, ip, marker);
+    const r = await multipart(request, ip, felder, { ...teile, zusammenfassung: [{ name: 'z.pdf', mimeType: 'application/pdf', buffer: minimalesPdf(`Kennung ${marker}`) }] });
+    expect(r.status()).toBe(400);
+    expect((await r.json()).ok).toBe(false);
+    await keineMails(request, marker);
+  });
+
+  test('GLB mit externer URI wird mit Feldfehler abgelehnt', async ({ request }, info) => {
     const ip = ipFuer(info.title, info.project.name);
     const fall = async (ersetze: (t: Record<string, Teil[]>) => void, feld: string) => {
       const marker = randomUUID();
@@ -158,9 +167,6 @@ test.describe('Planer-API (Produktions-Build + Mailpit)', () => {
       expect(JSON.stringify(body)).not.toMatch(/stack|Error|at /);
       await keineMails(request, marker);
     };
-    await fall((t) => {
-      t.zusammenfassung = [{ name: 'z.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7\n1 0 obj << /OpenAction << /S /J#61vaScript /JS (app.alert(1)) >> >> endobj\n%%EOF\n') }];
-    }, 'zusammenfassung');
     await fall((t) => {
       t.modell = [{ name: 'm.glb', mimeType: 'model/gltf-binary', buffer: glbAus({ asset: { version: '2.0' }, buffers: [{ byteLength: 4, uri: 'https://evil.example/x.bin' }] }, null) }];
     }, 'modell');

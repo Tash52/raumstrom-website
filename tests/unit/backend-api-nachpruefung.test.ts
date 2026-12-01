@@ -184,18 +184,25 @@ describe('N-2: Annahme nur während des Lesens, eigener Pool für kleine Bodys',
     const m = await frisch();
     const k = kontext();
     const belegt = [];
-    for (;;) {
-      const p = m.ANNAHME.belege(m.MAX_BODY);
-      if (!p) break;
-      belegt.push(p);
+    // Fill the pool (and the global memory budget, P6-M-2) completely: large readers, then small rest.
+    for (const groesse of [m.MAX_BODY, 64 * 1024]) {
+      for (;;) {
+        const p = m.ANNAHME.belege(groesse);
+        if (!p) break;
+        belegt.push(p);
+      }
     }
     expect(belegt.length).toBeGreaterThan(0);
     expect((await m.verarbeiteKontakt(await anfrage(k), abh(k, '198.51.100.2'))).status).toBe(200);
     const gross = new File([new Uint8Array(m.KLEIN_BODY + 1)], 'g.jpg', { type: 'image/jpeg' });
     // All readers are fresh (inside the grace period): nobody is displaced.
     expect((await m.verarbeiteKontakt(await anfrage(k, [gross]), abh(k, '198.51.100.3'))).status).toBe(503);
-    for (const p of belegt) p.frei();
+    for (const p of belegt) {
+      p.frei();
+      p.freiSpeicher();
+    }
     expect(m.ANNAHME.reserviert).toBe(0);
+    expect(m.SPEICHER.belegt).toBe(0);
   });
 
   it('Anfragen ohne Foto warten nicht auf Bildarbeit (volle Warteschlangen -> trotzdem 200)', async () => {

@@ -1,8 +1,9 @@
 // Mails for a room planner submission. Plain text only. Same header rules as kontakt-mails.ts:
 // From is always MAIL_FROM (own domain), the customer appears only as Reply-To in the mail to RAUMSTROM,
 // the subject is fixed text plus a fixed label. Attachment names are assigned by the server (ANHANG).
-// The confirmation to the customer contains no input from the request except the checked PDF summary
-// (Briefing 7.4: confirmation with the PDF, no advertising); see uploads/pdf.ts for what is accepted.
+// The confirmation to the customer contains fixed text and the PDF summary the server generated itself
+// from the checked project, without the customer message and with shortened names (planer-pdf.ts,
+// SECURITY-REPORT P6-H-1/P6-L-2; Briefing 7.4: confirmation with the PDF, no advertising).
 import type { SendMailOptions } from 'nodemailer';
 import { ANHANG, type Objektart } from '../../components/forms/planer-schnittstelle.ts';
 import type { Projekt } from '../geometry/index.ts';
@@ -62,7 +63,7 @@ export function planerAnfrageMail(daten: PlanerDaten, projekt: Projekt, a: Plane
     'Anhänge:',
     `- ${ANHANG.modell} (3D-Modell, im internen Viewer /planer/ansehen öffnen)`,
     `- ${a.renders.map((r) => r.dateiname).join(', ')} (Ansichten, vom Server neu kodiert)`,
-    `- ${ANHANG.zusammenfassung} (Zusammenfassung des Kunden)`,
+    `- ${ANHANG.zusammenfassung} (Zusammenfassung, vom Server aus der Projektdatei erstellt)`,
     `- ${ANHANG.projekt} (Projektdatei, im Planer bzw. Viewer wieder einlesbar)`,
     a.fotos.length ? `- ${a.fotos.map((f) => f.dateiname).join(', ')} (Fotos, neu kodiert, Metadaten entfernt)` : '- Fotos: keine',
     '',
@@ -91,7 +92,7 @@ export function planerAnfrageMail(daten: PlanerDaten, projekt: Projekt, a: Plane
   };
 }
 
-/** Confirmation to the customer: fixed text plus the checked PDF summary. */
+/** Confirmation to the customer: fixed text plus the server-generated PDF summary (copy without message). */
 export function planerBestaetigungMail(an: string, zusammenfassung: Buffer, k: Pick<PlanerMailKontext, 'firma' | 'mailFrom'>): SendMailOptions {
   const { firma } = k;
   const kontakt = [

@@ -83,13 +83,15 @@ async function keineMails(request: APIRequestContext, marker: string) {
   expect(((await r.json()) as { messages_count: number }).messages_count).toBe(0);
 }
 
-async function formularAusfuellen(page: Page, marker: string, email: string, ohneJs = false) {
+async function formularAusfuellen(page: Page, marker: string, email: string) {
   await page.locator('#feld-name').fill('Erika Muster');
   await page.locator('#feld-email').fill(email);
   await page.locator('#feld-ort').fill('97421 Schweinfurt');
   await page.locator('#feld-nachricht').fill(`Neues Bad im Altbau, etwa 8 m². Kennung ${marker}`);
-  // Without JS Playwright's stability check never settles for this checkbox (harness quirk), hence force.
-  await page.locator('#feld-einwilligung').check({ force: ohneJs });
+  // Without JS the page keeps `scroll-behavior: smooth` (base.css), and Playwright clicks while the smooth
+  // scroll into view is still running: the click then misses the checkbox. The no-JS context therefore
+  // runs with reduced motion (no smooth scrolling); the regular actionability checks stay on.
+  await page.locator('#feld-einwilligung').check();
 }
 
 test.describe('Kontakt-API (Produktions-Build + Mailpit)', () => {
@@ -196,13 +198,13 @@ test.describe('Kontakt-API (Produktions-Build + Mailpit)', () => {
 
   test('Ohne JavaScript: nativer POST landet auf der Fehlerseite (Spam-Schutz braucht JS), nicht auf JSON', async ({ browser, request }, info) => {
     const marker = randomUUID();
-    const ctx = await browser.newContext({ javaScriptEnabled: false, extraHTTPHeaders: { 'x-forwarded-for': ipFuer(info.title, info.project.name) } });
+    const ctx = await browser.newContext({ javaScriptEnabled: false, reducedMotion: 'reduce', extraHTTPHeaders: { 'x-forwarded-for': ipFuer(info.title, info.project.name) } });
     const page = await ctx.newPage();
     await page.goto('/kontakt/');
     // QA B1: without JS the note about the spam protection (and the direct contact) is visible.
     await expect(page.locator('[data-altcha-platz] .noscript-hinweis')).toBeVisible();
     await expect(page.locator('[data-altcha-platz] .noscript-hinweis')).toContainText('benötigt JavaScript');
-    await formularAusfuellen(page, marker, `kunde-${marker}@beispiel.test`, true);
+    await formularAusfuellen(page, marker, `kunde-${marker}@beispiel.test`);
     await expect(page.locator('#feld-einwilligung')).toBeChecked();
     await page.locator('#kontakt-senden').click();
     await expect(page).toHaveURL(/\/kontakt\/fehler\/$/);
