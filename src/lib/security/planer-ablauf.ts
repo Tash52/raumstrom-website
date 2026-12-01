@@ -15,6 +15,7 @@ import type { Firma } from '../schemas/index.ts';
 import { BildFehler, kodiereBild, MAX_KANTE, type NeuesBild } from '../uploads/bild.ts';
 import { pruefeGlb } from '../uploads/glb.ts';
 import { pruefeProjektJson } from '../uploads/projekt-json.ts';
+import { unbekannteKatalogId } from '../uploads/projekt-katalog.ts';
 import { pruefeAltcha } from './altcha.ts';
 import {
   ANNAHME_PLANER,
@@ -47,6 +48,8 @@ export interface PlanerAbhaengigkeiten {
   bodyGrenzen?: Partial<BodyGrenzen>;
   /** Fonts for the PDF summary (default: the bundled Archivo files). */
   schriften?: Record<SchriftSchnitt, Uint8Array>;
+  /** Ids of the trend entries (style packages). Missing: projects with a style package are rejected (P6-L-2). */
+  stilpakete?: ReadonlySet<string>;
 }
 
 type FehlerStatus = 400 | 403 | 406 | 408 | 413 | 415 | 422 | 429 | 500 | 502 | 503;
@@ -204,6 +207,9 @@ export async function verarbeitePlaner(request: Request, d: PlanerAbhaengigkeite
     const projektRoh = await bytesVon(roh.dateien.projekt[0]!);
     const projekt = pruefeProjektJson(projektRoh);
     if (!projekt.ok) return ablehnen('projekt', projekt.grund);
+    // Unknown catalogue ids would reach the PDF word for word (P6-L-2).
+    const unbekannt = unbekannteKatalogId(projekt.projekt, d.stilpakete);
+    if (unbekannt) return ablehnen('projekt', `katalog ${unbekannt}`);
     const modell = Buffer.from(await roh.dateien.modell[0]!.arrayBuffer());
     const glb = pruefeGlb(modell);
     if (!glb.ok) return ablehnen('modell', glb.grund);

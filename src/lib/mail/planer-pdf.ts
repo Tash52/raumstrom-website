@@ -4,6 +4,7 @@
 // content only: no links, annotations, forms, scripts or embedded files) and node:zlib.
 // Free text from the project is cut to one short line (P6-L-2): the confirmation goes to an address the
 // sender typed in, so it must not carry arbitrary text. The confirmation copy omits the customer message.
+// Catalogue ids are checked before (uploads/projekt-katalog.ts): only catalogue names reach the PDF.
 import { promisify } from 'node:util';
 import { deflate } from 'node:zlib';
 import type { SchriftSchnitt } from '../export/pdf/schrift.ts';

@@ -238,6 +238,15 @@ describe('POST /api/planner/submit (Ablauf mit Test-Mailer)', () => {
     expect((await senden({}, { modell: [datei(Buffer.from('glTF kaputt.....xxxx'), 'm.glb')] })).e).toMatchObject({ status: 422, fehler: { modell: PLANER_MELDUNG.modell } });
     const v1 = { ...minimalesProjekt(), version: 1 };
     expect((await senden({}, { projekt: [datei(Buffer.from(JSON.stringify(v1)), 'p.json')] })).e).toMatchObject({ status: 422, fehler: { projekt: PLANER_MELDUNG.projekt } });
+    // P6-L-2: schema-valid but unknown catalogue id (would land word for word in the PDF), no mail is sent
+    const fremd = minimalesProjekt();
+    fremd.raeume[0]!.gestaltung.boden = { material: 'ihr-konto-ist-gesperrt.bitte-anrufen-0900-123456' };
+    const r = await senden({}, {}, { projekt: fremd });
+    expect(r.e).toMatchObject({ status: 422, fehler: { projekt: PLANER_MELDUNG.projekt } });
+    expect(r.mails).toHaveLength(0);
+    const paket = minimalesProjekt();
+    paket.raeume[0]!.stilpaket = 'japandi'; // no stilpakete passed -> fail-secure
+    expect((await senden({}, {}, { projekt: paket })).e).toMatchObject({ status: 422, fehler: { projekt: PLANER_MELDUNG.projekt } });
   });
 
   it('renders: only PNG/WebP within 320-2048 px; SVG/JPEG/too large rejected', async () => {
