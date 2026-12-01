@@ -1,7 +1,7 @@
 // Minimal PDF 1.7 writer (no dependency): pages with vector graphics and text in two embedded TrueType
 // fonts (Archivo regular/bold, WinAnsi). Deliberately produces only passive content: no links, no
-// annotations, no forms, no JavaScript, no embedded files, no OpenAction (the server rejects PDFs with
-// such names, LIMITS.zusammenfassung.verboten in planer-schnittstelle.ts).
+// annotations, no forms, no JavaScript, no embedded files, no OpenAction. Runs in the browser and in the
+// Node server (no DOM; CompressionStream only as the default deflate, injectable).
 // Why not pdf-lib: it depends on pako (licence "MIT AND Zlib", outside the project's allow list).
 import { METRIK, type SchriftSchnitt } from './schrift.ts';
 

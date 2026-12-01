@@ -1,7 +1,11 @@
 // PDF summary of a planner project (Briefing 7.4): room list with areas, materials per room
 // (raumMaterialien/beschreibeRef), electrical bill of materials per room plus totals (elektroStueckliste,
 // elektroGesamt), floor plan with electrical symbols (short codes), customer message, furniture marked
-// "nur Visualisierung". Pure TS; fonts are passed in as bytes (browser: fetched from /_astro/, tests: fs).
+// "nur Visualisierung". Pure TS without DOM, runs in the browser (local download) and in the Node server
+// (the server builds the PDF for the mail itself from the checked project JSON; the client no longer
+// uploads one). Fonts are passed in as bytes (browser: fetched from /_astro/, server: bundled via
+// ?inline, tests: fs); deflate is injectable
+// (default CompressionStream, available in browsers and Node >= 18; null = uncompressed).
 import { type Projekt, formatFlaeche, raumHoehe } from '../../geometry/index.ts';
 import { elektroGesamt, elektroStueckliste } from '../../electro/index.ts';
 import { NUR_VISUALISIERUNG, raumMaterialien } from '../../materials/index.ts';
@@ -16,6 +20,11 @@ export interface ZusammenfassungEingabe {
   projekt: Projekt;
   /** Customer message (optional free text). */
   nachricht?: string;
+  /**
+   * false: leave out the section "Ihre Nachricht" completely (confirmation mail to the customer, so the
+   * mail does not relay free text). Default true (section shown, "Keine Nachricht angegeben." if empty).
+   */
+  mitNachricht?: boolean;
   datum?: Date;
   schriften: Record<SchriftSchnitt, Uint8Array>;
   deflate?: Deflate | null;
@@ -160,9 +169,11 @@ export function zusammenfassungSeiten(e: Omit<ZusammenfassungEingabe, 'schriften
   l.y += 30;
 
   // ---------- message ----------
-  l.ueberschrift('Ihre Nachricht');
-  const nachricht = (e.nachricht ?? '').trim();
-  l.absatz(nachricht || 'Keine Nachricht angegeben.', 10, { farbe: nachricht ? FARBE.text : FARBE.grau });
+  if (e.mitNachricht !== false) {
+    l.ueberschrift('Ihre Nachricht');
+    const nachricht = (e.nachricht ?? '').trim();
+    l.absatz(nachricht || 'Keine Nachricht angegeben.', 10, { farbe: nachricht ? FARBE.text : FARBE.grau });
+  }
 
   // ---------- rooms ----------
   l.ueberschrift('Räume');

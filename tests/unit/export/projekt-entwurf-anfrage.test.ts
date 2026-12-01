@@ -116,6 +116,9 @@ describe('Anfrage an /api/planner/submit', () => {
     expect(fd.getAll(FELD.renders).map((r) => (r as File).name)).toEqual(RENDER_ANSICHTEN.map((a) => `${a.id}.webp`));
     expect(fd.getAll(FELD.modell)).toHaveLength(1);
     expect(fd.getAll(FELD.fotos)).toHaveLength(1);
+    // the PDF summary stays local (the server generates its own)
+    expect(namen).not.toContain('zusammenfassung');
+    expect(namen.slice(11)).toEqual(['modell', 'projekt', 'renders', 'renders', 'renders', 'renders', 'fotos']);
   });
   it('prüft Dateigrößen und die Gesamtgrenze', () => {
     expect(pruefeDateien(dateien())).toEqual({});
@@ -123,7 +126,7 @@ describe('Anfrage an /api/planner/submit', () => {
     expect(pruefeDateien({ ...dateien(), modell: datei(LIMITS.modell.maxBytes + 1, 'm.glb', 'model/gltf-binary') }).modell).toBeDefined();
     const fotos = Array.from({ length: 6 }, (_, i) => datei(10, `f${i}.jpg`, 'image/jpeg'));
     expect(pruefeDateien({ ...dateien(), fotos }).fotos).toContain('höchstens 5');
-    expect(uebertragungsListe(dateien()).map((z) => z.feld)).toEqual(['modell', 'projekt', 'zusammenfassung', 'renders', 'renders', 'renders', 'renders', 'fotos']);
+    expect(uebertragungsListe(dateien()).map((z) => z.feld)).toEqual(['modell', 'projekt', 'renders', 'renders', 'renders', 'renders', 'fotos']);
   });
   it('wertet Server-Antworten feldgenau aus', () => {
     expect(werteAntwortAus(200, { ok: true })).toEqual({ ok: true });

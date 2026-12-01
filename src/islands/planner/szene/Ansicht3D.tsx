@@ -274,7 +274,13 @@ function Masse({ projekt }: { projekt: Projekt }) {
       const lp = beschriftungsPunkt(raumPolygon(projekt, r.knoten, km));
       const div = document.createElement('div');
       div.className = 'planer-mass-label planer-mass-raum';
-      div.textContent = `${r.name} · ${formatFlaeche(r.flaeche)}`;
+      div.dataset.flaeche = String(r.flaeche);
+      const name = document.createElement('span');
+      name.textContent = r.name;
+      const flaeche = document.createElement('span');
+      flaeche.className = 'planer-mass-flaeche';
+      flaeche.textContent = ` · ${formatFlaeche(r.flaeche)}`;
+      div.append(name, flaeche);
       const o = new CSS2DObject(div);
       o.position.set(lp.x, 0.05, lp.y);
       g.add(o);
@@ -303,28 +309,47 @@ function Masse({ projekt }: { projekt: Projekt }) {
   return null;
 }
 
+const ueberlappt = (r: DOMRect, q: DOMRect) => r.left < q.right + 2 && r.right > q.left - 2 && r.top < q.bottom + 2 && r.bottom > q.top - 2;
+
 /**
- * Room labels stay readable: CSS2DRenderer sorts by distance (z-index), so a wall length could cover a room
- * name. Room labels go on top, and wall-length labels that overlap a room label are hidden for this frame.
+ * Labels stay readable (narrow screens, B2 Phase 6): CSS2DRenderer sorts by distance (z-index), so labels
+ * could cover each other. Room labels go on top and are placed first, larger rooms first; a room label
+ * that would overlap one already shown drops its area (name only, class ist-kompakt) and is hidden for
+ * this frame if it still overlaps. Wall-length labels follow: the first one shown wins, labels that
+ * overlap anything already shown are hidden for this frame.
  */
 function entflechteLabels(gruppe: THREE.Group): void {
-  const raeume: DOMRect[] = [];
+  const raeume: HTMLElement[] = [];
   const laengen: HTMLElement[] = [];
   for (const o of gruppe.children) {
     if (!(o instanceof CSS2DObject)) continue;
     const el = o.element;
     if (el.classList.contains('planer-mass-raum')) {
       el.style.zIndex = '100000';
-      if (el.style.display !== 'none') raeume.push(el.getBoundingClientRect());
+      raeume.push(el);
     } else laengen.push(el);
   }
-  // wall lengths also must not cover each other (narrow screens): the first one shown wins
-  const belegt = [...raeume];
+  raeume.sort((x, y) => Number(y.dataset.flaeche ?? 0) - Number(x.dataset.flaeche ?? 0));
+  const belegt: DOMRect[] = [];
+  for (const el of raeume) {
+    el.classList.remove('ist-verdeckt', 'ist-kompakt');
+    if (el.style.display === 'none') continue;
+    let r = el.getBoundingClientRect();
+    if (belegt.some((q) => ueberlappt(r, q))) {
+      el.classList.add('ist-kompakt');
+      r = el.getBoundingClientRect();
+      if (belegt.some((q) => ueberlappt(r, q))) {
+        el.classList.add('ist-verdeckt');
+        continue;
+      }
+    }
+    belegt.push(r);
+  }
   for (const el of laengen) {
     el.classList.remove('ist-verdeckt');
     if (el.style.display === 'none') continue;
     const r = el.getBoundingClientRect();
-    const ueber = belegt.some((q) => r.left < q.right + 2 && r.right > q.left - 2 && r.top < q.bottom + 2 && r.bottom > q.top - 2);
+    const ueber = belegt.some((q) => ueberlappt(r, q));
     el.classList.toggle('ist-verdeckt', ueber);
     if (!ueber) belegt.push(r);
   }
