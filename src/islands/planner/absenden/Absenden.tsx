@@ -3,8 +3,10 @@
 // generated in the browser and listed ("Was wird übertragen?") with sizes before the customer clicks
 // "Absenden". Step 3: upload with progress (sendeMitFortschritt, shared with the contact form), CSRF token from /api/csrf, field errors from the
 // server answer (PlanerAntwort) shown at the fields. Contract: src/components/forms/planer-schnittstelle.ts.
+// The PDF summary is not uploaded: the server generates it itself from the checked project JSON with
+// erzeugeZusammenfassung (lib/export/pdf). The browser copy is only offered as a local download.
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { CSRF_URL, FELD, LIMITS, OBJEKTARTEN, PLANER_ENDPOINT, type PlanerFeld } from '../../../components/forms/planer-schnittstelle.ts';
+import { CSRF_URL, FELD, LIMITS, OBJEKTARTEN, PLANER_ENDPOINT, type PlanerFeld, RENDER_ANSICHTEN } from '../../../components/forms/planer-schnittstelle.ts';
 import { sendeMitFortschritt } from '../../../components/forms/hochladen.ts';
 import type { AltchaElement } from '../../../components/forms/altcha-widget.ts';
 import {
@@ -42,7 +44,6 @@ const FELD_NAME: Partial<Record<PlanerFeld, string>> = {
   fotos: 'Fotos',
   modell: '3D-Modell',
   projekt: 'Projektdatei',
-  zusammenfassung: 'PDF-Zusammenfassung',
   renders: 'Ansichten',
   altcha: 'Spam-Schutz',
   csrf: 'Sicherheitsprüfung',
@@ -108,6 +109,8 @@ export function Absenden({ offen, onSchliessen, webgl, leicht }: { offen: boolea
   const [fotos, setFotos] = useState<File[]>([]);
   const [fehler, setFehler] = useState<Fehler>({});
   const [meldung, setMeldung] = useState<string | null>(null);
+  // counts reported problems: focus moves to the summary only for a new report, never while typing
+  const [meldungNr, setMeldungNr] = useState(0);
   const [dateien, setDateien] = useState<PlanerDateien | null>(null);
   const [schritt, setSchritt] = useState<{ s: Schritt; a: number } | null>(null);
   const [upload, setUpload] = useState(0);
@@ -119,10 +122,11 @@ export function Absenden({ offen, onSchliessen, webgl, leicht }: { offen: boolea
     if (!offen && d.open) d.close();
   }, [offen]);
 
-  // after an error the summary gets focus (it is announced as alert as well)
+  // after a new error report the summary gets focus (it is announced as alert as well); clearing a field
+  // error while typing (setze) must not move the focus away from the field
   useEffect(() => {
-    if (meldung) zusammenfassung.current?.focus();
-  }, [meldung, fehler]);
+    if (meldungNr) zusammenfassung.current?.focus();
+  }, [meldungNr]);
 
   const setze = <K extends keyof PlanerAngaben>(k: K, v: PlanerAngaben[K]) => {
     setAngaben((a) => ({ ...a, [k]: v }));
@@ -138,6 +142,7 @@ export function Absenden({ offen, onSchliessen, webgl, leicht }: { offen: boolea
   const zeigeFehler = (f: Fehler, text: string) => {
     setFehler(f);
     setMeldung(text);
+    setMeldungNr((n) => n + 1);
   };
 
   const weiter = async () => {
@@ -199,7 +204,7 @@ export function Absenden({ offen, onSchliessen, webgl, leicht }: { offen: boolea
         return;
       }
       w?.reset(); // single use
-      const textFehler = Object.keys(erg.fehler).some((k) => !['modell', 'projekt', 'zusammenfassung', 'renders'].includes(k));
+      const textFehler = Object.keys(erg.fehler).some((k) => !['modell', 'projekt', 'renders'].includes(k));
       setPhase(textFehler ? 'angaben' : 'pruefen');
       zeigeFehler(erg.fehler, erg.nachricht);
     } catch {
@@ -285,7 +290,7 @@ export function Absenden({ offen, onSchliessen, webgl, leicht }: { offen: boolea
       >
         <div className="anfrage-schritt" hidden={phase !== 'angaben'}>
           <p className="anfrage-einleitung">
-            Wir erhalten Ihren Grundriss als 3D-Modell, vier Ansichten, eine PDF-Zusammenfassung und die Projektdatei. Vor dem Absenden sehen Sie, was übertragen wird. {HINWEIS_PLANUNG}
+            Wir erhalten Ihren Grundriss als 3D-Modell, vier Ansichten und die Projektdatei. Die PDF-Zusammenfassung erstellt RAUMSTROM daraus selbst, Sie erhalten sie mit der Eingangsbestätigung. Vor dem Absenden sehen Sie, was übertragen wird. {HINWEIS_PLANUNG}
           </p>
           <div className="anfrage-paar">
             <Feld feld="name" label="Name" pflicht fehler={fehler.name}>
@@ -318,7 +323,7 @@ export function Absenden({ offen, onSchliessen, webgl, leicht }: { offen: boolea
               <input id={id('zeitraum')} name={FELD.zeitraum} maxLength={LIMITS.text.zeitraum.max} value={angaben.zeitraum} onChange={(e) => setze('zeitraum', e.currentTarget.value)} aria-invalid={Boolean(fehler.zeitraum)} aria-describedby={beschrieben('zeitraum', fehler, true)} />
             </Feld>
           </div>
-          <Feld feld="nachricht" label="Nachricht" hinweis="Was ist Ihnen wichtig? Die Nachricht steht auch in der PDF-Zusammenfassung." fehler={fehler.nachricht}>
+          <Feld feld="nachricht" label="Nachricht" hinweis="Was ist Ihnen wichtig?" fehler={fehler.nachricht}>
             <textarea id={id('nachricht')} name={FELD.nachricht} rows={5} maxLength={LIMITS.text.nachricht.max} value={angaben.nachricht} onChange={(e) => setze('nachricht', e.currentTarget.value)} aria-invalid={Boolean(fehler.nachricht)} aria-describedby={beschrieben('nachricht', fehler, true)} />
           </Feld>
           <Feld feld="fotos" label="Fotos" hinweis={`Bis zu ${LIMITS.foto.maxAnzahl} Bilder (JPG, PNG, WebP, HEIC). Wir verkleinern sie vor dem Senden auf ${LIMITS.foto.zielKante} Pixel und entfernen dabei Metadaten wie den Aufnahmeort.`} fehler={fehler.fotos}>
@@ -421,12 +426,15 @@ export function Absenden({ offen, onSchliessen, webgl, leicht }: { offen: boolea
           </p>
           <div className="anfrage-vorschauen">
             {dateien.renders.map((r, i) => (
-              <Vorschau key={i} datei={r} titel={liste[3 + i]?.titel ?? 'Ansicht'} />
+              <Vorschau key={i} datei={r} titel={RENDER_ANSICHTEN[i]?.label ?? 'Ansicht'} />
             ))}
           </div>
+          <p className="planer-klein" data-anfrage-pdf-hinweis="">
+            Nicht übertragen wird die PDF-Zusammenfassung: RAUMSTROM erstellt sie aus der Projektdatei und Ihrer Nachricht selbst und schickt sie Ihnen mit der Eingangsbestätigung (dort ohne Ihre Nachricht). Eine Fassung für Ihre Unterlagen können Sie hier speichern.
+          </p>
           <div className="planer-knopfreihe">
-            <button type="button" className="planer-knopf" onClick={() => speichereDatei(dateien.zusammenfassung, 'raumplan-zusammenfassung.pdf', 'application/pdf')}>
-              PDF ansehen (lokal speichern)
+            <button type="button" className="planer-knopf" onClick={() => speichereDatei(dateien.zusammenfassung, 'raumplan-zusammenfassung.pdf', 'application/pdf')} data-anfrage-pdf="">
+              PDF-Zusammenfassung lokal speichern
             </button>
           </div>
           <p className="planer-klein">Sie erhalten eine Eingangsbestätigung an Ihre E-Mail-Adresse. RAUMSTROM speichert die Dateien nicht auf dem Webserver, sondern erhält sie per E-Mail.</p>

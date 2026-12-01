@@ -30,6 +30,7 @@ export const leereAngaben = (): PlanerAngaben => ({ name: '', email: '', telefon
 export interface PlanerDateien {
   modell: File;
   projekt: File;
+  /** Local copy for the customer only (download); never uploaded, the server builds its own PDF. */
   zusammenfassung: File;
   /** Exactly 4, in the order of RENDER_ANSICHTEN. */
   renders: File[];
@@ -81,12 +82,11 @@ export function pruefeFotos(fotos: readonly File[]): string | null {
   return null;
 }
 
-/** Generated files and photos against the contract limits (step 2, before sending). */
+/** Uploaded files (generated files and photos, without the local PDF) against the contract limits (step 2, before sending). */
 export function pruefeDateien(d: PlanerDateien): Fehler {
   const f: Fehler = {};
   if (d.modell.size > LIMITS.modell.maxBytes) f.modell = `Das 3D-Modell ist mit ${groesse(d.modell.size)} zu groß (höchstens ${mb(LIMITS.modell.maxBytes)}).`;
   if (d.projekt.size > LIMITS.projekt.maxBytes) f.projekt = `Die Projektdatei ist zu groß (höchstens ${mb(LIMITS.projekt.maxBytes)}).`;
-  if (d.zusammenfassung.size > LIMITS.zusammenfassung.maxBytes) f.zusammenfassung = `Die PDF-Zusammenfassung ist zu groß (höchstens ${mb(LIMITS.zusammenfassung.maxBytes)}).`;
   if (d.renders.length !== LIMITS.render.anzahl) f.renders = `Es werden genau ${LIMITS.render.anzahl} Ansichten benötigt.`;
   else if (d.renders.some((r) => r.size > LIMITS.render.maxBytes)) f.renders = `Eine Ansicht ist größer als ${mb(LIMITS.render.maxBytes)}.`;
   const foto = pruefeFotos(d.fotos);
@@ -97,10 +97,11 @@ export function pruefeDateien(d: PlanerDateien): Fehler {
 }
 
 export function gesamtBytes(d: PlanerDateien): number {
-  return [d.modell, d.projekt, d.zusammenfassung, ...d.renders, ...d.fotos].reduce((s, x) => s + x.size, 0);
+  return [d.modell, d.projekt, ...d.renders, ...d.fotos].reduce((s, x) => s + x.size, 0);
 }
 
-/** multipart body: text fields, then the files in contract order (renders in RENDER_ANSICHTEN order). */
+/** multipart body: text fields, then the files in contract order (renders in RENDER_ANSICHTEN order). The PDF
+ * summary is not sent (the server generates it from the project JSON). */
 export function baueFormData(a: PlanerAngaben, d: PlanerDateien, sicherheit: { altcha: string; csrf: string }): FormData {
   const f = new FormData();
   f.append(FELD.name, a.name.trim());
@@ -116,7 +117,6 @@ export function baueFormData(a: PlanerAngaben, d: PlanerDateien, sicherheit: { a
   f.append(FELD.website, a.website);
   f.append(FELD.modell, d.modell, 'raumplan.glb');
   f.append(FELD.projekt, d.projekt, 'raumplan-projekt.json');
-  f.append(FELD.zusammenfassung, d.zusammenfassung, 'raumplan-zusammenfassung.pdf');
   d.renders.forEach((r, i) => f.append(FELD.renders, r, `${RENDER_ANSICHTEN[i]!.id}.${r.type === 'image/png' ? 'png' : 'webp'}`));
   for (const x of d.fotos) f.append(FELD.fotos, x, x.name);
   return f;
@@ -129,12 +129,11 @@ export interface UebertragungsZeile {
   bytes: number;
 }
 
-/** File list for "Was wird übertragen?". */
+/** File list for "Was wird übertragen?" (only what is uploaded; the PDF stays local). */
 export function uebertragungsListe(d: PlanerDateien): UebertragungsZeile[] {
   return [
     { feld: 'modell', titel: '3D-Modell (GLB, Materialien als Katalog-Angaben)', datei: 'raumplan.glb', bytes: d.modell.size },
     { feld: 'projekt', titel: 'Projektdatei (Grundriss, Räume, Gestaltung, Elektro)', datei: 'raumplan-projekt.json', bytes: d.projekt.size },
-    { feld: 'zusammenfassung', titel: 'PDF-Zusammenfassung', datei: 'raumplan-zusammenfassung.pdf', bytes: d.zusammenfassung.size },
     ...d.renders.map((r, i) => ({ feld: 'renders' as const, titel: RENDER_ANSICHTEN[i]!.label, datei: `${RENDER_ANSICHTEN[i]!.id}.${r.type === 'image/png' ? 'png' : 'webp'}`, bytes: r.size })),
     ...d.fotos.map((x, i) => ({ feld: 'fotos' as const, titel: `Foto ${i + 1}`, datei: x.name, bytes: x.size })),
   ];
