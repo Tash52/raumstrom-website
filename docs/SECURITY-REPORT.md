@@ -828,3 +828,46 @@ Stand `f8a2c47` (Staging-Build des Orchestrators, Kopie `dist-sec`, Port 4611, `
 - ZAP, Semgrep
 - E2E-Suite, Acrobat und Mail-Vorschauen
 - Modus B nur per Unit-Test und Code-Lesen: N-2 gilt dort ebenfalls (Vermutung, gleicher `formDataAus`-Pfad, aber nur mit Flag und Key aktiv)
+
+### Phase 6 – Nachprüfung 3
+
+Stand `828835c` (Staging-Build des Orchestrators, Kopie `dist-sec`, Port 4611, `TRUST_PROXY=true`, `MALLOC_ARENA_MAX=2`, eigene TLS-SMTP-Senke auf 1126, Host-Prozess, kein Docker-Daemon). Projektcode und Git-Stand unverändert. Neue Skripte: `/tmp/claude-0/-home-user-raumstrom-website/7cc67857-2ba7-51bf-9c3a-188f1a1c5e5f/scratchpad/sec/q1.ts` (Differential-Fuzzer TeilZaehler gegen undici), `q2.ts`, `q3.ts` (PoC P6-N-3), `q4.mjs` (Chromium-Bodies), `r2b.ts`, `r3b.ts` (Wellen plus neue Varianten `lf`, `crende`, `crzeilen`, `pseudo`).
+
+**Urteil: bestanden.** P6-N-2 ist behoben. Neu ist nur ein Low-Befund (P6-N-3), der das Ziel von N-2 nicht aufhebt und nicht blockiert.
+
+| ID | Ergebnis | Beleg |
+|---|---|---|
+| P6-N-2 | **bestanden** | `r2b.ts`: alle 7 Angriffs-Bodies (Kopfzeilen-Flut, `filename`, `name="%22…"`, `Content-Type`-Parameter, Padding, Preamble, 22 × 1 MiB Kopf) im ersten 64-KiB-Chunk `kopf` in ≤ 0,3 ms. Inhalte mit `\r\n--z`, CR-Flut und 24-MiB-Datei werden angenommen. Server-Wellen (`r3b.ts`, 4 Planer + 16 Kontakt, ohne Token): `header`, `name`, `ctype`, `teile`, `lf` (nur LF), `crende`, `crzeilen`, `pseudo` je 20 × 400 bzw. 400 + EPIPE (früher Abbruch). RSS ≤ 111 MB, `/healthz` ≤ 408 ms (vorher 1,9–4,6 s). Differential-Fuzz (`q1.ts`, 5 × 40 000 Bodies, Grenzen 80 B/4/220 B, Boundaries mit `-`, Leerzeichen, `'(`, LF/CR-Mutationen, Delimiter im Inhalt): stückweise = am Stück bei jedem Schnitt (0 Abweichungen), kein von undici geparster Kopfwert über der Grenze. Einziger Fund siehe P6-N-3. |
+| P6-N-3 | **neu, Low** | Siehe unten. Teilegrenze um höchstens rund 1 KiB Teile (gemessen 13 Zusatzteile) umgehbar. |
+| P6-M-2 / n6 | **bestanden** | `n6.ts 4 12` im frischen Prozess: VmHWM 625 MB, `/healthz` ≤ 151 ms. n6 mit N-2-Wellen (`header`, `name`, `ctype`, `crende`, `crzeilen`) während der Verarbeitung, zwei Läufe: VmHWM 623 und 649 MB, Wellen 400/503, gültige Anfragen 2 × 200 Planer, 4 × 200 Kontakt (Rest 503 durch Pools, wie bisher), `/healthz` ≤ 676 ms. |
+| Regression | **bestanden** | Chromium-Bodies (`q4.mjs`, 5 Fotos, Dateinamen 255 × `ä`, 60 Emoji, `"`, CRLF, `--`-Präfix, Nachricht mit `\r\n--\r\n\r\n`): an jedem Byte-Schnitt und in 1-Byte-Chunks gültig, 10 Teile, Kopfsumme ≤ 3,3 KiB. undici-Bodies (n6, n10) 200. Header/CSP auf allen Seiten, `wasm-unsafe-eval` nur Raumplaner, Viewer, Worker; Keystatic 404; Kontakt 200, CSRF-Replay 403, ALTCHA-Replay 422, fremder Origin 403, ohne JSON-Accept 303 `/kontakt/danke/`, PROPFIND 405, Planer GET 405, Modus B 404. `npm run audit`: 0. |
+
+#### P6-N-3 · Low · Offener Kopfblock am Body-Ende wird nicht geprüft
+
+- **Ort:** `src/lib/security/body.ts:146-148` (Modus `kopf` wartet auf CRLF CRLF und behält den Rest) und `:213` (`if (done) break;` ohne Abschlussprüfung des Zählers).
+- **Ursache (belegt):**
+  - undici beendet eine Kopfzeile schon am ersten CR und überspringt danach zwei Bytes (Prüfung `!== 0x0d && !== 0x0a`). Damit endet ein Kopfblock für undici auch an `\r?\r\n`, z. B. `"…name=\"fotos\"; filename=\"a\"\r\r\r\n"`.
+  - TeilZaehler sucht nur CRLF CRLF. Bleibt er bis zum Body-Ende im Modus `kopf` (Rest < 1 KiB), prüft niemand diesen Rest: weder Delimiter noch `Content-Transfer-Encoding`, Zeilen oder `kopfSumme`.
+- **Reproduktion:** `q3.ts`: 15 normale `fotos`-Teile plus 13 Teile mit `\r\r\r\n` am Ende, also 28 Teile bei `KONTAKT_MAX_TEILE` 16. Ergebnis 403 `csrf format`: der Body ist geparst. Kontrolle mit 18 normalen Teilen ergibt 400 `teile`. `q2.ts`: 18 Teile bzw. `Content-Transfer-Encoding: base64` im offenen Endblock werden angenommen und von undici geparst (`b=xyz`). Zeilen mit `\rX` statt LF umgehen `maxZeilen` (150 Zeilen in 811 B).
+- **Auswirkung:** gering. Der Rest ist < 1 KiB, also bleibt jeder Kopfwert unter 1 KiB und die Mehrarbeit liegt im Mikrosekundenbereich. Das Ziel von N-2 hält. Lücke in der Verteidigungstiefe: Teilegrenze, `maxZeilen`, `maxSumme` und das CTE-Verbot gelten nicht lückenlos.
+- **Fix-Vorschlag (backend-api):**
+  - `TeilZaehler.ende()`: `'kopf'`, wenn der Modus nicht `inhalt` ist oder ein Rest offen ist. In `leseBody` bei `done` aufrufen. Nach einem Close-Delimiter ist nur noch CRLF erlaubt (undici lehnt Epilog ohnehin ab).
+  - Im Kopfblock jedes CR, das nicht vor LF steht, und jedes LF, das nicht nach CR steht, mit `kopf` ablehnen. Dann stimmen Blockende und Zeilenzahl mit undici überein.
+  - Unit-Tests mit `q2.ts`/`q3.ts`.
+- **Info (akzeptabel):** Ein Dateiname mit `transfer-encoding` (z. B. `Content-Transfer-Encoding.jpg`) wird mit 400 abgelehnt. Inhalte mit `--<boundary>` gefolgt von einem anderen Zeichen als `--`/CRLF werden ebenfalls abgelehnt. Bei zufälligen Browser-Boundaries tritt das nicht auf.
+
+#### Gesamturteil Phase 6 und Container-Limit
+
+- **Phase 6: bestanden.** Alle Befunde aus Phase 6 sind geschlossen: M-1, M-2, N-1, N-2, L-2 und L-3. P6-N-3 (Low) soll vor dem Launch behoben werden, blockiert die Phase aber nicht. Nachtest dafür: `q2.ts`, `q3.ts`, `q1.ts`.
+- **Speicher, Host-Prozess:**
+  - gültige Mischlast: 609–649 MB, auch mit N-2-Wellen
+  - N-2-Wellen allein: ≤ 111 MB (vorher bis 713 MB)
+  - Abstand zu 1 GB: rund 350 MB
+- **Empfehlung:** 1 GB ist nach den Host-Messungen vertretbar. Absenken (`compose.prod.yml:21-22`, `docs/DEPLOYMENT.md:15,40`) erst nach einem Container-Lauf mit `n6.ts 4 12` plus `r3b.ts`, in dem `docker stats` unter 900 MB bleibt und `memory.events` `oom_kill 0` zeigt. Der Grund: cgroup zählt Page-Cache und libvips mit, und DEPLOYMENT.md nennt noch alte Werte (929/1074 MB, vor dem M-2-Fix), die backend-api aktualisieren sollte. Bis dahin 1536m beibehalten. Das kostet wenig und ist kein Sicherheitsrisiko.
+
+#### Nicht geprüft
+
+- Container-Lauf: kein Docker-Daemon
+- ZAP, Semgrep
+- Firefox/Safari-Bodies: nur Chromium und undici
+- Modus B nur per Code (gleicher `leseBody`-Pfad)

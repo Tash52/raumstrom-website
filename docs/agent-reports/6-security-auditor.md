@@ -99,3 +99,16 @@ Prüfskripte: `/tmp/claude-0/-home-user-raumstrom-website/7cc67857-2ba7-51bf-9c3
 | Regression | bestanden | Header, CSP, Keystatic 404, Kontakt- und Planer-Statuscodes, `npm run audit` 0 |
 
 1536m: nach den Messungen nicht zwingend, aber beibehalten bis zum Fix von P6-N-2 und einem Container-Lauf. **Nachtest nach dem Fix:** `r2.ts` und `r3.ts` (`header`, `name`, `ctype`), danach `n6.ts` zusammen mit `r3.ts`.
+
+## Anhang: Nachprüfung 3 (Stand `828835c`)
+
+**Urteil Phase 6: bestanden.** Details stehen in `docs/SECURITY-REPORT.md` im Abschnitt „Phase 6 – Nachprüfung 3“.
+
+| ID | Ergebnis | Kurz |
+|---|---|---|
+| P6-N-2 | bestanden | Alle r2-Varianten im ersten Chunk `kopf` (≤ 0,3 ms). r3-Wellen plus `lf`, `crende`, `crzeilen`, `pseudo` je 20 × 400, `/healthz` ≤ 408 ms, RSS ≤ 111 MB. Fuzz 200 000 Bodies: stückweise = am Stück |
+| P6-N-3 | neu, Low | undici beendet Kopfblöcke an `\r?\r\n`, TeilZaehler prüft einen offenen Kopfblock am Body-Ende nicht (`body.ts:146-148`, `:213`): 28 statt 16 Teile erreichen CSRF, Rest < 1 KiB. Fix: `ende()` in `leseBody`, einzelnes CR/LF im Kopf ablehnen. Zuständig: backend-api |
+| n6 + r3 | bestanden | VmHWM 623–649 MB, gültige Anfragen 200 |
+| Regression | bestanden | Chromium-Bodies an jedem Schnitt gültig, Kontakt 200/403/422/303, PROPFIND 405, Keystatic 404, Header/CSP, audit 0 |
+
+Container-Limit: 1 GB ist nach den Host-Messungen vertretbar. 1536m bleibt, bis ein Container-Lauf (`docker stats` < 900 MB, `oom_kill 0`) vorliegt. Die Werte in DEPLOYMENT.md sind veraltet.
