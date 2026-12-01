@@ -88,9 +88,10 @@ export const KONTAKT_MAX_TEILE = Object.keys(FORM_FELD).length - 1 + FORM_LIMITS
 /** Bodies up to this size (text fields, reserved sketch ≤ 200 KB, no or tiny photos) use their own pool. */
 export const KLEIN_BODY = 256 * 1024;
 /**
- * Global memory budget for request bodies (P6-M-2): every body reserved by one of the pools below counts
+ * Global memory budget for request bodies (P6-M-2): every body reserved by ANNAHME or ANNAHME_PLANER counts
  * from admission until its request has finished, including the time in work and mail queues. With the
  * copies made while parsing and re-encoding, the process stays well below the 1 GB container limit
+ * ANNAHME_KLEIN (at most 16 MiB) stays outside, so uploads can never block plain enquiries.
  * (measurement 4 planner + 12 contact maximum, twice: VmHWM 614 MB; docs/agent-reports/6-backend-api.md, "Fixes").
  */
 export const SPEICHER = new SpeicherBudget(128 * 1024 * 1024);
@@ -99,7 +100,7 @@ export const SPEICHER = new SpeicherBudget(128 * 1024 * 1024);
  * Small bodies have their own pool, so uploads can never block plain enquiries. Large bodies: at most
  * 16 at a time and 8 x MAX_BODY reserved; when full, the slowest reader under 256 KB/s is displaced.
  */
-export const ANNAHME_KLEIN = new Annahme({ maxSlots: 64, maxBytes: 64 * KLEIN_BODY, schonfristMs: BODY_GRENZEN.schonfristMs, verdraengenUnterBytesProS: 0, global: SPEICHER });
+export const ANNAHME_KLEIN = new Annahme({ maxSlots: 64, maxBytes: 64 * KLEIN_BODY, schonfristMs: BODY_GRENZEN.schonfristMs, verdraengenUnterBytesProS: 0 });
 export const ANNAHME = new Annahme({ maxSlots: 16, maxBytes: 8 * MAX_BODY, schonfristMs: BODY_GRENZEN.schonfristMs, verdraengenUnterBytesProS: 256 * 1024, global: SPEICHER });
 /** Planner body limit from the contract (= adapter bodySizeLimit 25 MiB); independent of MAX_BODY. */
 export const PLANER_MAX_BODY = PLANER_LIMITS.maxBodyBytes;

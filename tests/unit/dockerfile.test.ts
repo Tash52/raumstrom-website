@@ -88,7 +88,9 @@ describe('Dockerfile', () => {
     const w = c.services.web;
     expect(w.read_only).toBe(true);
     expect(w.tmpfs).toEqual([expect.stringMatching(/^\/tmp/)]);
-    expect(w.mem_limit).toBe('1g');
+    // 1536m until the security re-test confirms the global memory budget (P6-M-2) in a container.
+    expect(w.mem_limit).toBe('1536m');
+    expect(w.memswap_limit).toBe('1536m');
     expect((w.environment as Record<string, string>).MALLOC_ARENA_MAX).toBe('2');
     expect(w.cap_drop).toEqual(['ALL']);
     expect(w.healthcheck).toBeTruthy();
