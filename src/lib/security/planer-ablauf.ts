@@ -1,16 +1,19 @@
 // Processing of POST /api/planner/submit, independent of Astro (testable). Contract:
 // src/components/forms/planer-schnittstelle.ts. Order: cheap checks first (Accept, origin, type, size,
-// rate limit, byte budget), then the body, CSRF, honeypot, validation, ALTCHA; expensive work (file
-// structure checks, image re-encoding, SMTP) only after all of them passed.
+// rate limit, byte budget, global memory budget), then the body (with a part limit), CSRF, honeypot,
+// validation, ALTCHA; expensive work (file structure checks, PDF, image re-encoding, SMTP) only after all
+// of them passed. The PDF summary is generated here from the checked project (P6-H-1), never uploaded.
 // Nothing is written to disk: every part lives in memory for the duration of the request only and the
 // references are dropped as soon as a part is no longer needed (also on errors, via finally).
 import type { SendMailOptions } from 'nodemailer';
-import { LIMITS as PL, PLANER_ACCEPT, RENDER_ANSICHTEN, ANHANG } from '../../components/forms/planer-schnittstelle.ts';
+import { LIMITS as PL, MAX_TEILE, PLANER_ACCEPT, RENDER_ANSICHTEN, ANHANG } from '../../components/forms/planer-schnittstelle.ts';
+import { erzeugePlanerPdf, NACHRICHT_NICHT_IN_KOPIE } from '../mail/planer-pdf.ts';
 import { planerAnfrageMail, planerBestaetigungMail } from '../mail/planer-mails.ts';
+import { serverSchriften } from '../mail/schriften.ts';
+import type { SchriftSchnitt } from '../export/pdf/schrift.ts';
 import type { Firma } from '../schemas/index.ts';
 import { BildFehler, kodiereBild, MAX_KANTE, type NeuesBild } from '../uploads/bild.ts';
 import { pruefeGlb } from '../uploads/glb.ts';
-import { pruefePdf } from '../uploads/pdf.ts';
 import { pruefeProjektJson } from '../uploads/projekt-json.ts';
 import { pruefeAltcha } from './altcha.ts';
 import {
@@ -29,7 +32,7 @@ import {
   protokolliere,
   type ApiKontext,
 } from './api.ts';
-import { BODY_GRENZEN, formDataAus, leseBody, leseFrist, type BodyGrenzen } from './body.ts';
+import { BODY_GRENZEN, boundaryAus, formDataAus, leseBody, leseFrist, type BodyGrenzen } from './body.ts';
 import { pruefeCsrfToken, verbraucheCsrfToken } from './csrf.ts';
 import { istGleicherUrsprung } from './herkunft.ts';
 import { darfBestaetigen, empfaenger } from './kontakt-ablauf.ts';
@@ -42,6 +45,8 @@ export interface PlanerAbhaengigkeiten {
   socketAdresse: string | undefined;
   jetzt?: () => Date;
   bodyGrenzen?: Partial<BodyGrenzen>;
+  /** Fonts for the PDF summary (default: the bundled Archivo files). */
+  schriften?: Record<SchriftSchnitt, Uint8Array>;
 }
 
 type FehlerStatus = 400 | 403 | 406 | 408 | 413 | 415 | 422 | 429 | 500 | 502 | 503;
@@ -101,6 +106,7 @@ export async function verarbeitePlaner(request: Request, d: PlanerAbhaengigkeite
   }
   let freiArbeit: (() => void) | null = null;
   let freiVersand: (() => void) | null = null;
+  let freiSpeicher: (() => void) | null = null;
   try {
     const grenzen = { ...BODY_GRENZEN, ...d.bodyGrenzen };
     const bytes = BYTE_BUDGET.belege(kennung, laenge ?? PLANER_MAX_BODY);
@@ -115,8 +121,13 @@ export async function verarbeitePlaner(request: Request, d: PlanerAbhaengigkeite
         protokolliere('planer: ausgelastet annahme');
         return fehler(503, TEXT.belegt, { retryNachS: 60 });
       }
+      // Global memory budget (P6-M-2): held until the request has finished.
+      freiSpeicher = platz.freiSpeicher;
       try {
-        const body = await leseBody(request, { ...grenzen, maxBytes: Math.min(PLANER_MAX_BODY, laenge ?? PLANER_MAX_BODY), maxDauerMs: leseFrist(laenge, grenzen) }, platz.vorgang);
+        // Part limit (P6-M-1): counted while reading, before anything is parsed or authenticated.
+        const boundary = boundaryAus(ct);
+        if (!boundary) return fehler(400, TEXT.allgemein);
+        const body = await leseBody(request, { ...grenzen, maxBytes: Math.min(PLANER_MAX_BODY, laenge ?? PLANER_MAX_BODY), maxDauerMs: leseFrist(laenge, grenzen) }, platz.vorgang, { boundary, max: MAX_TEILE });
         platz.frei();
         if (!body.ok) {
           protokolliere(`planer: body ${body.grund}`);
@@ -195,9 +206,6 @@ export async function verarbeitePlaner(request: Request, d: PlanerAbhaengigkeite
     const modell = Buffer.from(await roh.dateien.modell[0]!.arrayBuffer());
     const glb = pruefeGlb(modell);
     if (!glb.ok) return ablehnen('modell', glb.grund);
-    const zusammenfassung = Buffer.from(await roh.dateien.zusammenfassung[0]!.arrayBuffer());
-    const pdf = await pruefePdf(zusammenfassung);
-    if (!pdf.ok) return ablehnen('zusammenfassung', pdf.name ? `${pdf.grund} ${pdf.name}` : pdf.grund);
 
     // Images: renders (PNG/WebP, 320-2048 px) and photos, re-encoded to WebP one at a time (BILD_SLOT).
     const renders: NeuesBild[] = [];
@@ -228,6 +236,19 @@ export async function verarbeitePlaner(request: Request, d: PlanerAbhaengigkeite
         return ablehnen('fotos', grund, grund === 'typ' ? PLANER_MELDUNG.fotos : grund === 'zu-gross' ? PLANER_MELDUNG.fotoZuGross : PLANER_MELDUNG.fotoDefekt);
       }
     }
+    // PDF summary built by the server from the checked project (P6-H-1): with the customer message for
+    // RAUMSTROM, without it for the confirmation (P6-L-2).
+    const eingang = jetzt();
+    let zusammenfassung: Buffer;
+    let kopie: Buffer;
+    try {
+      const schriften = d.schriften ?? serverSchriften();
+      zusammenfassung = await erzeugePlanerPdf(projekt.projekt, { nachricht: v.daten.nachricht, datum: eingang, schriften });
+      kopie = await erzeugePlanerPdf(projekt.projekt, { nachricht: v.daten.nachricht ? NACHRICHT_NICHT_IN_KOPIE : '', datum: eingang, schriften });
+    } catch {
+      protokolliere('planer: pdf fehlgeschlagen');
+      return fehler(500, TEXT.allgemein);
+    }
     // Originals are no longer needed.
     for (const liste of Object.values(roh.dateien)) liste.length = 0;
     freiArbeit();
@@ -250,17 +271,17 @@ export async function verarbeitePlaner(request: Request, d: PlanerAbhaengigkeite
     }
 
     const daten = v.daten;
-    const mailKontext = { firma: d.firma, mailFrom: k.env.MAIL_FROM, empfaenger: an, eingang: jetzt() };
+    const mailKontext = { firma: d.firma, mailFrom: k.env.MAIL_FROM, empfaenger: an, eingang };
     try {
       await d.sende(planerAnfrageMail(daten, projekt.projekt, { modell, projektText: projekt.text, zusammenfassung, renders, fotos }, mailKontext));
     } catch (e) {
       protokolliere(`planer: versand fehlgeschlagen ${smtpCode(e)}`);
       return fehler(502, TEXT.versand);
     }
-    // Confirmation with the checked PDF: shared per-address and global limits with the contact form.
+    // Confirmation with the server-made PDF (without the message): shared limits with the contact form.
     if (darfBestaetigen(k, daten.email)) {
       try {
-        await d.sende(planerBestaetigungMail(daten.email, zusammenfassung, mailKontext));
+        await d.sende(planerBestaetigungMail(daten.email, kopie, mailKontext));
       } catch (e) {
         protokolliere(`planer: bestaetigung fehlgeschlagen ${smtpCode(e)}`);
       }
@@ -270,6 +291,7 @@ export async function verarbeitePlaner(request: Request, d: PlanerAbhaengigkeite
   } finally {
     freiVersand?.();
     freiArbeit?.();
+    freiSpeicher?.();
     freiClient();
   }
 }

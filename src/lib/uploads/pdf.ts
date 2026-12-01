@@ -1,9 +1,15 @@
-// Check of the PDF summary from the room planner. A PDF cannot be re-encoded, and it is sent back to the
+// NOT USED FOR UPLOADS (SECURITY-REPORT P6-H-1, P6-L-1): since phase 6 fix round the server never accepts
+// or forwards a client PDF; it generates the summary itself (src/lib/mail/planer-pdf.ts). This checker is
+// kept only as a test-time guard that the planner's own PDF writer stays passive
+// (tests/unit/export/server-pruefung.test.ts). It is a blocklist and known to be bypassable
+// (comment lines, ID…EI, /FileAttachment without /Type): never use it as a security boundary again.
+//
+// Former description: check of the PDF summary from the room planner. A PDF cannot be re-encoded, and it is sent back to the
 // address entered by the customer (confirmation mail, decision of the orchestrator), so the server only
 // accepts passive PDFs: no scripts, actions, links, forms, attachments, multimedia or encryption.
 //
 // How it works:
-// - Signature: "%PDF-" at offset 0 and "%%EOF" within the last 1024 bytes (contract SIGNATUR.pdf).
+// - Signature: "%PDF-" at offset 0 and "%%EOF" within the last 1024 bytes (PDF_SIGNATUR below).
 // - A small PDF lexer walks the whole file (names, strings, hex strings, comments, dictionaries, arrays).
 //   Every name token is decoded (`#xx` hex escapes, e.g. `/J#61vaScript`) and compared case-insensitively
 //   with VERBOTEN. Names inside strings or comments are not names and do not count (no false positives
@@ -26,16 +32,19 @@
 //   text) is not a link and is allowed.
 import { promisify } from 'node:util';
 import { inflate as inflateCb } from 'node:zlib';
-import { LIMITS, SIGNATUR } from '../../components/forms/planer-schnittstelle.ts';
+/** Formerly SIGNATUR.pdf in the planner contract. */
+const PDF_SIGNATUR = { magic: [0x25, 0x50, 0x44, 0x46, 0x2d], ende: [0x25, 0x25, 0x45, 0x4f, 0x46], endeSuchBytes: 1024 } as const;
+/** Formerly LIMITS.zusammenfassung.verboten in the planner contract. */
+const VERTRAG_VERBOTEN = ['/JavaScript', '/JS', '/OpenAction', '/AA', '/Launch', '/EmbeddedFile', '/RichMedia', '/XFA', '/URI', '/SubmitForm', '/GoToR'] as const;
 
 const inflate = promisify(inflateCb);
 
 /**
- * Forbidden names: the contract list (LIMITS.zusammenfassung.verboten) plus further active or external
+ * Forbidden names: the contract list (VERTRAG_VERBOTEN) plus further active or external
  * content (decision of the orchestrator for phase 6) and /Encrypt.
  */
 export const VERBOTEN: readonly string[] = [
-  ...LIMITS.zusammenfassung.verboten,
+  ...VERTRAG_VERBOTEN,
   '/GoToE',
   '/EmbeddedFiles',
   '/AcroForm',
@@ -353,7 +362,7 @@ async function scanne(b: Uint8Array, start: number, ende: number, ctx: Kontext, 
 
 /** Checks signature and contents. Never throws; never returns content of the file. */
 export async function pruefePdf(daten: Uint8Array): Promise<PdfErgebnis> {
-  const sig = SIGNATUR.pdf;
+  const sig = PDF_SIGNATUR;
   if (daten.length < 16 || !sig.magic.every((c, i) => daten[i] === c)) return { ok: false, grund: 'signatur' };
   const buf = Buffer.from(daten.buffer, daten.byteOffset, daten.byteLength);
   const suchStart = Math.max(0, daten.length - sig.endeSuchBytes);

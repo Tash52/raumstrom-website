@@ -1,12 +1,12 @@
 // Shared building blocks for the API routes: configuration, in-memory limits, responses.
 // Responses never contain internals; logs contain only event names, never personal data or IPs.
 import { getServerEnv } from '../../../server/env.mjs';
-import { LIMITS as FORM_LIMITS } from '../../components/forms/kontakt-schnittstelle.ts';
+import { FELD as FORM_FELD, LIMITS as FORM_LIMITS } from '../../components/forms/kontakt-schnittstelle.ts';
 import { LIMITS as PLANER_LIMITS } from '../../components/forms/planer-schnittstelle.ts';
 import { altchaSchluessel, type AltchaSchluessel } from './altcha.ts';
 import { BODY_GRENZEN } from './body.ts';
 import { ableiten, clientAdresse, clientSchluessel, netzSchluessel48 } from './schluessel.ts';
-import { Annahme, ByteBudget, EinmalSpeicher, Parallelitaet, RateLimiter, SchluesselParallelitaet, type LimitErgebnis } from './speicher.ts';
+import { Annahme, ByteBudget, EinmalSpeicher, Parallelitaet, RateLimiter, SchluesselParallelitaet, SpeicherBudget, type LimitErgebnis } from './speicher.ts';
 
 export interface ApiEnv {
   TRUST_PROXY: boolean;
@@ -83,29 +83,38 @@ export const EINMAL = new EinmalSpeicher();
 
 /** Server body limit (astro.config.mjs bodySizeLimit is 25 MB); a bit of room for multipart overhead. */
 export const MAX_BODY = FORM_LIMITS.maxGesamtBytes + 2 * 1024 * 1024;
+/** Contact form: at most one part per text field plus the photos (P6-M-1, empty file inputs included). */
+export const KONTAKT_MAX_TEILE = Object.keys(FORM_FELD).length - 1 + FORM_LIMITS.maxDateien;
 /** Bodies up to this size (text fields, reserved sketch ≤ 200 KB, no or tiny photos) use their own pool. */
 export const KLEIN_BODY = 256 * 1024;
+/**
+ * Global memory budget for request bodies (P6-M-2): every body reserved by one of the pools below counts
+ * from admission until its request has finished, including the time in work and mail queues. With the
+ * copies made while parsing and re-encoding, the process stays well below the 1 GB container limit
+ * (measurement: docs/agent-reports/6-backend-api.md, section "Fixes").
+ */
+export const SPEICHER = new SpeicherBudget(200 * 1024 * 1024);
 /**
  * Admission for reading bodies (N-2). Slots are held only while reading, never during image work or SMTP.
  * Small bodies have their own pool, so uploads can never block plain enquiries. Large bodies: at most
  * 16 at a time and 8 x MAX_BODY reserved; when full, the slowest reader under 256 KB/s is displaced.
  */
-export const ANNAHME_KLEIN = new Annahme({ maxSlots: 64, maxBytes: 64 * KLEIN_BODY, schonfristMs: BODY_GRENZEN.schonfristMs, verdraengenUnterBytesProS: 0 });
-export const ANNAHME = new Annahme({ maxSlots: 16, maxBytes: 8 * MAX_BODY, schonfristMs: BODY_GRENZEN.schonfristMs, verdraengenUnterBytesProS: 256 * 1024 });
+export const ANNAHME_KLEIN = new Annahme({ maxSlots: 64, maxBytes: 64 * KLEIN_BODY, schonfristMs: BODY_GRENZEN.schonfristMs, verdraengenUnterBytesProS: 0, global: SPEICHER });
+export const ANNAHME = new Annahme({ maxSlots: 16, maxBytes: 8 * MAX_BODY, schonfristMs: BODY_GRENZEN.schonfristMs, verdraengenUnterBytesProS: 256 * 1024, global: SPEICHER });
 /** Planner body limit from the contract (= adapter bodySizeLimit 25 MiB); independent of MAX_BODY. */
 export const PLANER_MAX_BODY = PLANER_LIMITS.maxBodyBytes;
 /**
  * Own admission pool for planner bodies (contract note): few slots, as each may reserve 25 MiB. Same
  * displacement rules as ANNAHME (slow or hopeless readers), so planner uploads never block the contact form.
  */
-export const ANNAHME_PLANER = new Annahme({ maxSlots: 4, maxBytes: 4 * PLANER_MAX_BODY, schonfristMs: BODY_GRENZEN.schonfristMs, verdraengenUnterBytesProS: 256 * 1024 });
+export const ANNAHME_PLANER = new Annahme({ maxSlots: 2, maxBytes: 2 * PLANER_MAX_BODY, schonfristMs: BODY_GRENZEN.schonfristMs, verdraengenUnterBytesProS: 256 * 1024, global: SPEICHER });
 /**
  * Byte budget per client across contact and planner (N-4 fix 2): at most one maximum body being read at a
  * time and 150 MiB announced per hour (6 full planner uploads or 7 full contact uploads).
  */
 export const BYTE_BUDGET = new ByteBudget({ maxGleichzeitig: Math.max(MAX_BODY, PLANER_MAX_BODY), maxProFenster: 150 * 1024 * 1024, fensterMs: 60 * MIN });
-/** Planner processing after reading (file checks, image work, mail): at most 2 at a time, 4 waiting. */
-export const PLANER_PARALLEL = new Parallelitaet(2, 4);
+/** Planner processing after reading (file checks, PDF, image work): at most 2 at a time, 1 waiting (P6-M-2). */
+export const PLANER_PARALLEL = new Parallelitaet(2, 1);
 
 /** Per client at most 2 requests at a time (whole request). */
 export const ANNAHME_PRO_CLIENT = new SchluesselParallelitaet(2);

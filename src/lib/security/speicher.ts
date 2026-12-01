@@ -224,6 +224,8 @@ export interface Lesevorgang {
   /** Set when the pool displaced this reader; leseBody then stops with grund 'verdraengt'. */
   verdraengt: boolean;
   abbrechen?: () => void;
+  /** Releases the global SpeicherBudget reservation (set by Annahme when a budget is configured). */
+  freiSpeicher?: () => void;
 }
 
 export interface AnnahmeOptionen {
@@ -235,6 +237,8 @@ export interface AnnahmeOptionen {
   /** When the pool is full, readers with an average rate below this may be displaced (slowest first). 0 = never. */
   verdraengenUnterBytesProS: number;
   uhr?: Uhr;
+  /** Shared memory budget across pools (P6-M-2). */
+  global?: SpeicherBudget;
 }
 
 function zuLangsam(v: Lesevorgang, dauer: number, grenze: number): boolean {
@@ -259,15 +263,59 @@ export function aussichtslos(v: Lesevorgang, now: number): boolean {
 }
 
 /**
- * Admission for reading request bodies (SECURITY-REPORT N-2): bounded by slots and by reserved bytes.
- * A slot is held only while the body is read. If the pool is full, the slowest readers (below a rate
- * floor, past a grace period) are cancelled in favour of the new request instead of rejecting it, so
- * slow uploads cannot keep the form closed.
+ * Global memory budget for request bodies across all admission pools (SECURITY-REPORT P6-M-2).
+ * A request reserves its body size (declared Content-Length, else the limit) when it is admitted to a
+ * pool and keeps the reservation until the request has finished (reading, parsing, file checks, image
+ * work, mail), so bodies waiting in work queues count as well. Readers that are still reading are
+ * listed in `lesende`, so a pool can displace slow readers of any pool when the global budget is the
+ * limiting factor. Held bodies (after reading) are never displaced; when they fill the budget, new
+ * uploads get 503 until requests finish.
+ */
+export class SpeicherBudget {
+  #belegt = 0;
+  readonly max: number;
+  /** Readers currently reading, with their pool (displacement rules) and global reservation. */
+  readonly lesende = new Map<Lesevorgang, { annahme: Annahme; bytes: number }>();
+  constructor(maxBytes: number) {
+    this.max = maxBytes;
+  }
+  get belegt() {
+    return this.#belegt;
+  }
+  get frei() {
+    return this.max - this.#belegt;
+  }
+  /** Adds `bytes` unconditionally (callers check `frei` first); returns an idempotent release. */
+  reserviere(bytes: number): () => void {
+    const b = Math.max(0, bytes);
+    this.#belegt += b;
+    let frei = false;
+    return () => {
+      if (frei) return;
+      frei = true;
+      this.#belegt -= b;
+    };
+  }
+}
+
+/** Result of Annahme.belege: `frei` ends the read slot, `freiSpeicher` the global reservation (request end). */
+export interface AnnahmePlatz {
+  vorgang: Lesevorgang;
+  frei: () => void;
+  freiSpeicher: () => void;
+}
+
+/**
+ * Admission for reading request bodies (SECURITY-REPORT N-2): bounded by slots and by reserved bytes,
+ * optionally also by a global SpeicherBudget (P6-M-2). A slot is held only while the body is read. If
+ * the pool (or the global budget) is full, the slowest readers (below a rate floor or hopeless, past a
+ * grace period) are cancelled in favour of the new request instead of rejecting it, so slow uploads
+ * cannot keep the form closed. For the global budget, readers of other pools count as candidates too.
  */
 export class Annahme {
   readonly #aktiv = new Map<Lesevorgang, number>();
   #reserviert = 0;
-  readonly o: Required<AnnahmeOptionen>;
+  readonly o: Required<Omit<AnnahmeOptionen, 'global'>> & { global?: SpeicherBudget };
   constructor(o: AnnahmeOptionen) {
     this.o = { uhr: jetzt, ...o };
   }
@@ -279,42 +327,65 @@ export class Annahme {
     return this.#reserviert;
   }
 
-  belege(reservierung: number): { vorgang: Lesevorgang; frei: () => void } | null {
+  #verdraengbar(v: Lesevorgang, now: number): boolean {
+    const dauer = now - v.start;
+    return dauer > 0 && dauer >= this.o.schonfristMs && (zuLangsam(v, dauer, this.o.verdraengenUnterBytesProS) || aussichtslos(v, now));
+  }
+
+  belege(reservierung: number): AnnahmePlatz | null {
     const r = Math.max(0, Math.min(reservierung, this.o.maxBytes));
+    const g = this.o.global;
     const now = this.o.uhr();
-    if (!this.#passt(r, 0, 0)) {
+    const poolPasst = (slots: number, bytes: number) => this.#aktiv.size - slots < this.o.maxSlots && this.#reserviert - bytes + r <= this.o.maxBytes;
+    const globalPasst = (bytes: number) => !g || g.belegt - bytes + r <= g.max;
+    if (!poolPasst(0, 0) || !globalPasst(0)) {
       // Pick victims (slowest first) only if displacing them actually makes room; otherwise touch nobody.
-      const kandidaten = [...this.#aktiv]
-        .map(([v, res]) => ({ v, res, dauer: now - v.start }))
-        .filter((k) => k.dauer > 0 && k.dauer >= this.o.schonfristMs && (zuLangsam(k.v, k.dauer, this.o.verdraengenUnterBytesProS) || aussichtslos(k.v, now)))
-        .sort((a, b) => a.v.bytes / a.dauer - b.v.bytes / b.dauer);
-      const opfer: Lesevorgang[] = [];
+      const alle: { v: Lesevorgang; annahme: Annahme; res: number; global: number }[] = g
+        ? [...g.lesende].map(([v, x]) => ({ v, annahme: x.annahme, res: x.annahme.#aktiv.get(v) ?? 0, global: x.bytes }))
+        : [...this.#aktiv].map(([v, res]) => ({ v, annahme: this as Annahme, res, global: 0 }));
+      const kandidaten = alle
+        .filter((k) => k.annahme.#verdraengbar(k.v, now))
+        .sort((a, b) => a.v.bytes / (now - a.v.start) - b.v.bytes / (now - b.v.start));
+      const opfer: typeof alle = [];
       let slots = 0;
       let bytes = 0;
+      let gBytes = 0;
       for (const k of kandidaten) {
-        if (this.#passt(r, slots, bytes)) break;
-        opfer.push(k.v);
-        slots += 1;
-        bytes += k.res;
+        const poolOk = poolPasst(slots, bytes);
+        const globalOk = globalPasst(gBytes);
+        if (poolOk && globalOk) break;
+        const eigen = k.annahme === this;
+        // A reader of another pool only helps the global budget.
+        if (!eigen && globalOk) continue;
+        opfer.push(k);
+        if (eigen) {
+          slots += 1;
+          bytes += k.res;
+        }
+        gBytes += k.global;
       }
-      if (!this.#passt(r, slots, bytes)) return null;
-      for (const v of opfer) {
-        this.#entferne(v);
-        v.verdraengt = true;
-        v.abbrechen?.();
+      if (!poolPasst(slots, bytes) || !globalPasst(gBytes)) return null;
+      for (const k of opfer) {
+        k.annahme.#entferne(k.v);
+        k.v.freiSpeicher?.();
+        k.v.verdraengt = true;
+        k.v.abbrechen?.();
       }
     }
     const vorgang: Lesevorgang = { start: now, bytes: 0, verdraengt: false };
     this.#aktiv.set(vorgang, r);
     this.#reserviert += r;
-    return { vorgang, frei: () => this.#entferne(vorgang) };
-  }
-
-  #passt(r: number, freieSlots: number, freieBytes: number): boolean {
-    return this.#aktiv.size - freieSlots < this.o.maxSlots && this.#reserviert - freieBytes + r <= this.o.maxBytes;
+    let freiSpeicher = () => {};
+    if (g) {
+      freiSpeicher = g.reserviere(r);
+      vorgang.freiSpeicher = freiSpeicher;
+      g.lesende.set(vorgang, { annahme: this, bytes: r });
+    }
+    return { vorgang, frei: () => this.#entferne(vorgang), freiSpeicher };
   }
 
   #entferne(v: Lesevorgang) {
+    this.o.global?.lesende.delete(v);
     const r = this.#aktiv.get(v);
     if (r === undefined) return;
     this.#aktiv.delete(v);

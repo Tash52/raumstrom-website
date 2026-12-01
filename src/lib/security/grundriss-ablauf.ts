@@ -8,7 +8,7 @@ import { BildFehler, kodiereBild } from '../uploads/bild.ts';
 import { analysiereGrundriss } from '../uploads/grundriss-ki.ts';
 import { pruefeAltcha } from './altcha.ts';
 import { ANNAHME, ANNAHME_PRO_CLIENT, BYTE_BUDGET, EINMAL, LIMITS, clientKennung, protokolliere, type ApiKontext } from './api.ts';
-import { BODY_GRENZEN, formDataAus, leseBody, leseFrist } from './body.ts';
+import { BODY_GRENZEN, boundaryAus, formDataAus, leseBody, leseFrist } from './body.ts';
 import { pruefeCsrfToken, verbraucheCsrfToken } from './csrf.ts';
 import { istGleicherUrsprung } from './herkunft.ts';
 
@@ -73,6 +73,7 @@ export async function verarbeiteGrundrissKi(request: Request, d: KiAbhaengigkeit
   }
   const freiClient = ANNAHME_PRO_CLIENT.belege(kennung);
   if (!freiClient) return nein(429, TEXT.rate, { retryNachS: 60 });
+  let freiSpeicher: (() => void) | null = null;
   try {
     const bytes = BYTE_BUDGET.belege(kennung, laenge ?? MAX_BODY_KI);
     if (!bytes.frei) return nein(429, TEXT.rate, { retryNachS: bytes.retryNachS });
@@ -80,8 +81,12 @@ export async function verarbeiteGrundrissKi(request: Request, d: KiAbhaengigkeit
     try {
       const platz = ANNAHME.belege(laenge ?? MAX_BODY_KI);
       if (!platz) return nein(503, TEXT.rate, { retryNachS: 60 });
+      freiSpeicher = platz.freiSpeicher;
       try {
-        const body = await leseBody(request, { ...BODY_GRENZEN, maxBytes: Math.min(MAX_BODY_KI, laenge ?? MAX_BODY_KI), maxDauerMs: leseFrist(laenge, BODY_GRENZEN) }, platz.vorgang);
+        // Part limit (P6-M-1): one part per field of the contract.
+        const boundary = boundaryAus(ct);
+        if (!boundary) return nein(400, TEXT.fehlgeschlagen);
+        const body = await leseBody(request, { ...BODY_GRENZEN, maxBytes: Math.min(MAX_BODY_KI, laenge ?? MAX_BODY_KI), maxDauerMs: leseFrist(laenge, BODY_GRENZEN) }, platz.vorgang, { boundary, max: Object.keys(KI_FELD).length });
         if (!body.ok) return body.grund === 'zu-gross' ? nein(413, TEXT.gross) : nein(body.grund === 'zeit' ? 408 : 400, TEXT.fehlgeschlagen);
         form = await formDataAus(body.daten, ct).catch(() => undefined);
       } finally {
@@ -140,6 +145,7 @@ export async function verarbeiteGrundrissKi(request: Request, d: KiAbhaengigkeit
     protokolliere(`grundriss-ki: vorschlag (${r.vorschlag.waende.length} waende)`);
     return { status: 200, body: { ok: true, vorschlag: r.vorschlag } };
   } finally {
+    freiSpeicher?.();
     freiClient();
   }
 }
