@@ -871,3 +871,154 @@ Stand `828835c` (Staging-Build des Orchestrators, Kopie `dist-sec`, Port 4611, `
 - ZAP, Semgrep
 - Firefox/Safari-Bodies: nur Chromium und undici
 - Modus B nur per Code (gleicher `leseBody`-Pfad)
+
+## Phase 8 – Gesamtaudit
+
+- **Stand:** Audit gegen main `6b7c4ad` (Staging-Build des Orchestrators, Kopie `dist-audit` im Scratchpad). Während des Audits wurden die Phase-8-Fixes von backend-api und architect gemergt (`503cb2e`, `a058e22`). Die offenen Phase-6-Punkte sind deshalb zusätzlich gegen `a058e22` nachgeprüft: eigener Staging-Build in einer Scratchpad-Kopie per `git archive`, Server auf Port 4412.
+- **Produktionspfad:** `node scripts/astro.mjs build` (ohne Launch-Check, Platzhalter bleiben) in einer Scratchpad-Kopie. Server auf Port 4411, Proxy-Kopfzeilen simuliert.
+- **Umgebung:** `node server/server.mjs` mit Test-Secrets, `TRUST_PROXY=true`, `MALLOC_ARENA_MAX=2`. SMTP lief über den Mail-Emulator aus `tests/e2e/hilfen/mail-emulator.mjs` (STARTTLS, Wegwerf-Zertifikat), Mails wurden roh ausgewertet.
+- Projektcode und Git-Stand sind unverändert. Details, Skripte und Rohwerte stehen in `docs/agent-reports/8-security-auditor.md`.
+
+### Gesamturteil
+
+**Bestanden. Es gibt keine High- und keine Medium-Befunde.**
+
+- Neu sind 1 Low und 5 Info.
+- Alle offenen Phase-6-Punkte sind auf `a058e22` behoben oder bewertet (siehe Tabelle unten).
+- Header und CSP sind auf allen 47 (Staging) bzw. 30 (Prod) Seiten und allen statischen Dateien vollständig. Es gibt 0 Fremd-Requests, Keystatic liefert im Prod-Build 404.
+- `/api/*` erfüllt die geprüften ASVS-L2-Punkte.
+- npm audit, Lizenzen und Semgrep sind ohne echten Befund.
+- ZAP ist nicht ausführbar (kein Docker-Daemon), dafür gibt es Ersatzprüfungen.
+
+| ID | Schwere | Ort | Kurz | Status | Zuständig |
+|---|---|---|---|---|---|
+| P8-L-1 | Low | `scripts/astro.mjs:12`, `src/components/sections/seiten.ts:6`, `astro.config.mjs:39` | `RAUMSTROM_STAGING=1` aus der Umgebung macht `npm run build` zum Staging-Build: Rechtstext-Entwürfe sichtbar, `/styleguide/`, Ratgeber-/Regionsentwürfe, localhost in `allowedDomains` | belegt | architect |
+| P8-I-1 | Info | `src/lib/security/herkunft.ts:25`, `docs/DEPLOYMENT.md:27` | Bei `TRUST_PROXY=true` vergleicht der Herkunfts-Check Origin mit dem ersten `X-Forwarded-Host` (Client-Wert, falls der Proxy ihn durchreicht) | belegt, im Browser nicht ausnutzbar | backend-api (Doku: architect) |
+| P8-I-2 | Info | `scripts/audit-allowlist.json:3` | Ausnahme GHSA-fc5q-39xc-vjpf wird nicht mehr gemeldet (npm audit: 0), `audit.mjs` warnt nicht vor ungenutzten Einträgen | belegt | architect |
+| P8-I-3 | Info | `server/env.mjs:26-28` | Gleiche Werte für `ALTCHA_HMAC_KEY` und `CSRF_SECRET` werden angenommen (`.env.example` verlangt zwei verschiedene). Keine direkte Schwäche, weil die Schlüssel zweckgebunden abgeleitet werden | belegt | backend-api |
+| P8-I-4 | Info | `compose.test.yml:8` | Mailpit-Image nur per Tag gepinnt, ohne Digest (nur CI/Test) | Code | architect |
+| P8-I-5 | Info | `server/static.mjs:6-27` | `.ttf` unter `/_astro/` wird als `application/octet-stream` ausgeliefert (mit `nosniff` unkritisch) | belegt | backend-api |
+
+### P8-L-1 · Low · Staging-Verhalten über eine geerbte Umgebungsvariable
+
+- **Ursache:**
+  - `scripts/astro.mjs:12` reicht `process.env` vollständig an Astro weiter und setzt `RAUMSTROM_STAGING` nur bei `--staging`. Den Wert löscht es aber nicht, wenn er schon in der Umgebung steht.
+  - `seiten.ts:6` (`STAGING`) und `astro.config.mjs:39` (`keepStagingPages`) lesen ihn direkt.
+  - Der Launch-Check sieht die Variable nicht.
+- **Reproduktion (belegt, Kopie von `a058e22`):** `RAUMSTROM_STAGING=1 node scripts/astro.mjs build` ergibt:
+  - `/styleguide/` und alle Ratgeber- und Regionsentwürfe
+  - `robots.txt` mit `Disallow: /`
+  - `allowedDomains` mit `localhost` und `127.0.0.1`
+  - Rechtstexte mit `entwurf: true` werden gerendert (`LegalSeite.astro:20`)
+  - Mit `npm run build` gilt dasselbe, sobald der Launch-Check grün ist (eine CI- oder Host-Variable genügt).
+- **Auswirkung:** Ungeprüfte Rechtstexte und Entwürfe gehen live, Suchmaschinen werden gesperrt. Das ist kein Angriff von außen, sondern eine Fehlkonfiguration beim Betreiber.
+- **Fix-Vorschlag (architect):**
+  - In `astro.mjs` den Wert immer explizit setzen: `RAUMSTROM_STAGING: staging ? '1' : ''`, bzw. die geerbte Variable löschen.
+  - Zusätzlich sollte `check-launch.mjs` ohne `--allow-placeholders` abbrechen, wenn `RAUMSTROM_STAGING` gesetzt ist.
+  - Unit-Test dafür.
+
+### P8-I-1 · Info · `X-Forwarded-Host` im Herkunfts-Check
+
+- **Beleg:** Server mit `TRUST_PROXY=true`, Anfrage mit `Origin: https://evil.example`, `X-Forwarded-Host: evil.example` und `Sec-Fetch-Site: same-origin` → 200, die Mail wurde versendet. Astros `checkOrigin` stützt sich in diesem Fall nur auf `Sec-Fetch-Site`.
+- **Bewertung:** Kein CSRF möglich.
+  - Ein Browser sendet cross-site `Sec-Fetch-Site: cross-site` (→ 403).
+  - Ein eigener `X-Forwarded-Host` erzwingt einen Preflight, und `OPTIONS` liefert 405 ohne CORS.
+  - Nicht-Browser-Clients umgehen Origin-Prüfungen ohnehin; dagegen stehen ALTCHA, CSRF und die Rate-Limits.
+  - Restrisiko: Ein Proxy, der Client-`X-Forwarded-Host` durchreicht, schwächt die zweite Verteidigungslinie.
+- **Fix-Vorschlag:**
+  - Doku: `DEPLOYMENT.md:27` ergänzen. Der Proxy muss `X-Forwarded-Host` überschreiben und `X-Forwarded-For` anhängen (nginx `proxy_set_header X-Forwarded-Host $host;` bzw. `$proxy_add_x_forwarded_for`).
+  - Optional (backend-api): Im Produktions-Build nur die festen Origins (`https://<domain>`, `www`) zulassen, den Host-Vergleich nur in Staging.
+
+### Phase-6-Punkte (Stand `a058e22`, live auf Port 4412 sofern nicht anders vermerkt)
+
+| ID | Ergebnis | Beleg |
+|---|---|---|
+| P6-N-3 | **behoben** | Auf `6b7c4ad` reproduziert: 15 normale Teile plus 13 Teile mit `\r\r\r\n` ergeben 403 `csrf format` (geparst, 28 statt 16 Teile). Auf `a058e22` ergibt dieselbe Anfrage 400 `body kopf`. Ebenfalls 400 `kopf`: CR-Zeilen im Kopf, Kopf nur mit LF, offener Kopf am Ende, Ende direkt nach dem Delimiter. Regression: Chromium-`fetch` mit 5 Fotos und Dateinamen aus 120 × `ä`, 60 Emoji bzw. `"`/CRLF/`--zz` sowie einer Nachricht mit `\r\n--\r\n\r\n` ergibt 3 × 200; Planer gültig 200. |
+| P6-I-1 | **behoben (statisch)** | `Dockerfile`: `FROM node:22.23.4-bookworm-slim@sha256:5ec23b7c…` (Stufe `node-basis`). `compose.prod.yml`: `pids_limit: 256`, `logging` json-file 10m × 3. `dependabot.yml`: Ökosystem `docker` (Majors ignoriert). Ob der Digest stimmt, war nicht prüfbar (kein Daemon, Docker Hub nicht freigegeben). |
+| P6-I-2 | **behoben** | Chunked 26 MiB ohne Content-Length: Kontakt 413, Planer 413 (vorher 400 `body abbruch`). |
+| P6-I-3 | **bestanden (Chromium)** | XHR aus `/kontakt/` mit 30 MiB: Kontakt und Planer erhalten 413 mit JSON nach 39 ms. Die frühe Antwort kommt also im Browser an. Firefox/Safari ungeprüft. |
+| P6-I-4 | **unverändert, akzeptiert** | By Design: Rechnung aus Phase 6, keine neue Messung. |
+| P6-I-5 | **behoben** | `leseBegrenzt` (Unit-Aufruf): Stream ohne Content-Length mit angebotenen 64 MiB bricht nach 9 Chunks ab (> 512 KiB); zu große Content-Length, falsche kleine Content-Length und ungültiges UTF-8 ergeben null. |
+| DEPLOYMENT.md:15 | **erledigt** | Messwerte 623–649 MB, Stand Nachprüfung 3 (architect). |
+
+### Geprüft ohne Befund (belegt)
+
+- **Header/CSP:**
+  - Alle Dateien in `dist/client` geprüft (226 Staging, 194 Prod, plus 404-, Dotfile- und Keystatic-Pfade). Überall vorhanden: HSTS, nosniff, DENY, Referrer-Policy, Permissions-Policy, COOP, CORP und CSP.
+  - Kein `Set-Cookie`, kein `Server`/`X-Powered-By`, kein CORS.
+  - Seiten mit `default-src 'self'`, `object-src 'none'`, `base-uri`, `form-action`, `frame-ancestors 'none'`, ohne `unsafe-inline`. Jedes Inline-Skript und -Style hat seinen Hash in der CSP.
+  - `wasm-unsafe-eval` nur auf `/raumplaner/`, `/planer/ansehen/` und dem pdf.js-Worker; `blob:` nur auf `/raumplaner/`.
+  - Keine `style`- oder `on*`-Attribute.
+  - `robots.txt`, `llms.txt`, `sitemap-*.xml` und `/og/*.png` haben die Fallback-CSP.
+- **Fremd-Requests:**
+  - Chromium auf 13 Seiten (inkl. Raumplaner, Viewer, 404, Styleguide) mit Scrollen: 0 Fremd-Requests, keine CSP-Verletzung.
+  - In den Bundles keine Fremd-Hosts als Request-Ziel, nur Doku-Strings und der altcha.org-Footerlink.
+  - Keine Sourcemaps, keine absoluten Pfade, keine Secrets.
+- **Keystatic:** `/keystatic`, `/keystatic/`, `/api/keystatic`, `/api/keystatic/tree` liefern im Staging- und Prod-Build 404. Im Prod-Bundle gibt es keinen `keystatic`-String.
+- **Prod-Unterschiede:**
+  - `allowedDomains` nur `https://raumstrom.de`/`www`.
+  - `robots.txt` erlaubt alles außer `/api/`.
+  - Sitemap und `llms.txt` ohne Entwürfe; kein Styleguide, keine Ratgeber-/Regionsentwürfe.
+  - Kontakt über simulierten Proxy (`Host: raumstrom.de`, XFP https): Origin `raumstrom.de` → 200, fremd bzw. `127.0.0.1` → 403.
+- **API (ASVS L2):**
+  - Methoden: GET/PUT/DELETE/PATCH/OPTIONS → 405 mit `Allow`; TRACE/PROPFIND → 405; CONNECT → Verbindung zu.
+  - Herkunft: fremder Origin, `null` und `Sec-Fetch-Site: cross-site`/`same-site` → 403.
+  - Content-Type `text/plain`, urlencoded oder JSON → 415. Planer ohne JSON-Accept → 406.
+  - CSRF-Replay 403, ALTCHA-Replay 422, gefälschte Token 403.
+  - Rate-Limits:
+    - `/api/csrf` und `/api/altcha`: je 30 × 200, dann 429; ein gefälschter erster XFF-Eintrag oder `x-raumstrom-client-ip` ändern den Schlüssel nicht
+    - Kontakt 5 × 403, dann 429
+  - Teilegrenze (Kontakt > 16, Planer > 22) → 400 bzw. früher Abbruch; `zusammenfassung` → 400.
+  - Modus B: GET 405, POST 404 (Flag aus); `kiAktiv` steht vor allem anderen.
+  - Fehlertexte ohne Interna; Logs nur mit Ereignisnamen, ohne IP, E-Mail oder Stack.
+- **Mail:**
+  - From ist fest, Reply-To mit entschärftem Anzeigenamen (`"Evil boss raumstrom.de utf-8?b?QWRtaW4 ="`), Betreff fest bzw. aus der Anliegen-Liste.
+  - CRLF, Adresslisten und Bidi in Name, E-Mail und Telefon → 422.
+  - Die Nachricht steht als `text/plain` (quoted-printable) im Text, SMTP-Befehle darin wirken nicht.
+  - Die Bestätigung enthält keine Kundendaten. Honeypot → 200 ohne Mail.
+- **Uploads:**
+  - SVG, HTML mit JPEG-Kopf, PNG-Kopf plus SVG → 422.
+  - Polyglott-JPEG mit EXIF (Artist/Description) und Dateiname `..\..\x"\r\nContent-Type…` → Anhang `foto-1.jpg`, neu kodiert, ohne EXIF und ohne angehängtes HTML/ZIP.
+  - PNG-Bomben 20000² und 60000² → 422 „zu hohe Auflösung“, Server-Spitze (VmHWM) 197 MB.
+  - HEIC → 200. Nichts landet auf der Platte (Code, Phase 6).
+- **JSON-LD:** 68 Blöcke in 47 Seiten, alle mit gültigem JSON, ohne rohes `<` und ohne `-->`. `serialisiere()` maskiert `<`, `>`, `&`, U+2028 und U+2029 (`src/lib/seo/jsonld.ts:62-70`). Ausgabe nur build-seitig. Markdown-Inline-Renderer escaped (`markdown.ts:4-12`).
+- **Pfad-/Routing-Ersatztests (statt ZAP):**
+  - `/../`, `%2e%2e`, `%2f`, `%5c`, `/api/..%2f_image`, `/_image`, `/_server-islands/*`, `/_headers.json`, `/package.json`, `/.env`, `/.git/config`, Verzeichnisse (`/_astro/`, `/pdfjs/`) → 404, keine Verzeichnislisten.
+  - `//evil.example/` und `/\evil.example` liefern die Startseite, kein Redirect.
+  - Absolute-Form-Ziel → 308 auf den relativen Pfad; Query mit `%0d%0a` bleibt kodiert im `Location`.
+  - CL+TE-Smuggling → 400; URL mit 20 KB → 431.
+- **Secrets/fail-secure:**
+  - Start ohne Secrets oder mit kurzem `ALTCHA_HMAC_KEY` → Exit 1.
+  - Keine `.env`/Schlüssel im Git; die Git-Historie ist ohne Treffer für Schlüsselmuster.
+  - SMTP mit `rejectUnauthorized`, TLS ≥ 1.2, `requireTLS` bei 587.
+- **ALTCHA-Last:** 400 Challenges parallel in 614 ms, `/healthz` 2 ms. Die Signatur wird vor der Ableitung geprüft (altcha-lib 2.9.0 `pow.js:342`).
+- **Abhängigkeiten:**
+  - `npm run audit`: 0 Funde. `licenses --check`: ok (599).
+  - Alle 35 direkten Abhängigkeiten exakt gepinnt.
+  - Lock v3, 600 Pakete, alle mit `integrity` und von `registry.npmjs.org`. Install-Skript nur bei `fsevents` (optional, `ignore-scripts`).
+  - CI-Actions per SHA gepinnt, `permissions: contents: read`, `persist-credentials: false`.
+  - `npm audit signatures` war nicht ausführbar (Download über den Proxy scheitert).
+- **Semgrep 1.187.0** (pip im venv, `--metrics=off`), Regeln semgrep/semgrep-rules @ `a5ad1714f00c9f7fde980cab0ea1d6dc6d414fd2` (javascript, typescript, generic/secrets, dockerfile, yaml/github-actions, yaml/docker-compose, json), 384 Dateien:
+  - 180 Treffer, 0 echte Befunde (Triage im Agentenbericht).
+  - 144 davon sind `jsx-not-internationalized`.
+  - ReDoS-Treffer `body.ts:38` per Messung linear: 8000-Zeichen-Kopf ≤ 1,6 ms.
+- **Container (statisch, `a058e22`):**
+  - 3 Stufen, Basis per Digest, `USER node`, Dateien root-eigen, npm/corepack entfernt, `ignore-scripts`.
+  - `.dockerignore` schließt `.env*`, `*.pem`, `*.key`, `.git`, `tests`, `docs` und `.cache` aus.
+  - Compose: `read_only`, tmpfs `noexec,nosuid`, `cap_drop: ALL`, `no-new-privileges`, `pids_limit`, Log-Rotation, Port nur auf 127.0.0.1, Healthcheck.
+
+### Nicht ausführbar / Grenzen
+
+- **OWASP ZAP Baseline:** nicht ausführbar. Es gibt nur die Docker-CLI ohne Daemon (`/var/run/docker.sock` fehlt), und Docker Hub ist kein freigegebener Host. Ersatz: eigene passive Prüfskripte (Header, Cookies, Info-Leaks, Fehlerseiten, Verzeichnislisten, Methoden, Pfade). **Betreiber/CI:** `docker run -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t https://<staging>` vor dem Launch, Ergebnis hier nachtragen.
+- **Container:** Kein `docker build`/`run`, damit auch kein OOM-, Healthcheck- oder Read-only-Lauf. Der Digest ist nicht verifiziert.
+- **Weitere Grenzen:**
+  - Firefox und Safari nicht geprüft (Bodies, frühe Antworten).
+  - Mozilla Observatory nicht geprüft (keine öffentliche URL).
+  - Modus B nur per Unit-Aufruf (kein Key).
+
+### Rückgabe
+
+- **architect:** P8-L-1 (vor dem Launch), P8-I-2, P8-I-4, Doku-Teil von P8-I-1.
+- **backend-api:** P8-I-1 (optional), P8-I-3, P8-I-5.
+- **Betreiber:** ZAP-Baseline und Container-Lauf.
+- Nachtest P8-L-1 durch security-auditor: `RAUMSTROM_STAGING=1 npm run build` darf keinen Staging-Build mehr erzeugen.
