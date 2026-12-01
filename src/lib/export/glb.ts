@@ -133,16 +133,49 @@ export function komprimiereMeshopt(glb: Uint8Array, kodierer: MeshoptKodierer): 
 export const GLB_DEKODIERT_MAX = 64 * 1024 * 1024;
 
 /**
+ * Structure counts of a planner GLB (Fix-Runde 2, P6-L-3: 6000 accessors on one bufferView hung the tab
+ * for 122 s). Measured on a saturated export (EFH-EG template, 7 rooms, every wall side with 6 electrical
+ * points, 3 ceiling lights and all 10 furniture types per room, accent walls, wall tiles): 425 accessors,
+ * 147 meshes/primitives, 1696 nodes, 1308 drawn primitives, 0.14 MiB decoded. The bounds leave a factor
+ * of 5 to 10; a GLB right at all bounds parses in about 1 s (Node, three GLTFLoader).
+ */
+export const GLB_GRENZEN = {
+  accessoren: 4096,
+  meshes: 2048,
+  primitives: 2048,
+  knoten: 8192,
+  /** sum over all nodes of the primitives of their mesh (draw calls three creates) */
+  zeichnungen: 8192,
+  /** sum of count * element size over all accessors; views referenced several times count several times */
+  accessorBytes: GLB_DEKODIERT_MAX,
+} as const;
+
+/**
  * Memory bounds a planner GLB keeps (the viewer checks them before GLTFLoader.parseAsync, P6-L-3):
- * no images/textures (materials are catalogue IDs), every accessor dense inside its bufferView (no
- * sparse accessors, none without bufferView: three would allocate count * size zero-filled), meshopt
- * views read from the BIN chunk and decode to exactly their declared size, all decoded data and the
- * fallback buffers together at most GLB_DEKODIERT_MAX. Empty list = fine.
+ * no images/textures (materials are catalogue IDs), no animations/skins/morph targets, every accessor
+ * dense inside its bufferView (no sparse accessors, none without bufferView: three would allocate
+ * count * size zero-filled), meshopt views read from the BIN chunk and decode to exactly their declared
+ * size, all decoded data and the fallback buffers together at most GLB_DEKODIERT_MAX, and the counts of
+ * GLB_GRENZEN (accessors, meshes, primitives, nodes, draw calls, accessor bytes). Empty list = fine.
  */
 export function glbSpeicherGrenzen(json: GltfJson, binBytes: number): string[] {
   const p: string[] = [];
   const zahl = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+  const liste = (v: unknown): any[] => (Array.isArray(v) ? v : []);
   if ((json.images?.length ?? 0) > 0 || (json.textures?.length ?? 0) > 0) p.push('Bilder/Texturen');
+  if ((json.animations?.length ?? 0) > 0 || (json.skins?.length ?? 0) > 0) p.push('Animationen');
+  const meshes = liste(json.meshes);
+  const nodes = liste(json.nodes);
+  const accessorListe = liste(json.accessors);
+  const primJeMesh = meshes.map((m) => liste(m?.primitives).length);
+  const primitives = primJeMesh.reduce((s, n) => s + n, 0);
+  if (accessorListe.length > GLB_GRENZEN.accessoren) p.push(`${accessorListe.length} Accessoren`);
+  if (meshes.length > GLB_GRENZEN.meshes) p.push(`${meshes.length} Meshes`);
+  if (primitives > GLB_GRENZEN.primitives) p.push(`${primitives} Primitives`);
+  if (nodes.length > GLB_GRENZEN.knoten) p.push(`${nodes.length} Knoten`);
+  if (meshes.some((m) => liste(m?.primitives).some((pr) => pr?.targets !== undefined))) p.push('Morph-Targets');
+  const zeichnungen = nodes.reduce((s: number, n) => s + (zahl(n?.mesh) ? (primJeMesh[n.mesh] ?? 0) : 0), 0);
+  if (zeichnungen > GLB_GRENZEN.zeichnungen) p.push(`${zeichnungen} Zeichnungen`);
   const views: any[] = Array.isArray(json.bufferViews) ? json.bufferViews : [];
   const buffers: any[] = Array.isArray(json.buffers) ? json.buffers : [];
   let dekodiert = 0;
@@ -159,14 +192,17 @@ export function glbSpeicherGrenzen(json: GltfJson, binBytes: number): string[] {
     if (!zahl(m.count) || !zahl(m.byteStride) || m.byteStride < 1 || m.byteStride > 256 || m.count * m.byteStride !== bv.byteLength) return void p.push(`meshopt ${i} Größe`);
     dekodiert += m.count * m.byteStride;
   });
-  (Array.isArray(json.accessors) ? json.accessors : []).forEach((a: any, i: number) => {
+  let accessorBytes = 0;
+  accessorListe.forEach((a: any, i: number) => {
     const elem = (KOMPONENTE[a?.componentType] ?? 0) * (ANZAHL[a?.type] ?? 0);
     const bv = zahl(a?.bufferView) ? views[a.bufferView] : undefined;
     if (!elem || !zahl(a.count) || a.count < 1 || a.sparse !== undefined || !bv || !zahl(bv.byteLength)) return void p.push(`accessor ${i}`);
     const offset = a.byteOffset ?? 0;
     const schritt = bv.byteStride ?? elem;
-    if (!zahl(offset) || !zahl(schritt) || offset + (a.count - 1) * schritt + elem > bv.byteLength) p.push(`accessor ${i} außerhalb`);
+    if (!zahl(offset) || !zahl(schritt) || offset + (a.count - 1) * schritt + elem > bv.byteLength) return void p.push(`accessor ${i} außerhalb`);
+    accessorBytes += a.count * elem;
   });
+  if (accessorBytes > GLB_GRENZEN.accessorBytes) p.push('Accessor-Daten zu groß');
   if (dekodiert > GLB_DEKODIERT_MAX || fallback > GLB_DEKODIERT_MAX) p.push('dekodiert zu groß');
   return p;
 }
