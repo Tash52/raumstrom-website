@@ -34,8 +34,8 @@ abschnitte:
       4. **Umsetzung.** Wir planen, koordinieren und führen aus. Meisterpflichtige Gewerke übernehmen unsere festen Meister-Partnerbetriebe. Zum Schluss folgen Abnahme und Übergabe.
   - id: raumplaner-teaser
     label: Raumplaner
-    titel: Ihren Grundriss vorab im 3D-Raumplaner zeichnen
-    text: Laden Sie Ihren Grundriss hoch, zeichnen Sie Wände, Türen und Fenster nach und sehen Sie Ihre Räume in 3D. Das ersetzt keine Aufmaß-Besichtigung, hilft aber bei der Vorbereitung.
+    titel: Räume vorab im 3D-Raumplaner gestalten und an uns senden
+    text: Zeichnen Sie Ihren Grundriss nach, gestalten Sie Wände, Boden und Fliesen, setzen Sie Steckdosen und Schalter und sehen Sie alles in 3D. Die Planung können Sie mit PDF-Zusammenfassung direkt an uns senden. Das bleibt eine unverbindliche Visualisierung und ersetzt keine Aufmaß-Besichtigung.
   - id: region
     label: Einzugsgebiet
     titel: Schweinfurt und Umland
