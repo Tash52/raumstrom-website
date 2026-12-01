@@ -281,6 +281,35 @@ test.describe('Raumplaner: Export und Absenden', () => {
     await pruefenViewer();
   });
 
+  test('Raumlabels überdecken sich bei 390 px nicht (2D und Ansicht)', async ({ page, baseURL }) => {
+    test.setTimeout(90_000);
+    const pruefen = await beobachten(page, baseURL!);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mitVorlage(page);
+    const ueberlappungen = async (selektor: string) =>
+      page.locator(selektor).evaluateAll((els) => {
+        const r = els.filter((e) => getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none').map((e) => e.getBoundingClientRect());
+        let n = 0;
+        for (let i = 0; i < r.length; i++)
+          for (let j = i + 1; j < r.length; j++) if (r[i]!.left < r[j]!.right && r[i]!.right > r[j]!.left && r[i]!.top < r[j]!.bottom && r[i]!.bottom > r[j]!.top) n++;
+        return { n, sichtbar: r.length };
+      });
+    const zweiD = await ueberlappungen('svg .raum-text');
+    expect(zweiD.n, '2D-Raumlabels').toBe(0);
+    expect(zweiD.sichtbar).toBeGreaterThan(0);
+    await page.click('[data-gestalt-modus="ansicht"]');
+    await expect(page.locator('[data-planer-3d]')).toHaveAttribute('data-planer-3d', 'bereit', { timeout: 30_000 });
+    await page.locator('[data-gestalt-masse]').check();
+    await expect(page.locator('.planer-mass-raum').first()).toBeAttached();
+    await page.locator('[data-planer-3d]').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(500);
+    const dreiD = await ueberlappungen('.planer-mass-label');
+    expect(dreiD.n, 'Ansicht-Labels').toBe(0);
+    expect(dreiD.sichtbar).toBeGreaterThan(0);
+    await bild(page, 'labels');
+    await pruefen();
+  });
+
   test('Feldfehler aus der Server-Antwort erscheinen am Feld', async ({ page, baseURL }) => {
     test.setTimeout(180_000);
     const pruefen = await beobachten(page, baseURL!);
