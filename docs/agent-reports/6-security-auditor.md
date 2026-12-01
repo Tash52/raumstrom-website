@@ -84,3 +84,18 @@ Prüfskripte: `/tmp/claude-0/-home-user-raumstrom-website/7cc67857-2ba7-51bf-9c3
 | Regression | bestanden | Header, CSP, Keystatic-404, Kontakt-API (200/403/422/303/405), `npm run audit` 0 |
 
 **Nachtest nach dem Fix von P6-N-1:** `n4.ts` mit `"z\z"`, `q"; boundary=zz` und `zz`, danach `n6.ts` (Mischlast) zusammen mit `n4.ts`.
+
+## Anhang: Nachprüfung 2 (Stand `f8a2c47`)
+
+**Urteil Phase 6: nicht bestanden.** Grund ist der neue Befund P6-N-2 (Medium), alle anderen Fixes halten. Details stehen in `docs/SECURITY-REPORT.md` im Abschnitt „Phase 6 – Nachprüfung 2“.
+
+| ID | Ergebnis | Kurz |
+|---|---|---|
+| P6-N-1 | bestanden | Strenger Parser: 34 Varianten korrekt. Differentialtest mit 315 Boundaries ohne Unterzählung. Wellen `"z\z"`, `q"; boundary=zz` und `zz` je 20 × 400, healthz ≤ 394 ms |
+| P6-N-2 | neu, Medium | Wenige Teile mit 20–24 MiB Kopfzeilen (`name="%22…"`, Header-Flut, `Content-Type`-Parameter) werden vor CSRF geparst, healthz 1,9–4,6 s. Fix: Kopfblock je Teil beim Lesen begrenzen (≤ 1 KiB). Zuständig: backend-api |
+| P6-M-2 | bestanden | n6 gültig: VmHWM 619–692 MB, mit N-1-Wellen 619, nur N-2-Wellen 713 |
+| P6-L-2 | bestanden | Alle unbekannten Katalog-IDs → 422. Rest Info: Projekt- und Raumnamen (40/30) im Bestätigungs-PDF |
+| P6-L-3 | bestanden | 7 neue Bomben-Varianten von Server und Viewer abgelehnt, das Server-Maximum öffnet in 2 s. Rest Info: Knotentiefe 8000 → Stack-Fehler im Viewer, fail-safe |
+| Regression | bestanden | Header, CSP, Keystatic 404, Kontakt- und Planer-Statuscodes, `npm run audit` 0 |
+
+1536m: nach den Messungen nicht zwingend, aber beibehalten bis zum Fix von P6-N-2 und einem Container-Lauf. **Nachtest nach dem Fix:** `r2.ts` und `r3.ts` (`header`, `name`, `ctype`), danach `n6.ts` zusammen mit `r3.ts`.

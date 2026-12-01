@@ -772,3 +772,59 @@ Stand `74eb872` (Staging-Build des Orchestrators, Kopie `dist-sec`, Port 4611, `
 - ZAP und Semgrep: nicht vorhanden.
 - E2E-Suite: der qa-verifier lief parallel.
 - Acrobat und Mail-Vorschauen.
+
+### Phase 6 – Nachprüfung 2
+
+Stand `f8a2c47` (Staging-Build des Orchestrators, Kopie `dist-sec`, Port 4611, `TRUST_PROXY=true`, `MALLOC_ARENA_MAX=2`, eigene TLS-SMTP-Senke auf 1126, Mails als `.eml` ausgewertet, Host-Prozess, kein Docker). Projektcode und Git-Stand unverändert. Skripte: `/tmp/claude-0/-home-user-raumstrom-website/7cc67857-2ba7-51bf-9c3a-188f1a1c5e5f/scratchpad/sec/r1.ts` bis `r7.ts`, dazu `n1.ts`, `n4.ts`, `n6.ts`, `n8.mjs`, `n10.ts`.
+
+**Urteil: nicht bestanden.** P6-N-1 ist behoben. Das Ziel von P6-M-1 (vor der Authentifizierung kein teures Parsen) lässt sich aber mit wenigen, aufgeblähten Teilen weiter umgehen: neuer Befund **P6-N-2** (Medium). P6-L-2 und P6-L-3 sind bestanden, es gibt keine Regression.
+
+| ID | Ergebnis | Beleg |
+|---|---|---|
+| P6-N-1 | **bestanden** | `boundaryAus` liefert für alle 34 Content-Type-Varianten das erwartete Ergebnis (`r1.ts`). Abgelehnt werden `"z\z"`, `q"; boundary=zz`, doppelte und `Boundary=`-Duplikate, Leerraum um `=`, Kommas aus zusammengeführten Kopfzeilen, NUL, Nicht-ASCII, `"zz "`, `""` und 71 Zeichen. Zulässig ist `boundary*=…; boundary=zz`, das ist unkritisch, weil `formDataAus` den Kopf neu setzt. Differentialtest an 315 zulässigen Boundaries mit 40 Teilen und Chunks von 1–7 Byte: kein einziges Mal weniger gezählt als geparst. Reine Bindestrich-Boundaries lehnt undici ab (400). Server-Welle 4 Planer + 16 Kontakt: `"z\z"`, `q"; boundary=zz` und `zz` je 20 × 400, `/healthz` ≤ 394 ms, RSS ≤ 105 MB. Modus B ist im Build aus (404); dafür gilt `tests/unit/backend-api-runde2.test.ts` (36/36 grün). |
+| P6-N-2 | **neu, Medium** | Siehe unten: Wenige Teile mit Kopfzeilen von 20–24 MiB werden vollständig geparst, erst danach greift CSRF. `/healthz` steigt dabei auf 1,9–4,6 s. |
+| P6-M-2 | **bestanden** | `n6.ts 4 12` (gültige Mischlast), jeweils frischer Prozess: VmHWM 629 / 655 MB und 619 / 627 MB. Mischlast plus N-1-Wellen: 619 MB, alle Wellen 400 bzw. 503. Mischlast plus N-2-Wellen: 617 MB, Wellen 503 (Pools voll). Nur N-2-Wellen, viermal hintereinander: bis 713 MB. `/healthz` unter gültiger Last ≤ 257 ms. |
+| P6-L-2 | **bestanden** | End-to-End jeweils 422 `projekt`: unbekanntes Material, Material `constructor`, Stilpaket (Spam-ID und `constructor`), Elektro-Typ, Möbel-Typ, Türstil, Wandseiten-Material. Muster und Format bei bekanntem Material liefert `unbekannteKatalogId` als `raum-material` zurück. Die Kataloge nutzen `Map` bzw. `find`, Prototyp-Namen greifen also nicht. Kontrolle und `japandi` → 200, Bestätigungs-PDF ohne „Ihre Nachricht“, 0 Annotationen, 0 Anhänge. **Rest (Info, akzeptiert):** Projektname (≤ 40) und Raumnamen (≤ 30, Schema ≤ 60) stehen wörtlich im Bestätigungs-PDF an eine frei eingegebene Adresse, belegt mit „Ihr Konto ist gesperrt 0900-123456 jetzt“. Begrenzt auf 2 je Adresse und Tag sowie 20 je Stunde, nicht klickbar. |
+| P6-L-3 | **bestanden** | Neue Varianten (`r6.ts`). 8000 Instanzen auf einer 6,8-MiB-Mesh, 30 Attribute auf demselben Accessor, 2000 Primitive mit gemeinsamem 7-MiB-Index und 8 Szenen × 1000 Instanzen: Server `umfang` in ≤ 8 ms, der Viewer lehnt ebenfalls ab. Die alte Bombe mit 6000 Accessoren: Server und Viewer lehnen ab, in Chromium nach 1 s. Was der Server höchstens annimmt (8000 × 32 KiB, gezeichnet 256 MiB), öffnet Chromium in 2 s. **Rest (Info):** Eine Knotenkette der Tiefe 8000 besteht beide Prüfungen. Im Viewer erscheint dann „Maximum call stack size exceeded“, der Tab bleibt bedienbar (fail-safe). Fix-Vorschlag planner-export/backend-api: Tiefe ≤ 64 prüfen. |
+| Regression | **bestanden** | Header auf `/`, `/kontakt/`, `/leistungen/`, `/raumplaner/`, `/planer/ansehen/` und pdf.js-Worker: HSTS, nosniff, DENY, COOP, Referrer- und Permissions-Policy, `frame-ancestors 'none'`, kein `'unsafe-inline'`. `wasm-unsafe-eval` nur auf Raumplaner, Viewer und Worker. Keystatic 404. Kontakt: 200, CSRF-Replay 403, ALTCHA-Replay 422, fremder Origin 403, 303 `/kontakt/danke/`, PROPFIND 405. Planer: GET 405, Client-PDF 400, ohne PDF 200. Modus B 404. Viewer ohne Fremd-Requests. `npm run audit`: 0. |
+
+#### P6-N-2 · Medium · Teure Teil-Kopfzeilen vor der Authentifizierung (Rest von P6-M-1)
+
+- **Ort:** `src/lib/security/body.ts:75-100` (`TeilZaehler` zählt nur Delimiter) und `:179-181` (`formDataAus`). Aufrufe vor CSRF: `planer-ablauf.ts:144`, `kontakt-ablauf.ts:148`, `grundriss-ablauf.ts:92`.
+- **Ursache (belegt):** Die Teilegrenze greift, die Größe der Kopfzeilen eines Teils ist aber unbegrenzt. undici parst sie vollständig und synchron.
+- **Parser-Kosten je 24-MiB-Body mit einem Teil** (`r2.ts`):
+
+  | Body | Parsen |
+  |---|---|
+  | 3 Mio. Kopfzeilen | 1075 ms |
+  | `name="%22…"` | 792 ms |
+  | `Content-Type` mit 4 Mio. Parametern | 643 ms |
+  | 22 Teile je 1 MiB Kopf | 1083 ms |
+  | Referenz: Dateiinhalt gleicher Größe | 36 ms |
+
+- **Reproduktion** (`r3.ts <art> <pid>`): Welle 4 Planer + 16 Kontakt, ohne Token, eine Adresse je Anfrage.
+  - `header`: 5 × 403 + 15 × 503, `/healthz` max 2,1–2,6 s
+  - `name`: `/healthz` 1,9–4,6 s, RSS bis 699 MB
+  - `ctype`: `/healthz` 3,4–3,5 s
+  - Jede Welle ist wiederholbar. Je Adresse sind 5 Anfragen in 15 Minuten möglich (`api.ts:56`, `:72`); dieselbe Voraussetzung galt für M-1 und N-1.
+- **Fix-Vorschlag (backend-api):**
+  - Beim Lesen in `TeilZaehler`/`leseBody` je Teil den Kopfblock begrenzen, also die Bytes zwischen Delimiter-Zeile und `\r\n\r\n`, etwa auf ≤ 1 KiB. Zusätzlich die Summe der Kopfbytes begrenzen und Transport-Padding nach dem Delimiter mit 400 abbrechen.
+  - Alternativ einen eigenen minimalen Multipart-Parser nutzen, der Kopfzeilen vor der Übergabe prüft, oder das Parsen in einen `worker_thread` verlegen.
+  - Unit-Tests mit den vier Varianten aus `r2.ts`.
+
+#### Bewertung 1536m
+
+- Gemessene Spitzen im Host-Prozess:
+  - gültige Mischlast: 619–692 MB
+  - mit N-1-Wellen: 619 MB
+  - nur N-2-Wellen: 713 MB, weil die `name`-Variante je Body rund 100 MB über das Byte-Budget hinaus belegt
+- Das Budget `SPEICHER` (128 MiB) begrenzt die Bodies, aber nicht den Speicher, den der Parser zusätzlich belegt.
+- Zwingend sind 1536m nach diesen Messungen nicht, der Abstand zu 1 GB beträgt rund 300 MB. Ein Container-Lauf fehlt aber weiterhin (cgroup zählt auch Page-Cache und libvips).
+- **Empfehlung:** 1536m beibehalten, bis P6-N-2 behoben ist und ein Lauf mit `docker stats` und OOM-Zähler vorliegt. Danach ist 1 GB vertretbar.
+
+#### Nicht geprüft
+
+- `docker build`/`run`: kein Daemon
+- ZAP, Semgrep
+- E2E-Suite, Acrobat und Mail-Vorschauen
+- Modus B nur per Unit-Test und Code-Lesen: N-2 gilt dort ebenfalls (Vermutung, gleicher `formDataAus`-Pfad, aber nur mit Flag und Key aktiv)
