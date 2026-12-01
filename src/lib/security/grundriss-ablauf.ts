@@ -61,6 +61,9 @@ export async function verarbeiteGrundrissKi(request: Request, d: KiAbhaengigkeit
   }
   const ct = request.headers.get('content-type') ?? '';
   if (!/^multipart\/form-data;\s*boundary=/i.test(ct)) return nein(415, TEXT.typ);
+  // Strict boundary (P6-N-1): the part counter and the parser use exactly this value, checked before reading.
+  const boundary = boundaryAus(ct);
+  if (!boundary) return nein(400, TEXT.fehlgeschlagen);
   const laengeKopf = request.headers.get('content-length');
   const laenge = laengeKopf === null ? null : Number(laengeKopf);
   if (laenge !== null && (!Number.isSafeInteger(laenge) || laenge < 0 || laenge > MAX_BODY_KI)) return nein(413, TEXT.gross);
@@ -84,11 +87,9 @@ export async function verarbeiteGrundrissKi(request: Request, d: KiAbhaengigkeit
       freiSpeicher = platz.freiSpeicher;
       try {
         // Part limit (P6-M-1): one part per field of the contract.
-        const boundary = boundaryAus(ct);
-        if (!boundary) return nein(400, TEXT.fehlgeschlagen);
         const body = await leseBody(request, { ...BODY_GRENZEN, maxBytes: Math.min(MAX_BODY_KI, laenge ?? MAX_BODY_KI), maxDauerMs: leseFrist(laenge, BODY_GRENZEN) }, platz.vorgang, { boundary, max: Object.keys(KI_FELD).length });
         if (!body.ok) return body.grund === 'zu-gross' ? nein(413, TEXT.gross) : nein(body.grund === 'zeit' ? 408 : 400, TEXT.fehlgeschlagen);
-        form = await formDataAus(body.daten, ct).catch(() => undefined);
+        form = await formDataAus(body.daten, boundary).catch(() => undefined);
       } finally {
         platz.frei();
       }

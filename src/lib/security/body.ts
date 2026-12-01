@@ -32,15 +32,39 @@ export function leseFrist(laenge: number | null, g: Omit<BodyGrenzen, 'maxBytes'
 
 export type BodyFehler = 'zu-gross' | 'zeit' | 'abbruch' | 'verdraengt' | 'teile';
 
+// RFC 7230 token, RFC 2046 bchars (space allowed, but not as the last character).
+const TOKEN = "[!#$%&'*+.^_`|~0-9A-Za-z-]+";
+const PARAM = `[ \\t]*;[ \\t]*(${TOKEN})=(${TOKEN}|"[^"\\\\\\x00-\\x1f\\x7f]*")`;
+const MULTIPART_KOPF = new RegExp(`^multipart/form-data((?:${PARAM})*)[ \\t]*$`, 'i');
+const BCHARS = /^[0-9A-Za-z'()+_,\-./:=? ]{0,69}[0-9A-Za-z'()+_,\-./:=?]$/;
+const NUR_TOKEN = /^[0-9A-Za-z'+_.-]+$/;
+
 /**
- * Boundary parameter of a multipart/form-data Content-Type (RFC 2046: 1-70 characters), or null.
- * Quoted and unquoted forms; anything else (missing, empty, too long, control characters) is null.
+ * Boundary of a multipart/form-data Content-Type, parsed strictly (P6-N-1), or null:
+ * exactly one `boundary` parameter (name case-insensitive), value 1-70 RFC 2046 bchars, unquoted as a token
+ * or quoted without backslash escapes; every other parameter must be a well-formed token=token|"quoted".
+ * No whitespace around "=", only space/tab around ";". Anything ambiguous (duplicate boundary, `\` inside
+ * quotes, stray quotes, commas from merged headers) is null, so callers answer 400 before reading the body.
  */
 export function boundaryAus(contentType: string): string | null {
-  const m = /;\s*boundary=(?:"([^"]{1,70})"|([^\s;"]{1,70}))\s*(?:;|$)/i.exec(contentType);
-  const b = m?.[1] ?? m?.[2];
-  if (!b || !/^[\x20-\x7e]+$/.test(b) || b.endsWith(' ')) return null;
-  return b;
+  const kopf = MULTIPART_KOPF.exec(contentType);
+  if (!kopf) return null;
+  let boundary: string | null = null;
+  let anzahl = 0;
+  for (const p of kopf[1]!.matchAll(new RegExp(PARAM, 'g'))) {
+    if (p[1]!.toLowerCase() !== 'boundary') continue;
+    anzahl++;
+    const wert = p[2]!;
+    boundary = wert.startsWith('"') ? wert.slice(1, -1) : wert;
+  }
+  if (anzahl !== 1 || boundary === null || !BCHARS.test(boundary)) return null;
+  return boundary;
+}
+
+/** Canonical Content-Type for a boundary checked by boundaryAus (quoted only when it needs to be). */
+export function multipartKopf(boundary: string): string {
+  if (!BCHARS.test(boundary)) throw new Error('ungueltige boundary');
+  return `multipart/form-data; boundary=${NUR_TOKEN.test(boundary) ? boundary : `"${boundary}"`}`;
 }
 
 /**
@@ -148,7 +172,10 @@ export async function leseBody(request: Request, g: BodyGrenzen, vorgang?: Lesev
   return { ok: true, daten };
 }
 
-/** Parses multipart/form-data from bytes already read (same parser as Request.formData()). */
-export async function formDataAus(daten: Uint8Array<ArrayBuffer>, contentType: string): Promise<FormData> {
-  return new Response(daten, { headers: { 'content-type': contentType } }).formData();
+/**
+ * Parses multipart/form-data from bytes already read (same parser as Request.formData()). Takes the boundary
+ * checked by boundaryAus, not the client header: the part counter and the parser use the same boundary (P6-N-1).
+ */
+export async function formDataAus(daten: Uint8Array<ArrayBuffer>, boundary: string): Promise<FormData> {
+  return new Response(daten, { headers: { 'content-type': multipartKopf(boundary) } }).formData();
 }

@@ -86,6 +86,9 @@ export async function verarbeitePlaner(request: Request, d: PlanerAbhaengigkeite
   }
   const ct = request.headers.get('content-type') ?? '';
   if (!/^multipart\/form-data;\s*boundary=/i.test(ct)) return fehler(415, TEXT.typ);
+  // Strict boundary (P6-N-1): the part counter and the parser use exactly this value, checked before reading.
+  const boundary = boundaryAus(ct);
+  if (!boundary) return fehler(400, TEXT.allgemein);
   const laengeKopf = request.headers.get('content-length');
   const laenge = laengeKopf === null ? null : Number(laengeKopf);
   if (laenge !== null && (!Number.isSafeInteger(laenge) || laenge < 0 || laenge > PLANER_MAX_BODY)) return fehler(413, TEXT.gross);
@@ -125,8 +128,6 @@ export async function verarbeitePlaner(request: Request, d: PlanerAbhaengigkeite
       freiSpeicher = platz.freiSpeicher;
       try {
         // Part limit (P6-M-1): counted while reading, before anything is parsed or authenticated.
-        const boundary = boundaryAus(ct);
-        if (!boundary) return fehler(400, TEXT.allgemein);
         const body = await leseBody(request, { ...grenzen, maxBytes: Math.min(PLANER_MAX_BODY, laenge ?? PLANER_MAX_BODY), maxDauerMs: leseFrist(laenge, grenzen) }, platz.vorgang, { boundary, max: MAX_TEILE });
         platz.frei();
         if (!body.ok) {
@@ -137,7 +138,7 @@ export async function verarbeitePlaner(request: Request, d: PlanerAbhaengigkeite
           return fehler(400, TEXT.allgemein);
         }
         try {
-          form = await formDataAus(body.daten, ct);
+          form = await formDataAus(body.daten, boundary);
         } catch {
           return fehler(400, TEXT.allgemein);
         }
