@@ -4,7 +4,6 @@ import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { SIGNATUR } from '../../../src/components/forms/planer-schnittstelle.ts';
 import { elektroGesamt, elektroStueckliste } from '../../../src/lib/electro/index.ts';
 import { formatFlaeche } from '../../../src/lib/geometry/index.ts';
 import { NUR_VISUALISIERUNG } from '../../../src/lib/materials/index.ts';
@@ -35,8 +34,8 @@ describe('PDF-Zusammenfassung', () => {
 
   it('ist ein gültiges PDF mit allen Abschnitten', async () => {
     const pdf = await erzeugeZusammenfassung({ projekt: p, nachricht, schriften, datum: new Date('2026-11-29T10:00:00Z') });
-    expect([...pdf.slice(0, 5)]).toEqual(SIGNATUR.pdf.magic);
-    expect(Buffer.from(pdf.slice(-SIGNATUR.pdf.endeSuchBytes)).toString('latin1')).toContain('%%EOF');
+    expect(Buffer.from(pdf.slice(0, 5)).toString('latin1')).toBe('%PDF-');
+    expect(Buffer.from(pdf.slice(-1024)).toString('latin1')).toContain('%%EOF');
     expect(pdf.length).toBeLessThan(MAX_BYTES);
     if (process.env.PDF_AUSGABE) writeFileSync(process.env.PDF_AUSGABE, pdf);
     const text = (await seitenText(pdf)).join('\n');

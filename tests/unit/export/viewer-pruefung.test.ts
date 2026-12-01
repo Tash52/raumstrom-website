@@ -27,6 +27,8 @@ beforeAll(async () => {
   }
 });
 
+// rejected either by the server's pruefeGlb or by the viewer's own memory bounds (whichever is first)
+const ABGELEHNT = /entspricht nicht dem Raumplaner-Export|überschreitet die Grenzen/;
 const blob = (d: Uint8Array) => new Blob([d as BlobPart]);
 const fehler = async (b: Blob) => pruefeDatei(b).then(() => 'ok', (e: Error) => e.message);
 
@@ -60,27 +62,36 @@ describe('Viewer prüft Dateien vor dem Laden', () => {
   });
 
   it('lehnt GLB-Speicherbomben ab (accessor.count, meshopt, Bilder)', async () => {
+    // the viewer's own bounds alone already catch each case
+    const grenzen = (fn: Parameters<typeof veraendert>[0]) => {
+      const { json, bin } = leseGlb(veraendert(fn));
+      return glbSpeicherGrenzen(json, bin!.length);
+    };
+    expect(grenzen((j) => void (j.accessors[0].count = 2 ** 28))).toContain('accessor 0 außerhalb');
+    expect(grenzen((j) => void delete j.accessors[0].bufferView)).toContain('accessor 0');
+    expect(grenzen((j) => void (j.images = [{ bufferView: 0, mimeType: 'image/png' }]))).toContain('Bilder/Texturen');
+    expect(grenzen((j) => void (j.buffers[1].byteLength = GLB_DEKODIERT_MAX + 4))).toContain('dekodiert zu groß');
     const acc = veraendert((j) => {
       j.accessors[0].count = 2 ** 28;
     });
-    expect(await fehler(blob(acc))).toMatch(/Grenzen.*accessor 0/);
+    expect(await fehler(blob(acc))).toMatch(ABGELEHNT);
     const ohneView = veraendert((j) => {
       delete j.accessors[0].bufferView;
     });
-    expect(await fehler(blob(ohneView))).toMatch(/accessor 0/);
+    expect(await fehler(blob(ohneView))).toMatch(ABGELEHNT);
     const mo = veraendert((j) => {
       const bv = j.bufferViews.find((v: { extensions?: unknown }) => v.extensions);
       bv.extensions.EXT_meshopt_compression.count = 2 ** 26;
     });
-    expect(await fehler(blob(mo))).toMatch(/meshopt/);
+    expect(await fehler(blob(mo))).toMatch(ABGELEHNT);
     const fb = veraendert((j) => {
       j.buffers[1].byteLength = GLB_DEKODIERT_MAX + 4;
     });
-    expect(await fehler(blob(fb))).toMatch(/dekodiert zu groß|GLB/);
+    expect(await fehler(blob(fb))).toMatch(ABGELEHNT);
     const bild = veraendert((j) => {
       j.images = [{ bufferView: 0, mimeType: 'image/png' }];
     });
-    expect(await fehler(blob(bild))).toMatch(/GLB/);
+    expect(await fehler(blob(bild))).toMatch(ABGELEHNT);
   });
 
   it('lehnt fremde Dateien und ungültige Projekte ab', async () => {

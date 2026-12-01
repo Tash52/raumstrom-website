@@ -275,7 +275,8 @@ test.describe('Raumplaner: Export und Absenden', () => {
     kopf.writeUInt32LE(0x4e4f534a, 16);
     const bombe = Buffer.concat([kopf, neuJson, glb.subarray(20 + jl)]);
     await page.setInputFiles('[data-viewer-datei]', { name: 'bombe.glb', mimeType: 'model/gltf-binary', buffer: bombe });
-    await expect(page.locator('[data-viewer-status]')).toContainText('Grenzen');
+    await expect(page.locator('[data-viewer-status]')).toHaveText(/entspricht nicht dem Raumplaner-Export|überschreitet die Grenzen/);
+    await expect(page.locator('[data-viewer]')).toHaveAttribute('data-viewer-zustand', 'fehler');
     expect(uploads, 'Viewer lädt nichts hoch').toEqual([]);
     await pruefenViewer();
   });
