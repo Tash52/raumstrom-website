@@ -18,6 +18,20 @@ export const KATEGORIEN = ['Rechtliches', 'Kontaktdaten', 'Fotos', 'Texte', 'Tec
 const PLACEHOLDER = /\[\[PLATZHALTER:\s*([^\]]+?)\s*\]\]/g;
 const PLACEHOLDER_DIRS = ['src/content', 'src/pages', 'src/components', 'src/layouts', 'src/islands', 'src/assets', 'public'];
 const PLACEHOLDER_EXTS = ['.astro', '.md', '.mdoc', '.mdx', '.yaml', '.yml', '.json', '.html', '.txt', '.svg', '.tsx', '.ts'];
+/**
+ * Build variable LAUNCH_SECRETS=laufzeit: the server secrets are not checked in the build (e.g. Docker
+ * build without .env); server/server.mjs checks them at start and refuses to run without them
+ * (fail-secure). Read only from the real build environment, never from .env. Any other non-empty
+ * value is a fatal error, so a typo cannot pass silently.
+ * @param {Record<string, string | undefined>} env
+ * @returns {boolean}
+ */
+export function secretsZurLaufzeit(env = process.env) {
+  return env.LAUNCH_SECRETS === 'laufzeit';
+}
+export const HINWEIS_SECRETS_LAUFZEIT =
+  'LAUNCH_SECRETS=laufzeit: Server-Secrets (ALTCHA_HMAC_KEY, CSRF_SECRET, SMTP_*, MAIL_FROM, MISTRAL_API_KEY) wurden im Build NICHT geprüft. Der Server prüft sie beim Start und startet ohne sie nicht; ohne gültigen MISTRAL_API_KEY bleibt die Grundriss-KI aus (404).';
+
 const FIRMA_RECHTLICH = ['firmierung', 'gesellschafter', 'rechtsform', 'register', 'steuer', 'handwerk', 'versicherung', 'redaktion'];
 
 /**
@@ -118,15 +132,21 @@ export function runLaunchCheck({ root, env = process.env }) {
     }
   }
 
-  // 6. Server secrets (SMTP etc.) in the environment or .env.
-  const merged = { ...readDotEnv(path.join(root, '.env')), ...env };
-  const envResult = parseEnv(merged);
-  if (!envResult.ok) {
-    for (const p of envResult.problems) {
-      findings.push({ kategorie: 'Technik', art: 'Umgebungsvariable', datei: '.env', text: p });
-    }
+  // 6. Server secrets (SMTP etc.) in the environment or .env. LAUNCH_SECRETS=laufzeit defers them to
+  // the server start (see secretsZurLaufzeit); every other check above stays active.
+  if (env.LAUNCH_SECRETS !== undefined && env.LAUNCH_SECRETS !== '' && !secretsZurLaufzeit(env)) {
+    findings.push({ kategorie: 'Technik', art: 'Umgebungsvariable', datei: 'Build-Umgebung', text: `LAUNCH_SECRETS: nur "laufzeit" oder leer erlaubt`, fatal: true });
   }
-  findings.push(...pruefeGrundrissKi({ floorplanAi: data.features?.floorplan_ai, apiKey: merged.MISTRAL_API_KEY }).findings);
+  if (!secretsZurLaufzeit(env)) {
+    const merged = { ...readDotEnv(path.join(root, '.env')), ...env };
+    const envResult = parseEnv(merged);
+    if (!envResult.ok) {
+      for (const p of envResult.problems) {
+        findings.push({ kategorie: 'Technik', art: 'Umgebungsvariable', datei: '.env', text: p });
+      }
+    }
+    findings.push(...pruefeGrundrissKi({ floorplanAi: data.features?.floorplan_ai, apiKey: merged.MISTRAL_API_KEY }).findings);
+  }
 
   return findings;
 }
@@ -168,6 +188,7 @@ export function runLaunchHinweise({ root, env = process.env }) {
   } catch {
     return [];
   }
+  if (secretsZurLaufzeit(env)) return [];
   return pruefeGrundrissKi({ floorplanAi: features?.floorplan_ai === true, apiKey: merged.MISTRAL_API_KEY }).warnungen;
 }
 
