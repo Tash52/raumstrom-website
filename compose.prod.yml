@@ -16,8 +16,10 @@ services:
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=64m
-    mem_limit: 1g
-    memswap_limit: 1g
+    # 1.5 GB until the global memory budget (SPEICHER, src/lib/security/api.ts, P6-M-2) is confirmed by the
+    # security re-test in a container; measurement on the host: docs/agent-reports/6-backend-api.md.
+    mem_limit: 1536m
+    memswap_limit: 1536m
     cap_drop:
       - ALL
     security_opt:

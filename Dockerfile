@@ -6,10 +6,11 @@
 #          (runs `npm run build`, which stops while `npm run check:launch` reports open items, including the
 #          mail DNS check; for a staging image: --build-arg BUILD_SCRIPT=build:staging)
 # Run:     docker run --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m \
-#            --memory=1g --memory-swap=1g --restart=unless-stopped \
+#            --memory=1536m --memory-swap=1536m --restart=unless-stopped \
 #            --cap-drop=ALL --security-opt=no-new-privileges \
 #            --env-file .env -p 127.0.0.1:8080:8080 raumstrom-website
-#          Container memory limit at least 1 GB (image work with sharp/libheif, see docs/DEPLOYMENT.md).
+#          Container memory limit 1536m (image work with sharp/libheif; 1 GB only after the security re-test
+#          of the global memory budget P6-M-2, see docs/DEPLOYMENT.md).
 #          Compose example: compose.prod.yml.
 # Pin the base image by digest in production (docker buildx imagetools inspect node:22.23.4-bookworm-slim).
 
