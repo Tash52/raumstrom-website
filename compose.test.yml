@@ -7,8 +7,9 @@ services:
   mailpit:
     image: axllent/mailpit:v1.34.0
     ports:
-      - "127.0.0.1:1025:1025"
-      - "127.0.0.1:8025:8025"
+      # Host ports: E2E_MAILPIT_SMTP / E2E_MAILPIT_API (set by global-setup.ts, default 1025/8025).
+      - "127.0.0.1:${E2E_MAILPIT_SMTP:-1025}:1025"
+      - "127.0.0.1:${E2E_MAILPIT_API:-8025}:8025"
     volumes:
       - ${MAILPIT_CERT_DIR:?MAILPIT_CERT_DIR fehlt}:/certs:ro
     environment:

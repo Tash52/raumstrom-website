@@ -3,10 +3,12 @@
 // with --dns; staging and PLATZHALTER.md stay offline and deterministic. LAUNCH_DNS=aus skips them.
 // Fails while anything is open. The production build runs it; staging uses --allow-placeholders.
 // Schema errors always fail, also with --allow-placeholders.
+// LAUNCH_SECRETS=laufzeit (build variable, e.g. Dockerfile): server secrets are checked at server start
+// instead of in the build; all other items stay active.
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { KATEGORIEN, renderChecklist, runLaunchCheck, runLaunchHinweise, runMailDnsCheck } from './lib/launch-check.mjs';
+import { HINWEIS_SECRETS_LAUFZEIT, KATEGORIEN, renderChecklist, secretsZurLaufzeit, runLaunchCheck, runLaunchHinweise, runMailDnsCheck } from './lib/launch-check.mjs';
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const allow = process.argv.includes('--allow-placeholders');
@@ -21,6 +23,10 @@ if (dns) {
   warnungen.push('SPF/DKIM/DMARC nicht geprüft (nur im vollen Launch-Check, npm run check:launch).');
 }
 
+if (process.argv.includes('--write-platzhalter') && secretsZurLaufzeit()) {
+  console.error('--write-platzhalter nicht mit LAUNCH_SECRETS=laufzeit (PLATZHALTER.md würde die Secrets auslassen).');
+  process.exit(1);
+}
 if (process.argv.includes('--write-platzhalter')) {
   writeFileSync(path.join(root, 'PLATZHALTER.md'), renderChecklist(findings.filter((f) => !f.fatal)));
   console.log('PLATZHALTER.md aktualisiert.');
@@ -43,6 +49,10 @@ if (fatal.length) {
 if (warnungen.length) {
   console.warn('\nHinweise (blockieren nicht):');
   for (const w of warnungen) console.warn(`  - ${w}`);
+}
+
+if (secretsZurLaufzeit()) {
+  console.warn(`\n!!! ${HINWEIS_SECRETS_LAUFZEIT}`);
 }
 
 console.log(`\nLaunch-Check: ${open.length} offene(r) Punkt(e), ${fatal.length} Fehler.`);

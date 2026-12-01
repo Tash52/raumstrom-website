@@ -3,7 +3,7 @@
 Pflege: `architect` (Server, Launch-Check). Das Dockerfile pflegt `backend-api`.
 
 ## Ablauf
-1. `npm ci`, dann `npm run build` (bricht ab, solange `npm run check:launch` offene Punkte meldet).
+1. `npm ci`, dann `npm run build` (bricht ab, solange `npm run check:launch` offene Punkte meldet). Build ohne Secrets (z. B. `docker build`): `LAUNCH_SECRETS=laufzeit`, siehe „Secrets im Build“.
 2. `.env` aus `.env.example` füllen (oder echte Umgebungsvariablen, die haben Vorrang). Ohne Pflicht-Secrets startet der Server nicht (fail-secure).
 3. `npm start` (setzt `MALLOC_ARENA_MAX=2`, siehe unten) bzw. im Container `node server/server.mjs` mit gesetzter Variable.
 
@@ -12,7 +12,7 @@ Pflege: `architect` (Server, Launch-Check). Das Dockerfile pflegt `backend-api`.
   - `npm start` setzt ihn, falls nicht schon gesetzt (`MALLOC_ARENA_MAX=${MALLOC_ARENA_MAX:-2}`).
   - Container: `ENV MALLOC_ARENA_MAX=2` im Dockerfile (bzw. `environment:` in Compose, `Environment=` in systemd).
   - Fehlt er unter Linux, schreibt der Server beim Start einen Hinweis ins Log.
-- **Container-Speicherlimit mindestens 1 GB** (empfohlen 1,5 GB, wenn der Planer-Versand mit Renderbildern und Fotos viel genutzt wird). Gemessen wurden bei gemischter Upload-Last bis 738 MB ohne `MALLOC_ARENA_MAX`; darunter beendet der OOM-Killer den Prozess. Beispiel: `docker run --memory=1g --memory-swap=1g …` bzw. `mem_limit: 1g` in Compose.
+- **Container-Speicherlimit 1,5 GB (Vorgabe)**, bis backend-api ein globales Speicherbudget über alle Annahme-Pools nachgewiesen hat (Security-Befund P6-M-2, `docs/agent-reports/6-security-auditor.md`). Gemessen bei gültiger Mischlast (4 Planer-Anfragen im Maximum plus 12 Kontakt-Anfragen): 929 MB Spitze im frischen Prozess, 1074 MB nach Vorlast. Mit 1 GB droht der OOM-Kill, ein Neustart verwirft zudem Rate-Limits und Replay-Schutz. Beispiel: `docker run --memory=1536m --memory-swap=1536m …` bzw. `mem_limit: 1536m` in Compose. Erst nach dem Nachweis darf das Limit sinken.
 - Neustart-Richtlinie setzen (`--restart=unless-stopped` bzw. `Restart=on-failure`).
 
 ## Netz und Proxy
@@ -26,12 +26,18 @@ Pflege: `architect` (Server, Launch-Check). Das Dockerfile pflegt `backend-api`.
 - Nur Hinweise (blockieren nicht): `DKIM_SELECTOR` nicht gesetzt (Selector des Mail-Anbieters, mehrere mit Komma), DMARC `p=none`, SPF `?all`, DoH nicht erreichbar (offline). Ohne Netz den Check später mit Netz wiederholen.
 - `build:staging` und `npm run platzhalter` fragen kein DNS ab (`--dns` erzwingt es). `LAUNCH_DNS=aus` schaltet die Abfrage ab (z. B. Build-Umgebung ohne Netz; dann vor dem Launch einmal mit Netz prüfen).
 
+## Secrets im Build (`LAUNCH_SECRETS=laufzeit`)
+- Standard: Der Launch-Check prüft die Pflicht-Secrets (`ALTCHA_HMAC_KEY`, `CSRF_SECRET`, `SMTP_*`, `MAIL_FROM`) und bei `features.floorplan_ai` den `MISTRAL_API_KEY` aus Umgebung bzw. `.env`.
+- Build-Variable `LAUNCH_SECRETS=laufzeit` (nur aus der echten Build-Umgebung, nie aus `.env`) überspringt genau diese Prüfung. Alle übrigen Launch-Punkte (Platzhalter, Rechtstexte, HWK, Domain, Mail-DNS) bleiben aktiv. Die Ausgabe zeigt dann einen Hinweis mit `!!!`. Andere Werte als `laufzeit` oder leer brechen ab. `--write-platzhalter` ist in diesem Modus gesperrt.
+- Die Prüfung übernimmt dann der Server beim Start (`server/server.mjs` mit `parseEnv` aus `server/env.mjs`): Fehlt ein Pflicht-Secret oder ist es ein Platzhalter, bricht der Start mit Exit 1 ab (fail-secure). Ohne gültigen `MISTRAL_API_KEY` bleibt die Grundriss-KI aus (404), der Start läuft weiter.
+- Deshalb nach jedem Deployment prüfen, dass der Container läuft (Healthcheck `GET /healthz`). Secrets nie als Build-Argument übergeben (landen in der Image-Historie).
+
 ## Docker (Image pflegt `backend-api`)
 - Dateien: `Dockerfile` (3 Stufen: `build` mit `npm ci` und `npm run ${BUILD_SCRIPT}`, `deps` mit `npm ci --omit=dev`, `runtime` auf `node:22.23.4-bookworm-slim` ohne npm/corepack, Dateien root-eigen, `USER node`, `MALLOC_ARENA_MAX=2`), `.dockerignore` (hält `.env*`, Schlüssel, `.git`, Tests und Doku aus dem Build-Kontext), `compose.prod.yml`. Zur Laufzeit braucht das Image nur `dist/`, `server/` und `node_modules/`.
 - Image bauen: `docker build -t raumstrom-website .` (Produktions-Build, bricht bei offenem Launch-Check ab). Staging-Image: `--build-arg BUILD_SCRIPT=build:staging`. Build-Umgebung ohne Netz: `--build-arg LAUNCH_DNS=aus` (Mail-DNS dann vor dem Launch einmal mit Netz prüfen, `npm run check:launch`).
-- **Offen:** Im Build-Container gibt es weder `.env` noch Secrets (bewusst). Der Launch-Check im Produktions-Build meldet deshalb die Pflicht-Secrets als offen, `docker build` ohne `BUILD_SCRIPT=build:staging` bricht derzeit ab. Lösung wird zwischen architect (Launch-Check) und backend-api (Dockerfile) abgestimmt; Secrets nie als Build-Argument übergeben (landen in der Image-Historie).
+- Im Build-Container gibt es weder `.env` noch Secrets (bewusst). Das Dockerfile setzt in der Build-Stufe `LAUNCH_SECRETS=laufzeit` (backend-api), die Secrets prüft der Server beim Containerstart (Abschnitt „Secrets im Build“).
 - Start: `docker compose -f compose.prod.yml up -d --build` oder
-  `docker run --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m --memory=1g --memory-swap=1g --restart=unless-stopped --cap-drop=ALL --security-opt=no-new-privileges --env-file .env -p 127.0.0.1:8080:8080 raumstrom-website`
+  `docker run --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m --memory=1536m --memory-swap=1536m --restart=unless-stopped --cap-drop=ALL --security-opt=no-new-privileges --env-file .env -p 127.0.0.1:8080:8080 raumstrom-website`
 - Dateisystem read-only, nur `/tmp` als tmpfs: Uploads (Kontakt, Planer, Grundriss) bleiben im Speicher der Anfrage, es wird nichts auf Platte geschrieben oder gelöscht.
 - Im Container `HOST=0.0.0.0`, Port 8080; nur auf 127.0.0.1 veröffentlichen, Reverse-Proxy mit TLS davor und `TRUST_PROXY=true` in `.env`.
 - Healthcheck im Image und in Compose: `GET /healthz` (vom Server vor allen anderen Routen beantwortet).
@@ -40,5 +46,5 @@ Pflege: `architect` (Server, Launch-Check). Das Dockerfile pflegt `backend-api`.
 
 ## Grundriss-KI (Modus B, optional)
 - Aus, solange `features.floorplan_ai` nicht `true` ist oder `MISTRAL_API_KEY` (≥ 16 Zeichen) fehlt; `/api/floorplan/analyze` antwortet dann 404.
-- Launch-Check: Flag ohne (gültigen) Key ist ein offener Punkt, Key ohne Flag nur ein Hinweis.
+- Launch-Check: Flag ohne (gültigen) Key ist ein offener Punkt, Key ohne Flag nur ein Hinweis. Mit `LAUNCH_SECRETS=laufzeit` entfällt beides; dann nach dem Start prüfen, dass `/api/floorplan/analyze` nicht 404 liefert.
 - Vor dem Einschalten: Verfügbarkeit des Modells `mistral-medium-2508` in der EU-Region prüfen, AVV mit Mistral, ggf. Zero Data Retention; Rechtstexte (Blöcke `<!-- wenn features.floorplan_ai -->`) prüfen lassen.

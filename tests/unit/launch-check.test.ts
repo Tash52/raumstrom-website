@@ -213,3 +213,69 @@ describe('Grundriss-KI (Modus B): Flag und MISTRAL_API_KEY', () => {
     expect(runLaunchHinweise({ root, env: {} })).toEqual([]);
   });
 });
+
+describe('Launch-Check mit LAUNCH_SECRETS=laufzeit (Docker-Build ohne .env)', () => {
+  const LAUFZEIT = { LAUNCH_SECRETS: 'laufzeit' };
+  const KEY = 'm'.repeat(32);
+
+  it('überspringt nur die Secrets, alle übrigen Punkte bleiben aktiv', () => {
+    const root = fixture();
+    makeReady(root);
+    expect(runLaunchCheck({ root, env: {} }).some((f) => f.art === 'Umgebungsvariable')).toBe(true);
+    expect(runLaunchCheck({ root, env: LAUFZEIT })).toEqual([]);
+    const arten = new Set(runLaunchCheck({ root: fixture(), env: LAUFZEIT }).map((f) => f.art));
+    for (const a of ['Platzhalter', 'HWK-Prüfung', 'Rechtstext', 'Einzugsgebiet']) expect(arten).toContain(a);
+    expect(arten.has('Umgebungsvariable')).toBe(false);
+  });
+
+  it('liest die Variable nicht aus .env', () => {
+    const root = fixture();
+    makeReady(root);
+    writeFileSync(path.join(root, '.env'), 'LAUNCH_SECRETS=laufzeit\n');
+    expect(runLaunchCheck({ root, env: {} }).some((f) => f.art === 'Umgebungsvariable')).toBe(true);
+  });
+
+  it('ein anderer Wert ist fatal (Tippfehler fallen auf)', () => {
+    const root = fixture();
+    makeReady(root);
+    const f = runLaunchCheck({ root, env: { ...GOOD_ENV, LAUNCH_SECRETS: 'Laufzeit' } });
+    expect(f.filter((x) => x.fatal).map((x) => x.text)).toEqual(['LAUNCH_SECRETS: nur "laufzeit" oder leer erlaubt']);
+    expect(runLaunchCheck({ root, env: { ...GOOD_ENV, LAUNCH_SECRETS: '' } })).toEqual([]);
+  });
+
+  it('Grundriss-KI: Flag ohne Key blockiert den Build dann nicht', () => {
+    const root = fixture();
+    makeReady(root);
+    const f = path.join(root, 'src/content/settings/features.yaml');
+    const d = parse(readFileSync(f, 'utf8'));
+    d.floorplan_ai = true;
+    writeFileSync(f, stringify(d));
+    expect(runLaunchCheck({ root, env: LAUFZEIT })).toEqual([]);
+    expect(runLaunchHinweise({ root, env: { ...LAUFZEIT, MISTRAL_API_KEY: KEY } })).toEqual([]);
+  });
+
+  it('CLI: deutlicher Hinweis, ungültiger Wert und --write-platzhalter brechen ab', () => {
+    const basis = { PATH: process.env.PATH ?? '', LAUNCH_DNS: 'aus' };
+    const lauf = (env: Record<string, string>, ...args: string[]) =>
+      spawnSync(process.execPath, ['scripts/check-launch.mjs', '--allow-placeholders', ...args], { env: { ...basis, ...env }, encoding: 'utf8' });
+    const r = lauf(LAUFZEIT);
+    expect(r.status).toBe(0);
+    expect(r.stderr).toContain('LAUNCH_SECRETS=laufzeit: Server-Secrets');
+    expect(r.stdout).not.toContain('[Umgebungsvariable]');
+    expect(lauf({}).stdout).toContain('[Umgebungsvariable]');
+    expect(lauf({ LAUNCH_SECRETS: 'ja' }).status).toBe(1);
+    expect(lauf(LAUFZEIT, '--write-platzhalter').status).toBe(1);
+  });
+
+  it('der Server prüft die Secrets beim Start und startet ohne sie nicht', () => {
+    const leer = path.join(fixture(), 'gibt-es-nicht.env');
+    const r = spawnSync(process.execPath, ['server/server.mjs'], {
+      env: { PATH: process.env.PATH ?? '', RAUMSTROM_ENV_FILE: leer, LAUNCH_SECRETS: 'laufzeit', PORT: '8080' },
+      encoding: 'utf8',
+      timeout: 15_000,
+    });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('Start abgebrochen (fail-secure)');
+    expect(r.stderr).toContain('ALTCHA_HMAC_KEY: fehlt');
+  });
+});

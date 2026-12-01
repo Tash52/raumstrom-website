@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { parse } from 'yaml';
+import { DIST } from './lauf.ts';
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const gewerke = (parse(readFileSync('src/content/settings/gewerke.yaml', 'utf8')) as { gewerke: { id: string; name: string; ausfuehrung: string }[] }).gewerke;
@@ -176,7 +177,8 @@ test.describe('Kontakt-Rueckmeldeseiten (ohne JavaScript)', () => {
 });
 
 test('Jede indexierbare Seite ist von mindestens einer anderen Seite intern verlinkt', () => {
-  const dist = ['dist/client', 'dist'].find((d) => existsSync(`${d}/index.html`))!;
+  // The build of this run (E2E_DIST, default: the copy of dist/ from lauf.ts), not dist/ itself.
+  const dist = [`${DIST}/client`, DIST].find((d) => existsSync(`${d}/index.html`))!;
   const dateien: string[] = [];
   const sammle = (d: string) => {
     for (const e of readdirSync(d, { withFileTypes: true })) {
