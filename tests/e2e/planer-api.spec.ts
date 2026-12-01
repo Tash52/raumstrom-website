@@ -3,6 +3,7 @@
 // own X-Forwarded-For (server runs with TRUST_PROXY in E2E) so the in-memory limits do not interfere.
 // The API is used directly here; the planner UI (planner-export) has its own flow test.
 import { randomUUID } from 'node:crypto';
+import { request as httpRequest } from 'node:http';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { solveChallenge, type Challenge } from 'altcha-lib';
 import { deriveKey } from 'altcha-lib/algorithms/pbkdf2';
@@ -142,6 +143,43 @@ test.describe('Planer-API (Produktions-Build + Mailpit)', () => {
     const fremd = await request.post(PLANER_ENDPOINT, { headers: kopf(ip, { origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' }), multipart: { ...felder } });
     expect(fremd.status()).toBe(403);
     await keineMails(request, marker);
+  });
+
+  test('chunked Body über dem Limit → 413 (Planer: Adapter-Limit 25 MiB, Kontakt: eigenes Limit; P6-I-2)', async ({}, info) => {
+    const ip = ipFuer(info.title, info.project.name);
+    const sende = (pfad: string, mib: number, ipx: string) =>
+      new Promise<{ status: number; typ: string; body: string }>((ok) => {
+        const u = new URL(pfad, BASE);
+        const req = httpRequest(
+          { host: u.hostname, port: u.port, path: u.pathname, method: 'POST', headers: { ...kopf(ipx), 'content-type': 'multipart/form-data; boundary=zz', 'transfer-encoding': 'chunked' } },
+          (res) => {
+            let s = '';
+            res.setEncoding('utf8');
+            res.on('data', (d) => (s += d));
+            res.on('end', () => ok({ status: res.statusCode ?? 0, typ: String(res.headers['content-type']), body: s }));
+          },
+        );
+        // The server may close the socket after the early answer (server/early-close.mjs): EPIPE/ECONNRESET while
+        // writing are expected; the answer has arrived by then (otherwise the test times out).
+        req.on('error', () => {});
+        req.write('--zz\r\nContent-Disposition: form-data; name="name"\r\n\r\n');
+        const stueck = Buffer.alloc(256 * 1024, 0x61);
+        let i = 0;
+        const weiter = () => {
+          while (i < mib * 4) {
+            i++;
+            if (!req.write(stueck)) return void req.once('drain', weiter);
+          }
+          req.end('\r\n--zz--\r\n');
+        };
+        weiter();
+      });
+    for (const [pfad, mib, ipx] of [[PLANER_ENDPOINT, 26, ip], ['/api/contact', 23, `${ip.split('.').slice(0, 3).join('.')}.${(Number(ip.split('.')[3]) + 1) & 255}`]] as const) {
+      const r = await sende(pfad, mib, ipx);
+      expect(r.status, pfad).toBe(413);
+      expect(r.typ, pfad).toContain('application/json');
+      expect(JSON.parse(r.body).ok, pfad).toBe(false);
+    }
   });
 
   test('mitgesendetes Kunden-PDF wird mit 400 abgelehnt (P6-H-1, der Server erzeugt die Zusammenfassung)', async ({ request }, info) => {

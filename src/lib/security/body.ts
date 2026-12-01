@@ -78,13 +78,24 @@ export type KopfGrenzen = { maxBytes: number; maxZeilen: number; maxSumme: numbe
 const CRLFCRLF = Buffer.from('\r\n\r\n', 'latin1');
 const LEER = Buffer.alloc(0);
 
+/** True if in buf[von, bis) every CR is followed by LF and every LF directly follows a CR inside the range. */
+function nurCrlf(buf: Buffer, von: number, bis: number): boolean {
+  for (let i = buf.indexOf(0x0d, von); i !== -1 && i < bis; i = buf.indexOf(0x0d, i + 1)) if (buf[i + 1] !== 0x0a) return false;
+  for (let i = buf.indexOf(0x0a, von); i !== -1 && i < bis; i = buf.indexOf(0x0a, i + 1)) if (i === von || buf[i - 1] !== 0x0d) return false;
+  return true;
+}
+
 /**
  * Streaming structure check of a multipart body while it arrives (P6-M-1, P6-N-2). Counts delimiters
  * ("--" + boundary) and bounds every part's header block before anything reaches the (synchronous) parser:
  * - the body must start with the delimiter (no preamble),
  * - after every delimiter follow exactly "--" or CRLF (no transport padding),
  * - each header block is at most `maxBytes` long, has at most `maxZeilen` lines, contains no delimiter and
- *   no Content-Transfer-Encoding, and all blocks together stay within `maxSumme`.
+ *   no Content-Transfer-Encoding, and all blocks together stay within `maxSumme`,
+ * - inside a header block every CR is followed by LF and every LF follows a CR (P6-N-3: undici also ends
+ *   header lines at a bare CR, so "\r\r\r\n" closes a block for the parser but not for CRLF CRLF),
+ * - at the end of the body (`ende()`) no header block may be open and the body must not stop right after
+ *   a delimiter (P6-N-3: an open block at the end hid further delimiters from the count).
  * Work is linear: delimiter search with Buffer.indexOf, header blocks are scanned once and are bounded.
  * Every place where undici starts parsing headers directly follows a delimiter this class has seen,
  * so the parser never sees a header block above the limits. `fehler` is set on the first violation.
@@ -145,11 +156,15 @@ export class TeilZaehler {
       } else {
         const g = this.#kopf;
         const e = buf.indexOf(CRLFCRLF, pos);
-        if (e === -1) return buf.length - pos >= g.maxBytes ? falsch('kopf') : behalte(pos);
+        if (e === -1) {
+          if (buf.length - pos >= g.maxBytes) return falsch('kopf');
+          // A trailing CR may still be completed by the next chunk.
+          return nurCrlf(buf, pos, buf[buf.length - 1] === 0x0d ? buf.length - 1 : buf.length) ? behalte(pos) : falsch('kopf');
+        }
         const ende = e + CRLFCRLF.length;
         if (ende - pos > g.maxBytes) return falsch('kopf');
         const block = buf.subarray(pos, ende);
-        if (block.indexOf(m) !== -1) return falsch('kopf');
+        if (block.indexOf(m) !== -1 || !nurCrlf(buf, pos, ende)) return falsch('kopf');
         let lf = 0;
         for (const x of block) if (x === 0x0a) lf++;
         // CRLF after the delimiter and the empty line are not header lines.
@@ -161,6 +176,15 @@ export class TeilZaehler {
         this.#modus = 'inhalt';
       }
     }
+  }
+  /**
+   * Call once after the last chunk. A body that ends inside a header block, right after a delimiter or
+   * before the first delimiter is malformed ('kopf'); the open block is not handed to the parser (P6-N-3).
+   */
+  ende(): 'teile' | 'kopf' | null {
+    if (!this.fehler && this.#modus !== 'inhalt') this.fehler = 'kopf';
+    this.#rest = LEER;
+    return this.fehler;
   }
   /** Number of parts implied by the delimiters (0 while no part has started). */
   get teile(): number {
@@ -177,6 +201,17 @@ export interface TeilGrenze {
   max: number;
 }
 export type BodyErgebnis = { ok: true; daten: Uint8Array<ArrayBuffer> } | { ok: false; grund: BodyFehler };
+
+/**
+ * The Node adapter (astro.config.mjs bodySizeLimit) errors the request stream once a chunked body crosses
+ * its limit, before handing over the chunk, so our own byte check never sees it (P6-I-2). Astro's message:
+ * "Body size limit exceeded: received more than <n> bytes" (astro/dist/core/app/node.js, limitAsyncIterable);
+ * tests/unit/backend-api-phase8.test.ts pins it against the installed Astro.
+ */
+const ADAPTER_LIMIT = /^Body size limit exceeded\b/;
+function adapterLimit(e: unknown): boolean {
+  return e instanceof Error && ADAPTER_LIMIT.test(e.message);
+}
 
 export async function leseBody(request: Request, g: BodyGrenzen, vorgang?: Lesevorgang, teilGrenze?: TeilGrenze): Promise<BodyErgebnis> {
   if (vorgang?.verdraengt) return { ok: false, grund: 'verdraengt' };
@@ -210,7 +245,11 @@ export async function leseBody(request: Request, g: BodyGrenzen, vorgang?: Lesev
     for (;;) {
       const { done, value } = await reader.read();
       if (abbruch) break;
-      if (done) break;
+      if (done) {
+        // An open header block or a missing close at the end is rejected before parsing (P6-N-3).
+        if (zaehler?.ende()) abbruch = zaehler.fehler;
+        break;
+      }
       bytes += value.byteLength;
       if (vorgang) vorgang.bytes = bytes;
       if (bytes > g.maxBytes) {
@@ -227,8 +266,8 @@ export async function leseBody(request: Request, g: BodyGrenzen, vorgang?: Lesev
       }
       teile.push(value);
     }
-  } catch {
-    return { ok: false, grund: abbruch ?? 'abbruch' };
+  } catch (e) {
+    return { ok: false, grund: abbruch ?? (adapterLimit(e) ? 'zu-gross' : 'abbruch') };
   } finally {
     clearInterval(waechter);
     if (vorgang) vorgang.abbrechen = undefined;

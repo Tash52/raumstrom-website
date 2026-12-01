@@ -7,14 +7,23 @@
 #          mail DNS check; for a staging image: --build-arg BUILD_SCRIPT=build:staging)
 # Run:     docker run --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m \
 #            --memory=1536m --memory-swap=1536m --restart=unless-stopped \
-#            --cap-drop=ALL --security-opt=no-new-privileges \
+#            --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=256 \
+#            --log-driver=json-file --log-opt max-size=10m --log-opt max-file=3 \
 #            --env-file .env -p 127.0.0.1:8080:8080 raumstrom-website
 #          Container memory limit 1536m (image work with sharp/libheif; 1 GB only after the security re-test
 #          of the global memory budget P6-M-2, see docs/DEPLOYMENT.md).
 #          Compose example: compose.prod.yml.
-# Pin the base image by digest in production (docker buildx imagetools inspect node:22.23.4-bookworm-slim).
-
-ARG NODE_IMAGE=node:22.23.4-bookworm-slim
+#
+# Base image (P6-I-1): pinned by tag AND index digest (multi-arch, amd64 + arm64) in the literal FROM line of
+# stage `node-basis`. Dependabot (.github/dependabot.yml, ecosystem docker) only reads literal FROM lines,
+# not ARG defaults, and then updates tag and digest together (Node 22 only, majors ignored).
+# Manual update (e.g. a Node security release before Dependabot runs):
+#   docker buildx imagetools inspect node:<tag>-bookworm-slim --format '{{json .Manifest.Digest}}'
+#   -> write tag and digest into the FROM line below, keep package.json engines in step.
+# Digest below read on 2026-12-01 from Docker Hub with exactly that command.
+# NODE_IMAGE can point the stages to another image for a test build (--build-arg NODE_IMAGE=<image>@sha256:…).
+ARG NODE_IMAGE=node-basis
+FROM node:22.23.4-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d AS node-basis
 
 # ---- 1: all dependencies + build ------------------------------------------------------------------------
 FROM ${NODE_IMAGE} AS build

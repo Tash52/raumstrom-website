@@ -45,11 +45,12 @@ Pflege: `architect` (Server, Launch-Check). Das Dockerfile pflegt `backend-api`.
 - Image bauen: `docker build -t raumstrom-website .` (Produktions-Build, bricht bei offenem Launch-Check ab). Staging-Image: `--build-arg BUILD_SCRIPT=build:staging`. Build-Umgebung ohne Netz: `--build-arg LAUNCH_DNS=aus` (Mail-DNS dann vor dem Launch einmal mit Netz prüfen, `npm run check:launch`).
 - Im Build-Container gibt es weder `.env` noch Secrets (bewusst). Das Dockerfile setzt in der Build-Stufe `LAUNCH_SECRETS=laufzeit` (backend-api), die Secrets prüft der Server beim Containerstart (Abschnitt „Secrets im Build“).
 - Start: `docker compose -f compose.prod.yml up -d --build` oder
-  `docker run --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m --memory=1536m --memory-swap=1536m --restart=unless-stopped --cap-drop=ALL --security-opt=no-new-privileges --env-file .env -p 127.0.0.1:8080:8080 raumstrom-website`
+  `docker run --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m --memory=1536m --memory-swap=1536m --restart=unless-stopped --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=256 --log-opt max-size=10m --log-opt max-file=3 --env-file .env -p 127.0.0.1:8080:8080 raumstrom-website`
 - Dateisystem read-only, nur `/tmp` als tmpfs: Uploads (Kontakt, Planer, Grundriss) bleiben im Speicher der Anfrage, es wird nichts auf Platte geschrieben oder gelöscht.
 - Im Container `HOST=0.0.0.0`, Port 8080; nur auf 127.0.0.1 veröffentlichen, Reverse-Proxy mit TLS davor und `TRUST_PROXY=true` in `.env`.
 - Healthcheck im Image und in Compose: `GET /healthz` (vom Server vor allen anderen Routen beantwortet).
-- Basis-Image in Produktion per Digest pinnen (`docker buildx imagetools inspect node:22.23.4-bookworm-slim`, dann `--build-arg NODE_IMAGE=node:22.23.4-bookworm-slim@sha256:…`).
+- Basis-Image (P6-I-1): im `Dockerfile` per Tag und Index-Digest gepinnt (Stufe `node-basis`, wörtliche `FROM`-Zeile, amd64 und arm64). Dependabot (`.github/dependabot.yml`, Ökosystem `docker`) hebt Tag und Digest gemeinsam an, nur innerhalb von Node 22. Manuelle Pflege (z. B. Node-Sicherheitsrelease): `docker buildx imagetools inspect node:<tag>-bookworm-slim --format '{{json .Manifest.Digest}}'`, Tag und Digest in die `FROM`-Zeile, `engines` in `package.json` mitziehen. Testbuild mit anderem Image: `--build-arg NODE_IMAGE=<image>@sha256:…`.
+- `compose.prod.yml` begrenzt Prozesse/Threads (`pids_limit: 256`) und rotiert die Container-Logs (`json-file`, 3 × 10 MB); bei `docker run` dieselben Optionen (`--pids-limit=256 --log-opt max-size=10m --log-opt max-file=3`).
 - Ein echter `docker build` wurde in der Entwicklungsumgebung nicht ausgeführt (kein Docker); `tests/unit/dockerfile.test.ts` prüft Aufbau und Härtung statisch. Erster echter Build in CI oder beim Betreiber.
 
 ## Grundriss-KI (Modus B, optional)
