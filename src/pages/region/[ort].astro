@@ -1,5 +1,6 @@
 ---
-// Regional page, only for entries with entwurf: false (see CLAUDE.md: regionen). None yet, so no pages.
+// Regional page. Production: only entwurf: false with own content (and a confirmed place in firma.yaml).
+// Staging: drafts with own content too, with banner and noindex (rules: src/lib/seo/seiten.ts).
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Section from '../../components/base/Section.astro';
@@ -8,16 +9,21 @@ import LeistungsRaster from '../../components/sections/LeistungsRaster.astro';
 import Markdown from '../../components/sections/Markdown.astro';
 import Seitenkopf from '../../components/sections/Seitenkopf.astro';
 import { ohneKommentare } from '../../components/sections/markdown.ts';
+import Entwurfsbanner from '../../components/sections/Entwurfsbanner.astro';
+import { getRegionen, ogPfad } from '../../lib/seo/daten.ts';
+import { absolut, regionSeite } from '../../lib/seo/jsonld.ts';
+import { regionNoindex } from '../../lib/seo/seiten.ts';
 
 export async function getStaticPaths() {
-  // Strictly published entries: drafts never get a page, not even in staging.
-  const regionen = await getCollection('regionen', ({ data }) => data.entwurf === false);
-  return regionen.filter((r) => (r.body ?? '').trim().length > 0).map((r) => ({ params: { ort: r.id }, props: { region: r } }));
+  return (await getRegionen()).map((r) => ({ params: { ort: r.id }, props: { region: r } }));
 }
 const { region } = Astro.props as { region: Awaited<ReturnType<typeof getCollection<'regionen'>>>[number] };
 const d = region.data;
+const site = Astro.site!.origin;
+const jsonld = [regionSeite({ site, ort: d.ort, titel: d.meta_title, beschreibung: d.meta_description, url: absolut(site, `/region/${region.id}/`) })];
 ---
-<BaseLayout title={d.meta_title} description={d.meta_description}>
+<BaseLayout title={d.meta_title} description={d.meta_description} noindex={regionNoindex(region)} ogBild={ogPfad('region', region.id)} ogBildAlt={`Renovierung in ${d.ort}`} jsonld={jsonld}>
+  <Entwurfsbanner entwurf={d.entwurf} />
   <Seitenkopf titel={`Renovierung in ${d.ort}`} pfad={[{ text: d.ort }]} lead={d.meta_description} />
   <Section id="ort" titel={`${d.ort} und Umgebung`} leitung>
     <Markdown text={d.besonderheiten} />

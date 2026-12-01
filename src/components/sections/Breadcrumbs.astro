@@ -1,11 +1,19 @@
 ---
 // Breadcrumb trail. The last entry is the current page (no link, aria-current).
+// The BreadcrumbList JSON-LD (seo-specialist) is built from the same list, so it always matches the visible trail.
+import JsonLd from '../seo/JsonLd.astro';
+import { absolut, breadcrumb, dokument } from '../../lib/seo/jsonld.ts';
+
 interface Props {
   pfad: { text: string; href?: string }[];
 }
 const { pfad } = Astro.props;
 const alle = [{ text: 'Start', href: '/' }, ...pfad];
+const site = Astro.site!.origin;
+const seite = absolut(site, Astro.url.pathname);
+const liste = breadcrumb(alle.map((e, i) => ({ name: e.text, url: i < alle.length - 1 && e.href ? absolut(site, e.href) : seite })));
 ---
+{liste && <JsonLd daten={dokument(liste)} />}
 <nav class="brot" aria-label="Brotkrumen">
   <ol role="list">
     {

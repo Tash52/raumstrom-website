@@ -12,6 +12,9 @@ import LeistungsRaster from '../../components/sections/LeistungsRaster.astro';
 import Seitenkopf from '../../components/sections/Seitenkopf.astro';
 import { getFaqFuer, getLeistungen, getSeite, SAEULEN_TEXT } from '../../components/sections/seiten.ts';
 import { ohneKommentare } from '../../components/sections/markdown.ts';
+import Querverweise from '../../components/seo/Querverweise.astro';
+import { getRegionen, getSeoBasis, ogPfad, ratgeberFuerLeistung } from '../../lib/seo/daten.ts';
+import { absolut, faqPage, service } from '../../lib/seo/jsonld.ts';
 
 export async function getStaticPaths() {
   return (await getLeistungen()).map((l) => ({ params: { slug: l.id }, props: { leistung: l } }));
@@ -22,8 +25,17 @@ const uebersicht = await getSeite('leistungen');
 const faq = await getFaqFuer(d.faq);
 const aehnliche = (await getLeistungen()).filter((l) => l.data.saeule === d.saeule && l.id !== leistung.id);
 const html = ohneKommentare(leistung.rendered?.html ?? '');
+// SEO: Service + FAQPage (FAQ is visible below), links only to generated pages.
+const site = Astro.site!.origin;
+const basis = await getSeoBasis();
+const ratgeber = await ratgeberFuerLeistung(leistung.id);
+const regionen = await getRegionen();
+const jsonld = [
+  service({ ...basis, site, titel: d.titel, beschreibung: d.kurzbeschreibung, url: absolut(site, `/leistungen/${leistung.id}/`) }),
+  faqPage(faq.map((f) => ({ frage: f.data.frage, antwort: f.data.antwort }))),
+];
 ---
-<BaseLayout title={d.meta_title} description={d.meta_description}>
+<BaseLayout title={d.meta_title} description={d.meta_description} ogBild={ogPfad('leistung', leistung.id)} ogBildAlt={d.titel} jsonld={jsonld}>
   <Entwurfsbanner entwurf={d.entwurf} />
   <Seitenkopf
     titel={d.titel}
@@ -70,6 +82,9 @@ const html = ohneKommentare(leistung.rendered?.html ?? '');
       </Section>
     )
   }
+
+  <Querverweise id="ratgeber" titel="Ratgeber zum Thema" links={ratgeber.map((r) => ({ text: r.data.titel, href: `/ratgeber/${r.id}/` }))} />
+  <Querverweise id="orte" titel="Einsatzgebiet" flaeche="kalk-tief" links={regionen.map((r) => ({ text: `Renovierung in ${r.data.ort}`, href: `/region/${r.id}/` }))} />
 
   <CtaBand titel={`${d.titel} anfragen`} text="Schildern Sie uns Ihr Vorhaben oder skizzieren Sie Ihren Raum vorab im Raumplaner." />
 </BaseLayout>

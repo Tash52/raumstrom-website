@@ -5,7 +5,11 @@ import { Font, fontData } from 'astro:assets';
 import Footer from '../components/layout/Footer.astro';
 import Header from '../components/layout/Header.astro';
 import SkipLink from '../components/layout/SkipLink.astro';
+import JsonLd from '../components/seo/JsonLd.astro';
 import Motion from '../components/sections/Motion.astro';
+import { getFirma } from '../lib/content/index.ts';
+import { graph, type Knoten } from '../lib/seo/jsonld.ts';
+import { OG_STANDARD } from '../lib/seo/og-pfade.ts';
 import type { NavEintrag } from '../components/layout/navigation.ts';
 import '../styles/base.css';
 
@@ -18,9 +22,18 @@ interface Props {
   /** Styleguide preview only: explicit navigation entries. */
   navigation?: NavEintrag[];
   anfrage?: NavEintrag | null;
+  /** Path of the OG/Twitter image (src/pages/og/), default: brand card. */
+  ogBild?: string;
+  /** Alt text of the share image, default: the page title. */
+  ogBildAlt?: string;
+  ogTyp?: 'website' | 'article';
+  /** JSON-LD nodes of this page, emitted as one @graph (see src/lib/seo/jsonld.ts). */
+  jsonld?: (Knoten | null)[];
 }
-const { title, description, noindex = false, ohneKopfFuss = false, navigation, anfrage } = Astro.props;
+const { title, description, noindex = false, ohneKopfFuss = false, navigation, anfrage, ogBild = OG_STANDARD, ogBildAlt, ogTyp = 'website', jsonld } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogUrl = new URL(ogBild, Astro.site);
+const siteName = (await getFirma()).name;
 
 // Preload exactly one file: Archivo Latin (variable font, every heading and body text, so also the
 // LCP text). Plex Mono is never above the fold on its own and is not preloaded (Phase-4 LCP).
@@ -37,6 +50,22 @@ if (!preload) throw new Error('Font-Preload: Schriftdatei fehlt (fonts in astro.
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     {noindex && <meta name="robots" content="noindex" />}
+    <meta property="og:type" content={ogTyp} />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:locale" content="de_DE" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogUrl} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={ogBildAlt ?? title} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogUrl} />
+    {jsonld && jsonld.some(Boolean) && <JsonLd daten={graph(jsonld)} />}
     <meta name="theme-color" content="#F4F1EB" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href={preload} as="font" type="font/woff2" crossorigin />

@@ -1,0 +1,12 @@
+---
+// JSON-LD block. The content is data, not an executable script: a script element with this type is not
+// subject to the CSP script-src check (no hash needed, tested in tests/e2e/seo.spec.ts: no CSP violation).
+// Built at build time into the static HTML; serialisiere() escapes "<" and checks for placeholders.
+import { serialisiere, type Json } from '../../lib/seo/jsonld.ts';
+
+interface Props {
+  daten: Json | Record<string, Json | undefined>;
+}
+const { daten } = Astro.props;
+---
+<script is:inline type="application/ld+json" set:html={serialisiere(daten as Json)} />

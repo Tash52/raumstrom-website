@@ -1,0 +1,55 @@
+---
+// Internal cross links (Leistung <-> Ratgeber <-> Region). Callers pass only links to pages that are
+// actually generated (src/lib/seo/daten.ts), so there is no 404 target. Renders nothing for an empty list.
+import Section from '../base/Section.astro';
+
+interface Props {
+  id: string;
+  titel: string;
+  links: { text: string; href: string; hinweis?: string }[];
+  flaeche?: 'kalk' | 'kalk-tief';
+}
+const { id, titel, links, flaeche = 'kalk' } = Astro.props;
+---
+{
+  links.length > 0 && (
+    <Section id={id} titel={titel} flaeche={flaeche} leitung>
+      <ul class="querverweise" role="list">
+        {
+          links.map((l) => (
+            <li>
+              <a href={l.href}>{l.text}</a>
+              {l.hinweis && <span class="hinweis">{l.hinweis}</span>}
+            </li>
+          ))
+        }
+      </ul>
+    </Section>
+  )
+}
+
+<style>
+  .querverweise {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-6);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .querverweise li {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .querverweise a {
+    font-weight: 600;
+    text-underline-offset: 0.2em;
+  }
+
+  .hinweis {
+    font-size: var(--step--1);
+    color: var(--text-muted);
+  }
+</style>
