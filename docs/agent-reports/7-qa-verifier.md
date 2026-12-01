@@ -58,3 +58,16 @@ Keine Befunde der Schwere hoch/mittel. Vermutung, nicht belegt: Produktions-robo
 
 ## Ergebnis
 Phase 7 abnahmefähig: Prüfpunkte 1 bis 6 bestanden, 2 niedrige Befunde, 2 Hinweise. Nicht geprüft: Build/`npm ci`, E2E `seo.spec.ts` (laufende Suite im Checkout), Produktionsbuild, Lighthouse/axe (a11y-perf-tester).
+
+## Nachprüfung (Fix B2, Commit `58691d9` „Phase 7 Fix B2", 2026-12-01)
+
+Grundlage: vorhandener `build:staging` in `dist/` (nicht neu gebaut), Diff `git show HEAD`.
+
+- **404 ohne Canonical/og:url, mit noindex: bestanden.** `dist/client/404.html` enthält kein `rel="canonical"` und kein `og:url`, aber `<meta name="robots" content="noindex">`. Umsetzung über neues Prop `ohneCanonical` (`src/layouts/BaseLayout.astro:21`, `:53`, `:60`), gesetzt nur in `src/pages/404.astro:12`.
+- **404 nicht in der Sitemap: bestanden.** `dist/client/sitemap-0.xml`: 20 `<loc>`, keiner enthält `404`.
+- **Übrige Seiten: bestanden.** Skript über alle 47 HTML-Dateien in `dist/client`: 46 Nicht-404-Seiten mit genau einem absoluten `https://`-Self-Canonical (Pfad = Dateipfad) und `og:url` = Canonical, 0 Abweichungen.
+- **Schema: bestanden.** `python3 -I .claude/skills/seo-schema/scripts/validate-schema.py dist/client` → `47 file(s), 68 JSON-LD block(s), 0 critical, 0 warning(s)`, EXIT=0.
+- **`tests/e2e/seo.spec.ts`: sinnvoll** (gelesen, nicht ausgeführt). Zeilen 44–54: für `/404` Canonical, `og:url` undefiniert und noindex erwartet; sonst Canonical-Pfad = Seitenpfad, absolut, `og:url` = Canonical (vorher galt die Pfadprüfung für 404 nicht, war aber Canonical Pflicht). Zeilen 170–173: 404 ausdrücklich nicht in der Sitemap. Hilfen `meta` (`:24`) und `istNoindex` (`:28`) vorhanden. Kein Regressionsverlust für andere Seiten.
+- **B2: behoben.**
+
+**B1 (Platzhalter in FAQ), Einstufung „akzeptiert, Launch-Check blockiert":** vertretbar. Die Platzhalter stehen in `PLATZHALTER.md:95–99`, `npm run build` bricht bei offenem `check:launch` ab; JSON-LD lässt sie weg. Ergänzung: Betroffen sind nicht nur die zwei genannten FAQ, sondern fünf (`einzugsgebiet`, `elektro-bohren`, `komplett-angebot`, `pruef-frist`, `wallbox-foerderung`) und auf 9 Leistungsseiten weitere Platzhalter aus Leistungstexten (13 sichtbar im Staging). Für Staging unkritisch; vor Launch content-writer/legal-compliance (`komplett-angebot`, AGB-Bezug).

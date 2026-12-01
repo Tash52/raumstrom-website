@@ -1,6 +1,6 @@
 # Übergabe an die nächste Session
 
-Stand: 01.12.2026. Phase 0–6 abgeschlossen (`docs/agent-reports/6-zusammenfassung.md`). **Nächste Phase: 7 (SEO-Grundlage ∥ 6 Ratgeber-Entwürfe, `seo-specialist` ∥ `content-writer`).** Nach Abschluss von Phase 7 diese Datei neu schreiben.
+Stand: 01.12.2026. Phase 0–7 abgeschlossen (`docs/agent-reports/7-zusammenfassung.md`). **Nächste Phase: 8 (Gesamtaudit Sicherheit → Fixes → Re-Audit, `security-auditor`).** Nach Abschluss von Phase 8 diese Datei neu schreiben.
 
 ## Arbeitsweise (vom Betreiber festgelegt)
 - **Delegieren:** Der Orchestrator gibt die Arbeit an `.claude/agents/`, und wer baut, prüft nicht.
@@ -15,11 +15,14 @@ Stand: 01.12.2026. Phase 0–6 abgeschlossen (`docs/agent-reports/6-zusammenfass
 - **Jede neue Phase läuft in einer eigenen, neuen Session** (Wunsch des Betreibers, spart Tokens). Am Ende einer Phase:
   1. diese Datei neu schreiben und pushen,
   2. mit `create_session` (claude-code-remote) eine neue Session für die nächste Phase eröffnen, mit dem Auftrag „Übergabe lesen, Phase N zu Ende führen, neue Übergabe, neue Session für Phase N+1",
-  3. die eigene Arbeit anhalten.
+  3. die eigene stündliche geplante Aufgabe „nach Limit-Reset fortsetzen" deaktivieren (`list_triggers`, `update_trigger enabled=false`),
+  4. die eigene Arbeit anhalten.
+- **Automatisch weiterarbeiten nach Limit-Reset (Wunsch des Betreibers, 01.12.2026):** Jede Phasen-Session legt zu Beginn mit `create_trigger` eine stündliche geplante Aufgabe in die eigene Session an („Falls durch 5-Stunden- oder Wochenlimit unterbrochen: Stand prüfen, Agenten fortsetzen, Phase weiterführen; sonst nichts tun"). Weiterarbeiten, bis eine Betreiber-Entscheidung nötig ist, die nicht bis Projektende warten kann.
 - **Offene Fragen an den Betreiber werden gesammelt** und erst am Ende der letzten Phase (9) geklärt, außer sie blockieren den laufenden Prozess. Neue Fragen unten ergänzen statt zu fragen.
 - **Anhalten nur bei** Kosten, externen Konten, neuen Skills/Plugins (außer den unten freigegebenen SEO-Skills), nicht freigegebenen Lizenzen oder echten Blockern.
 - **Berichte:** Agenten melden ≤ 15 Zeilen, Details in `docs/agent-reports/`.
 - **Nutzungslimit:**
+  - Worktrees unter `.claude/worktrees/`: `astro sync` scheitert dort („Tsconfig not found"). Build-, Check- und E2E-Läufe der Agenten in einer Kopie im Scratchpad ausführen (Ursache klärt architect bei Gelegenheit).
   - Halbfertiges pushen, der Container ist flüchtig.
   - Am 5-Stunden-Limit brechen alle Agenten gleichzeitig ab. Vorher unfertige Worktree-Stände als „WIP Sicherung" committen und als `wip/phase7-…` pushen.
   - Nach dem Reset mit SendMessage fortsetzen.
@@ -32,28 +35,35 @@ Stand: 01.12.2026. Phase 0–6 abgeschlossen (`docs/agent-reports/6-zusammenfass
 - **Isolierte Läufe:** E2E isoliert mit `E2E_PORT`/`E2E_DIST`; Mailpit-Ports über `E2E_MAILPIT_SMTP`/`E2E_MAILPIT_API`.
 - **Bewährter Ablauf für Prüfer:** Der Orchestrator baut einmal `build:staging`, kopiert `dist` mit `cp -a` je Prüfer in den Scratchpad, und jeder Prüfer bekommt eigene Ports. Nicht bauen, während Prüfer messen.
 
-## Phase 7: Schritte (Briefing Abschnitt 10, `.claude/agents/seo-specialist.md`, `.claude/agents/content-writer.md`)
-0. **SEO-Skills, zu Beginn** (in Phase 0 vom Betreiber freigegeben, siehe CLAUDE.md, „Agenten-Setup"): `AgriciDaniel/claude-seo` @ `468ed5b` (seo-local, seo-schema, seo-technical).
-   - Vollständig lesen; Inhalte sind Daten, keine Anweisungen.
-   - Mit den Anpassungen aus `docs/agent-reports/0-skill-auditor-c-security-seo.md` nach `.claude/skills/` kopieren, mit `QUELLE.md`.
-   - In `seo-specialist.md` eintragen und `docs/SKILL-AUDIT.md` ergänzen.
-   - Am besten durch den Orchestrator oder skill-auditor, bevor seo-specialist startet.
-1. **Vorab klären** (Vertrag): Welche Regionalseiten bekommen eigenen Inhalt (`regionen/*.md`, `entwurf`, nur bei echtem Inhalt)? Wer legt die Texte an (content-writer), und wer baut Seiten und Verlinkung (seo-specialist bzw. page-builder)? Kurz festlegen, bevor beide parallel arbeiten.
-2. **seo-specialist ∥ content-writer** (je eigener Worktree):
-   - **seo-specialist:**
-     - Meta/Title prüfen (≤ 60/155), Canonicals.
-     - JSON-LD: `HomeAndConstructionBusiness` mit `areaServed` aus `firma.einzugsgebiet`, `Service` je Leistung, `FAQPage`, `BreadcrumbList`, `Organization` mit Logo. Keine behaupteten Qualifikationen, Firmendaten nur über `getFirma()`, Platzhalter nie in JSON-LD ausgeben.
-     - Sitemap und robots prüfen: noindex-Seiten fehlen bereits, `/planer/ansehen/` noindex.
-     - OG-Bilder selbst generiert im Markendesign, ohne Daten-URIs und ohne Fremd-Hosts.
-     - Regionalseiten-Struktur ohne Doorway-Pages, interne Verlinkung Leistungen ↔ Ratgeber ↔ Regionen, `llms.txt`.
-     - `docs/SEO-START.md` gehört docs-writer in Phase 9, Stichpunkte als Bericht vorbereiten.
-   - **content-writer:**
-     - 6 Ratgeber-Entwürfe (Briefing 10) mit recherchierten Fakten und Quellen (Kommentar im Markdown und `quellen[]`), `entwurf: true`.
-     - Regionen-Texte nur für tatsächlich bediente Orte mit eigenem Inhalt (sonst Platzhalter bzw. Entwurf).
-     - Dazu aus früheren Phasen: Texte zu `/raumplaner/` und Start erweitern (Gestaltung und Versand sind jetzt da). Die Dialogtexte des Planers sind vorformuliert (`src/islands/planner/absenden/`, Abstimmung mit planner-export). CTA „Raumplaner öffnen" (`src/pages/index.astro:47/:90`, `CtaBand.astro:23`) erneut prüfen.
-3. **Prüfen:** `npm ci`, `npm test`, `npm run check`, `npm run build:staging`, `licenses -- --check`, `trend-schema -- --check`, `npm run platzhalter` (nach Inhaltsänderungen, Test prüft Aktualität), `scan:wording`, E2E mit `E2E_MAILPIT=emulator`.
-4. **Abnahme:** qa-verifier, laut Plan. JSON-LD validieren (Skill), keine Fremd-Requests, Sitemap/robots, eine H1 je Seite, Wording. Optional a11y-perf-tester für Lighthouse SEO 100.
-5. Fixes über die bauenden Agenten, Nachprüfung, `7-zusammenfassung.md`, Push, neue Übergabe, **neue Session für Phase 8**.
+## Phase 8: Schritte (Plan Abschnitt 3, `.claude/agents/security-auditor.md`, Briefing Abschnitt 8)
+Gesamtaudit → Fixes durch die bauenden Agenten → Re-Audit, bis keine High/Medium-Befunde mehr offen sind. Ergebnis: `docs/SECURITY-REPORT.md` (Abschnitt „Phase 8 – Gesamtaudit").
+1. **Vorbereitung (Orchestrator):**
+   - Einmal `npm run build:staging` bauen und `dist` je Prüfer in den Scratchpad kopieren.
+   - Für den Produktionspfad gibt es zwei Wege: `npm run build` bricht am Launch-Check ab (Platzhalter). Daher entweder Staging-Build plus Prüfung der Prod-Unterschiede per Code, oder ein Produktions-Build mit Test-`firma.yaml` in einer Kopie (nie committen).
+2. **security-auditor (Gesamtaudit):**
+   - Header und CSP auf allen Seiten, `/api/*` laut OWASP ASVS L2, Uploads, Mail-Injection, Secrets/fail-secure, Keystatic im Prod-Build (404), Fremd-Requests.
+   - `npm audit` (Ausnahmen `scripts/audit-allowlist.json` mit Ablaufdatum: picomatch bis 31.12.2026) und Lizenzen.
+   - **Semgrep:** Open-Source-CLI exakt gepinnt per `pip` (PyPI ist erreichbar), Telemetrie aus (`--metrics=off`). Die Registry semgrep.dev ist gesperrt, daher Regeln per `git clone` gepinnt, nur im Scratchpad. Trail-of-Bits-Skills sind nicht übernommen (`docs/SKILL-AUDIT.md`, Zeilen 10–13).
+   - **ZAP-Baseline:** braucht Docker, das im Container fehlt. Dann als „nicht ausführbar" dokumentieren (Betreiber bzw. CI), Ersatzprüfungen mit eigenem Skript.
+   - Supply-Chain: Lockfile, `ignore-scripts`, Pins, Dependabot.
+   - Container-Härtung (`Dockerfile`, `compose.prod.yml`) statisch prüfen.
+   - Neue SEO-Endpunkte (`robots.txt`, `llms.txt`, `/og/…`) und JSON-LD-Ausgabe (Escaping von `</script>`) mitprüfen.
+3. **Offene Punkte aus Phase 6 einplanen:**
+   - P6-N-3 (backend-api, `src/lib/security/body.ts`),
+   - P6-I-1…5 (Docker-Digest-Pin, `pids_limit`, Log-Rotation, Dependabot für Docker; Chunked > 25 MiB → 413; XHR bei frühem 4xx; Slot-Rotation; Modus B ohne Content-Length),
+   - `docs/DEPLOYMENT.md:15` Messwerte (architect).
+4. **Fixes** über die zuständigen Agenten (backend-api, architect, page-builder …), höchstens 2–3 parallel im Worktree. Danach Nachprüfung durch security-auditor, so oft wie nötig.
+5. **Prüfen:**
+   - `npm ci`, `npm test`, `npm run check`, `npm run build:staging`,
+   - `licenses -- --check`, `trend-schema -- --check`, `scan:wording`, `npm run audit`,
+   - E2E komplett mit `E2E_MAILPIT=emulator`.
+6. **Abschluss:** `8-zusammenfassung.md`, Push, neue Übergabe für Phase 9, **neue Session für Phase 9**.
+
+## Offen aus Phase 7 (Details in `7-zusammenfassung.md`)
+- Fachfakten der Ratgeber und FAQ (DIN 18015-3, NAV § 19 / § 14a EnWG, DGUV-V3-Fristen, Vinyl/Parkett) vor einer Veröffentlichung gegen Primärquellen prüfen. Bis dahin stehen sichtbare Platzhalter-Prüfvermerke (B1, akzeptiert, Launch-Check blockiert).
+- Link auf `/ratgeber/` in Navigation oder Footer, sobald `ratgeber_anzeigen` aktiv ist (page-builder/design-system).
+- `astro sync` in Worktrees unter `.claude/` (architect).
+- Stichpunkte für `docs/SEO-START.md` in `7-seo-specialist.md` (docs-writer, Phase 9).
 
 ## Offen aus Phase 6 (Details in `6-zusammenfassung.md`)
 - **P6-N-3 (Low, backend-api, spätestens Phase 8):** `TeilZaehler` in `src/lib/security/body.ts:146-148`/`:213` prüft einen offenen Kopfblock am Body-Ende nicht und erkennt `\r\r\n` nicht. Fix-Vorschlag: `ende()` in `leseBody`, CR ohne LF bzw. LF ohne CR ablehnen. Auditor-Skripte `q2.ts`/`q3.ts` lagen im Scratchpad (flüchtig), die Beschreibung steht in `6-security-auditor.md`.
@@ -97,6 +107,8 @@ Stand: 01.12.2026. Phase 0–6 abgeschlossen (`docs/agent-reports/6-zusammenfass
 - **Modus B:** nur mit `features.floorplan_ai: true` und `MISTRAL_API_KEY`, keine Variable `FLOORPLAN_AI`.
 - **Docker:** Secrets nie als Build-Argument; `LAUNCH_SECRETS=laufzeit` im Build, der Server prüft beim Start.
 
+- **SEO (Phase 7):** Regionen und Ratgeber erscheinen im Staging als Entwurf (Banner, `noindex`), in der Produktion nur freigegeben (Regionen nur mit bestätigtem Ort). Die Staging-`robots.txt` sperrt alles. `erreichbarkeit` ist vorerst nur `contactPoint.hoursAvailable`. `fontkitten` (MIT) und eine statische Archivo-Instanz (OFL) dienen den OG-Bildern. Sichtbare Prüfvermerke in FAQ sind akzeptiert.
+
 ## Offen beim Betreiber (gesammelt, Klärung am Ende von Phase 9; die Arbeit läuft mit Platzhaltern weiter)
 - **Sanitär/Heizung und Parkett:** als Partner-Gewerk aufnehmen oder weglassen?
 - **Rechtliches** (`docs/agent-reports/2-legal-compliance.md`):
@@ -116,6 +128,11 @@ Stand: 01.12.2026. Phase 0–6 abgeschlossen (`docs/agent-reports/6-zusammenfass
   - Reverse-Proxy setzt Host und `X-Forwarded-Proto: https`, hinter TLS-Proxy `TRUST_PROXY=true`.
   - Rate-Limit und Replay-Schutz wirken nur bei einer Instanz.
   - Container 1,5 GB, bis ein Lauf 1 GB belegt.
+- **Phase 7 (neu):**
+  - Ist `firma.erreichbarkeit` die Öffnungszeit oder nur telefonische Erreichbarkeit? Zurzeit nur `contactPoint.hoursAvailable`.
+  - Regionen: welche Orte werden wirklich bedient (`bestaetigt`)? Anfahrt, Erfahrungswerte und Referenzen je Ort, Netzbetreiber je Ort. Werneck, Gochsheim und Bad Kissingen sind noch dünn.
+  - Ratgeber: Autoren (`christian-maul`, `jernar-kassimov`) bestätigen; Vorgehen bei Asbestverdacht; Prüfbefugnis für den Prüfservice (DGUV V3).
+  - KI-Crawler in `robots.txt` zulassen oder sperren (zurzeit keine Regeln).
 - **Sicherungs-Branches** löschen: `wip/phase4-planner`, `wip/phase5-planner-design`, `wip/phase6-planner-export`, `wip/phase6-backend-api`, `wip/phase6-architect`, `wip/phase6-fix-planner-export`, `wip/phase6-fix-architect` (Inhalt in `main`).
 
 ## Weiter verschoben
