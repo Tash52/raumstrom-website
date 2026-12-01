@@ -71,7 +71,7 @@ Cloud-Umgebung: Netz nur npm/PyPI/GitHub (lesen) plus 15 freigegebene Hosts (Pla
 - Abhängigkeiten exakt pinnen (`.npmrc` save-exact, ignore-scripts), nur MIT/Apache/BSD/ISC. Ausnahmen (`scripts/licenses.mjs` → `THIRD-PARTY-LICENSES.md`): freigegeben GSAP, libheif/heic-to (LGPL), sharp/libvips (LGPL), axe-core (MPL, nur Tests), lightningcss (MPL, Vite-Build), y-provider (ohne Lizenz, Keystatic dev). Weitere nur nach Freigabe. Audit-Ausnahmen mit Ablaufdatum in `scripts/audit-allowlist.json`.
 
 ## Agenten-Setup
-- 17 Agenten in `.claude/agents/`, geprüfte Skill-Kopien in `.claude/skills/` (frontend-design, 12× threejs-*, je `QUELLE.md`), Audit: `docs/SKILL-AUDIT.md`.
+- 17 Agenten in `.claude/agents/`, geprüfte Skill-Kopien in `.claude/skills/` (frontend-design, 12× threejs-*, 3× seo-*, je `QUELLE.md`), Audit: `docs/SKILL-AUDIT.md`.
 - Hook `.claude/hooks/agent-guard.mjs` (kein Push durch Subagenten, Prüf-Agenten schreiben nur `docs/`); Test `node --test .claude/hooks/agent-guard.test.mjs` (in `npm test` und CI).
-- Offen: SEO-Skills aus `AgriciDaniel/claude-seo` @ `468ed5b` (seo-local, seo-schema, seo-technical) erst zu Beginn von Phase 7 vollständig lesen, angepasst kopieren, in `seo-specialist.md` eintragen (Anpassungen: `docs/agent-reports/0-skill-auditor-c-security-seo.md`).
+- SEO-Skills `seo-local`, `seo-schema`, `seo-technical` (geprüfte Kopien aus `AgriciDaniel/claude-seo` @ `468ed5b`, Phase 7) für seo-specialist; JSON-LD-Prüfung `python3 -I .claude/skills/seo-schema/scripts/validate-schema.py dist`.
 - CI: `.github/workflows/ci.yml` (Wording, Lizenzen, Typen, Unit, Audit, Build-Abbruch, Staging-Build, E2E), Dependabot wöchentlich.
