@@ -1,10 +1,14 @@
 // planner-export (Phase 6): draft only on click (save, reopen, delete), project file export/import,
 // submit dialog up to "Was wird übertragen?" and sending (request body checked via page.route, plus one run
-// against the real POST /api/planner/submit), field errors from the answer, internal viewer
-// /planer/ansehen/ with JSON and GLB. Zero foreign requests, no CSP violations.
+// against the real POST /api/planner/submit up to the mail in Mailpit), field errors from the answer,
+// typing after an error report keeps the focus in the field, internal viewer /planer/ansehen/ with JSON
+// and GLB (oversized/foreign files rejected before loading). Zero foreign requests, no CSP violations.
+// The PDF summary is not uploaded (the server builds it); the browser offers it as a local download.
 // Screenshots for the report: E2E_SCREENSHOTS=1 writes docs/agent-reports/screenshots/6-planner-export-*.png.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { expect, test, type Page, type Request } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { expect, test, type APIRequestContext, type Page, type Request } from '@playwright/test';
+import { MAILPIT_API, TEST_EMPFAENGER } from './mailpit/umgebung.ts';
 
 const SCREENSHOTS = process.env.E2E_SCREENSHOTS === '1';
 const ENTWURF = 'raumstrom-raumplaner-entwurf';
@@ -82,13 +86,13 @@ function teile(req: Request): Teil[] {
   return aus;
 }
 
-async function fuelleFormular(page: Page) {
+async function fuelleFormular(page: Page, opt: { email?: string; nachricht?: string } = {}) {
   const d = page.locator('dialog.anfrage-dialog');
   await d.getByLabel('Name').first().fill('Erika Muster');
-  await d.getByLabel('E-Mail').fill('erika@example.org');
+  await d.getByLabel('E-Mail').fill(opt.email ?? 'erika@example.org');
   await d.getByLabel('PLZ und Ort des Objekts').fill('12345 Musterstadt');
   await d.getByLabel('Objektart').selectOption('wohnung');
-  await d.getByLabel('Nachricht').fill('Bitte das Bad zuerst.');
+  await d.getByLabel('Nachricht').fill(opt.nachricht ?? 'Bitte das Bad zuerst.');
   await d.locator('#planer-anfrage-kenntnisnahme').check();
 }
 
@@ -171,15 +175,32 @@ test.describe('Raumplaner: Export und Absenden', () => {
     await d.locator('[data-anfrage-weiter]').click();
     await expect(d.locator('[data-anfrage-fehler]')).toContainText('Bitte prüfen Sie 5 Angaben');
     await expect(d.locator('#planer-anfrage-name')).toHaveAttribute('aria-invalid', 'true');
+    await expect(d.locator('[data-anfrage-fehler]')).toBeFocused();
+    // typing into a marked field: the first key clears its error, the focus must stay in the field (B1)
+    await d.locator('#planer-anfrage-name').click();
+    await page.keyboard.type('Erika Muster');
+    await expect(d.locator('#planer-anfrage-name')).toHaveValue('Erika Muster');
+    await expect(d.locator('#planer-anfrage-name')).toBeFocused();
+    await expect(d.locator('#planer-anfrage-name')).not.toHaveAttribute('aria-invalid', 'true');
+    await page.keyboard.press('Tab');
+    await expect(d.locator('#planer-anfrage-email')).toBeFocused();
+    await page.keyboard.type('erika@example.org');
+    await expect(d.locator('#planer-anfrage-email')).toHaveValue('erika@example.org');
+    await expect(d.locator('#planer-anfrage-email')).toBeFocused();
 
     await fuelleFormular(page);
     await d.locator('[data-anfrage-weiter]').click();
     await expect(d.locator('[data-anfrage-uebersicht]')).toBeVisible({ timeout: 120_000 });
     const zeilen = d.locator('[data-anfrage-dateien] li');
-    await expect(zeilen).toHaveCount(7);
+    await expect(zeilen).toHaveCount(6);
     await expect(zeilen.nth(0)).toContainText('raumplan.glb');
-    await expect(zeilen.nth(2)).toContainText('raumplan-zusammenfassung.pdf');
-    await expect(zeilen.nth(3)).toContainText('Iso-Ansicht');
+    await expect(zeilen.nth(1)).toContainText('raumplan-projekt.json');
+    await expect(zeilen.nth(2)).toContainText('Iso-Ansicht');
+    await expect(d.locator('[data-anfrage-dateien]')).not.toContainText('.pdf');
+    await expect(d.locator('[data-anfrage-pdf-hinweis]')).toContainText('RAUMSTROM erstellt sie');
+    const [pdfDownload] = await Promise.all([page.waitForEvent('download'), d.locator('[data-anfrage-pdf]').click()]);
+    expect(pdfDownload.suggestedFilename()).toBe('raumplan-zusammenfassung.pdf');
+    expect(readFileSync(await pdfDownload.path()).subarray(0, 5).toString()).toBe('%PDF-');
     await expect(d.locator('[data-anfrage-summe]')).toContainText('höchstens 24 MB');
     // nothing sent yet
     expect(anfrage).toBeNull();
@@ -195,7 +216,7 @@ test.describe('Raumplaner: Export und Absenden', () => {
     const t = teile(req!);
     expect(t.map((x) => x.name)).toEqual([
       'name', 'email', 'telefon', 'ort', 'objektart', 'zeitraum', 'nachricht', 'kenntnisnahme', 'altcha', 'csrf', 'website',
-      'modell', 'projekt', 'zusammenfassung', 'renders', 'renders', 'renders', 'renders',
+      'modell', 'projekt', 'renders', 'renders', 'renders', 'renders',
     ]);
     const feld = (n: string) => t.find((x) => x.name === n)!;
     expect(feld('kenntnisnahme').daten.toString()).toBe('ja');
@@ -207,9 +228,6 @@ test.describe('Raumplaner: Export und Absenden', () => {
     expect(glb.readUInt32LE(8)).toBe(glb.length);
     const gltf = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString());
     expect(gltf.extensionsRequired).toContain('EXT_meshopt_compression');
-    const pdf = feld('zusammenfassung').daten;
-    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
-    expect(pdf.subarray(-1024).toString('latin1')).toContain('%%EOF');
     expect(JSON.parse(feld('projekt').daten.toString()).version).toBe(2);
     const renders = t.filter((x) => x.name === 'renders');
     expect(renders.map((r) => r.dateiname)).toEqual(['iso.webp', 'draufsicht.webp', 'perspektive-1.webp', 'perspektive-2.webp']);
@@ -239,6 +257,25 @@ test.describe('Raumplaner: Export und Absenden', () => {
     await expect(page.locator('[data-viewer]')).toHaveAttribute('data-viewer-art', 'json');
     await expect(page.locator('[data-viewer-info]')).toContainText('Wohnzimmer');
     await bild(page, 'viewer-json');
+    // checked before loading: oversized and foreign files are rejected with a message
+    await page.setInputFiles('[data-viewer-datei]', { name: 'gross.glb', mimeType: 'model/gltf-binary', buffer: Buffer.concat([glb.subarray(0, 12), Buffer.alloc(9 * 1024 * 1024)]) });
+    await expect(page.locator('[data-viewer]')).toHaveAttribute('data-viewer-zustand', 'fehler');
+    await expect(page.locator('[data-viewer-status]')).toContainText('zu groß');
+    // GLB bomb: huge accessor.count (three would allocate gigabytes), container otherwise valid
+    const jl = glb.readUInt32LE(12);
+    const bj = JSON.parse(glb.subarray(20, 20 + jl).toString());
+    bj.accessors[0].count = 2 ** 28;
+    let neuJson = Buffer.from(JSON.stringify(bj));
+    neuJson = Buffer.concat([neuJson, Buffer.alloc((4 - (neuJson.length % 4)) % 4, 0x20)]);
+    const kopf = Buffer.alloc(20);
+    kopf.write('glTF', 0, 'latin1');
+    kopf.writeUInt32LE(2, 4);
+    kopf.writeUInt32LE(glb.length - jl + neuJson.length, 8);
+    kopf.writeUInt32LE(neuJson.length, 12);
+    kopf.writeUInt32LE(0x4e4f534a, 16);
+    const bombe = Buffer.concat([kopf, neuJson, glb.subarray(20 + jl)]);
+    await page.setInputFiles('[data-viewer-datei]', { name: 'bombe.glb', mimeType: 'model/gltf-binary', buffer: bombe });
+    await expect(page.locator('[data-viewer-status]')).toContainText('Grenzen');
     expect(uploads, 'Viewer lädt nichts hoch').toEqual([]);
     await pruefenViewer();
   });
@@ -263,23 +300,55 @@ test.describe('Raumplaner: Export und Absenden', () => {
     await pruefen();
   });
 
-  test('Absenden gegen die echte Route: Server nimmt alle erzeugten Dateien an', async ({ page, baseURL }) => {
+  test('Absenden gegen die echte Route: 200, Mail an RAUMSTROM mit den im Browser erzeugten Dateien', async ({ page, baseURL, request }, info) => {
     test.setTimeout(180_000);
     const pruefen = await beobachten(page, baseURL!);
+    const marker = randomUUID();
+    const email = `e2e-${marker.slice(0, 8)}@example.org`;
+    // own client address (TRUST_PROXY in E2E) so the in-memory limits of other tests do not interfere
+    await page.setExtraHTTPHeaders({ 'x-forwarded-for': `10.77.${info.project.name === 'chromium' ? 1 : 2}.${(Date.now() >> 8) & 255}` });
     await mitVorlage(page, '1-zimmer');
     await page.click('[data-planer-senden]');
-    await fuelleFormular(page);
+    await fuelleFormular(page, { email, nachricht: `Kennung ${marker}` });
     const d = page.locator('dialog.anfrage-dialog');
     await d.locator('[data-anfrage-weiter]').click();
     await expect(d.locator('[data-anfrage-absenden]')).toBeVisible({ timeout: 120_000 });
     const [antwort] = await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/planner/submit'), { timeout: 120_000 }), d.locator('[data-anfrage-absenden]').click()]);
     const json = (await antwort.json()) as { ok: boolean; fehler?: Record<string, string>; nachricht?: string };
-    // 200: mailed (Mailpit with SMTP running). 502: every check passed, only the SMTP delivery failed
-    // (E2E_MAILPIT=extern with an HTTP-only stub). Never a field error or 4xx for the generated files.
-    expect(json.fehler, JSON.stringify(json)).toBeUndefined();
-    expect([200, 502], JSON.stringify(json)).toContain(antwort.status());
-    if (antwort.status() === 200) await expect(d.locator('[data-anfrage-fertig]')).toBeVisible();
-    else await expect(d.locator('[data-anfrage-fehler]')).toContainText('konnte gerade nicht gesendet werden');
+    // E2E always runs with an SMTP server (Mailpit in CI, or E2E_MAILPIT=extern): only 200 counts
+    expect(antwort.status(), JSON.stringify(json)).toBe(200);
+    expect(json).toEqual({ ok: true });
+    await expect(d.locator('[data-anfrage-fertig]')).toBeVisible();
+
+    const [anfrage] = await mails(request, `to:"${TEST_EMPFAENGER}" ${marker}`);
+    const namen = anfrage!.Attachments.map((a) => a.FileName);
+    expect(namen.filter((n) => n.endsWith('.glb'))).toHaveLength(1);
+    expect(namen.filter((n) => n.endsWith('.webp'))).toHaveLength(4);
+    expect(namen.filter((n) => n.endsWith('.json'))).toHaveLength(1);
+    // the PDF in the mail is the server's own (generated from the project JSON), not an upload
+    expect(namen.filter((n) => n.endsWith('.pdf'))).toHaveLength(1);
+    const [best] = await mails(request, `to:"${email}"`);
+    expect(best!.Text).not.toContain(marker);
     await pruefen();
   });
 });
+
+interface MailpitNachricht {
+  Text: string;
+  Attachments: { FileName: string; ContentType: string }[];
+}
+
+async function mails(request: APIRequestContext, query: string): Promise<MailpitNachricht[]> {
+  let liste: { ID: string }[] = [];
+  await expect
+    .poll(
+      async () => {
+        const r = await request.get(`${MAILPIT_API}/api/v1/search`, { params: { query } });
+        liste = ((await r.json()) as { messages: { ID: string }[] }).messages ?? [];
+        return liste.length;
+      },
+      { timeout: 20_000 },
+    )
+    .toBe(1);
+  return Promise.all(liste.map(async (m) => (await (await request.get(`${MAILPIT_API}/api/v1/message/${m.ID}`)).json()) as MailpitNachricht));
+}

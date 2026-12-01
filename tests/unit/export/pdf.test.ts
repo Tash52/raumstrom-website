@@ -10,7 +10,6 @@ import { formatFlaeche } from '../../../src/lib/geometry/index.ts';
 import { NUR_VISUALISIERUNG } from '../../../src/lib/materials/index.ts';
 import { HINWEIS_PLANUNG, erzeugeZusammenfassung } from '../../../src/lib/export/pdf/zusammenfassung.ts';
 import { textBreite, umbrechen, winAnsi } from '../../../src/lib/export/pdf/schrift.ts';
-import { eingebetteteSchriften } from '../../../src/lib/export/pdf/schriften-eingebettet.ts';
 import { beispielProjekt, pdfKlartext, schriften } from './hilfen.ts';
 
 // Active or external PDF names that must never appear (the former contract list plus the server's extras);
@@ -87,11 +86,9 @@ describe('PDF-Zusammenfassung', () => {
     expect(text).toContain('Elektro-Stückliste');
   });
 
-  it('läuft wie im Node-Server: eingebettete Schriften, injizierter Deflate, ohne DOM', async () => {
+  it('läuft wie im Node-Server: Schriften als Bytes, injizierter Deflate, ohne DOM', async () => {
     expect(typeof (globalThis as { document?: unknown }).document).toBe('undefined');
-    const s = eingebetteteSchriften();
-    expect(s.regular).toEqual(schriften.regular);
-    expect(s.bold).toEqual(schriften.bold);
+    const s = schriften;
     let aufrufe = 0;
     const deflate = async (d: Uint8Array) => {
       aufrufe++;

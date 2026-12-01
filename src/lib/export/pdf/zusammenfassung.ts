@@ -3,8 +3,8 @@
 // elektroGesamt), floor plan with electrical symbols (short codes), customer message, furniture marked
 // "nur Visualisierung". Pure TS without DOM, runs in the browser (local download) and in the Node server
 // (the server builds the PDF for the mail itself from the checked project JSON; the client no longer
-// uploads one). Fonts are passed in as bytes (browser: fetched from /_astro/, server:
-// eingebetteteSchriften() from ./schriften-eingebettet.ts, tests: fs); deflate is injectable
+// uploads one). Fonts are passed in as bytes (browser: fetched from /_astro/, server: bundled via
+// ?inline, tests: fs); deflate is injectable
 // (default CompressionStream, available in browsers and Node >= 18; null = uncompressed).
 import { type Projekt, formatFlaeche, raumHoehe } from '../../geometry/index.ts';
 import { elektroGesamt, elektroStueckliste } from '../../electro/index.ts';
