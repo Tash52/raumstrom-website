@@ -6,6 +6,8 @@ import { AUSGABE, BASE_URL, DIST, LAUF_ID, PORT } from './tests/e2e/lauf.ts';
 // Build first: npm run build:staging (identical Astro build, launch check relaxed).
 // Port, run ID and build copy per run: tests/e2e/lauf.ts (E2E_PORT, E2E_DIST).
 const TEST_SECRET = 'e2e-only-0123456789abcdef0123456789abcdef';
+// Server refuses identical ALTCHA/CSRF secrets (server/env.mjs, P8-I-3).
+const TEST_CSRF_SECRET = 'e2e-only-csrf-fedcba9876543210fedcba9876543210';
 // Mailpit (Docker) for the contact form, started in globalSetup; STARTTLS with a throwaway test CA.
 const { cert: MAILPIT_CA } = mailpitZertifikat();
 
@@ -35,7 +37,7 @@ export default defineConfig({
       RAUMSTROM_LAUF_ID: LAUF_ID,
       RAUMSTROM_DIST: DIST,
       ALTCHA_HMAC_KEY: TEST_SECRET,
-      CSRF_SECRET: TEST_SECRET,
+      CSRF_SECRET: TEST_CSRF_SECRET,
       // Lets the contact tests use their own X-Forwarded-For per test, so the per-client rate limit
       // (in memory) does not hit the shared 127.0.0.1. Production default stays false.
       TRUST_PROXY: 'true',

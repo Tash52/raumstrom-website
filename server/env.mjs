@@ -43,6 +43,10 @@ export const envSchema = z.object({
   DKIM_SELECTOR: z.string().optional(),
   /** Only needed when features.floorplan_ai is true (Phase 6). */
   MISTRAL_API_KEY: z.string().optional(),
+}).refine((e) => e.ALTCHA_HMAC_KEY !== e.CSRF_SECRET, {
+  // P8-I-3: one secret per purpose. The message names only the variables, never the values.
+  path: ['CSRF_SECRET'],
+  message: 'muss sich von ALTCHA_HMAC_KEY unterscheiden',
 });
 
 /** Names of variables an operator must set (used by the launch check and .env.example). */

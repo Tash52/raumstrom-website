@@ -39,6 +39,22 @@ export function clientIp(req, trustProxy) {
   return normalizeIp(req.socket?.remoteAddress) ?? 'unbekannt';
 }
 
+/** host[:port] as in RFC 9110 Host (DNS name, IPv4 or [IPv6]); no userinfo, path or list. */
+const HOST_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*|\[[0-9a-f:.]+\])(?::\d{1,5})?$/i;
+
+/**
+ * X-Forwarded-Host reduced to one trustworthy value (P8-I-1): like X-Forwarded-For, a proxy that
+ * appends adds its own value last, earlier entries are client-controlled. Returns the last entry
+ * if it is a syntactically valid host, otherwise undefined (header is then dropped, Host applies).
+ * @param {string | string[] | undefined} raw
+ */
+export function forwardedHost(raw) {
+  const value = Array.isArray(raw) ? raw.join(',') : raw;
+  const last = value?.split(',').map((s) => s.trim()).filter(Boolean).at(-1);
+  if (!last || last.length > 255 || !HOST_RE.test(last)) return undefined;
+  return last.toLowerCase();
+}
+
 /**
  * Prepares the Node request before Astro builds its Request from it (mutates req.headers).
  * @param {import('node:http').IncomingMessage} req
@@ -48,6 +64,11 @@ export function prepareProxyHeaders(req, { trustProxy }) {
   const ip = clientIp(req, trustProxy);
   for (const name of Object.keys(req.headers)) {
     if (name === CLIENT_IP_HEADER || (!trustProxy && isProxyHeader(name))) delete req.headers[name];
+  }
+  if (trustProxy && req.headers['x-forwarded-host'] !== undefined) {
+    const host = forwardedHost(req.headers['x-forwarded-host']);
+    if (host) req.headers['x-forwarded-host'] = host;
+    else delete req.headers['x-forwarded-host'];
   }
   req.headers[CLIENT_IP_HEADER] = ip;
   return ip;
