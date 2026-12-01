@@ -28,6 +28,12 @@ ARG BUILD_SCRIPT=build
 # Optional for builds without network: LAUNCH_DNS=aus skips the mail DNS check (then check once with network).
 ARG LAUNCH_DNS
 ENV LAUNCH_DNS=${LAUNCH_DNS}
+# Secrets are never part of the image (.dockerignore excludes .env*): the launch check therefore does not
+# require them at build time (LAUNCH_SECRETS=laufzeit, logic in scripts/check-launch.mjs, architect). They are
+# checked fail-secure at runtime instead: server/server.mjs exits on start if ALTCHA_HMAC_KEY, CSRF_SECRET,
+# SMTP_* or MAIL_FROM are missing, too short or placeholders (server/env.mjs).
+ARG LAUNCH_SECRETS=laufzeit
+ENV LAUNCH_SECRETS=${LAUNCH_SECRETS}
 RUN npm run ${BUILD_SCRIPT}
 
 # ---- 2: production dependencies only --------------------------------------------------------------------

@@ -16,6 +16,8 @@ import { altchaSchluessel, erzeugeChallenge } from '../../src/lib/security/altch
 import { PLANER_MAX_BODY, type ApiKontext } from '../../src/lib/security/api.ts';
 import { erzeugeCsrfToken } from '../../src/lib/security/csrf.ts';
 import { verarbeitePlaner } from '../../src/lib/security/planer-ablauf.ts';
+import { verarbeiteKontakt } from '../../src/lib/security/kontakt-ablauf.ts';
+import { KONTAKT_MAX_TEILE } from '../../src/lib/security/api.ts';
 import { PLANER_MELDUNG, pruefePlanerDateiLimits, validierePlaner, zerlegePlaner } from '../../src/lib/security/planer-validierung.ts';
 import { ableiten } from '../../src/lib/security/schluessel.ts';
 import { aussichtslos, Annahme, ByteBudget, SpeicherBudget, type Lesevorgang } from '../../src/lib/security/speicher.ts';
@@ -346,6 +348,20 @@ describe('Teil-Zähler (P6-M-1)', () => {
       expect(z.teile).toBe(2);
     }
   });
+  it('contact form: 400 above KONTAKT_MAX_TEILE, before CSRF', async () => {
+    const teil = '--zz\r\nContent-Disposition: form-data; name="fotos"; filename=""\r\nContent-Type: application/octet-stream\r\n\r\n\r\n';
+    const anfrage = (n: number) =>
+      new Request('http://localhost/api/contact', {
+        method: 'POST',
+        body: teil.repeat(n) + '--zz--\r\n',
+        headers: { origin: 'http://127.0.0.1:4399', host: '127.0.0.1:4399', 'sec-fetch-site': 'same-origin', accept: 'application/json', 'content-type': 'multipart/form-data; boundary=zz' },
+      });
+    const d = (i: number) => ({ kontext: kontext(), firma, anliegen: new Map<string, string>(), sende: async () => {}, socketAdresse: `192.0.2.${230 + i}` });
+    expect(KONTAKT_MAX_TEILE).toBe(16);
+    expect((await verarbeiteKontakt(anfrage(40_000), d(0))).status).toBe(400);
+    expect((await verarbeiteKontakt(anfrage(KONTAKT_MAX_TEILE), d(1))).status).toBe(403);
+  });
+
   it('leseBody stops early above the limit', async () => {
     const teil = '--q\r\nContent-Disposition: form-data; name="a"\r\n\r\nx\r\n';
     const ok = await leseBody(new Request('http://a/', { method: 'POST', body: teil.repeat(3) + '--q--' }), { maxBytes: 1e6, maxDauerMs: 5000, minBytesProS: 0, schonfristMs: 5000 }, undefined, { boundary: 'q', max: 3 });
