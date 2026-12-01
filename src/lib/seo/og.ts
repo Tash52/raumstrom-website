@@ -15,15 +15,15 @@ const STROM = '#C5F01E';
 
 const wurzel = (...teile: string[]) => path.resolve(process.cwd(), ...teile);
 const schrift = (datei: string): Font => {
-  const f = create(readFileSync(wurzel('src/assets/fonts', datei)));
+  const f = create(readFileSync(wurzel(datei)));
   if (f.isCollection) throw new Error(`${datei}: Schriftsammlung nicht unterstützt`);
   return f;
 };
 
 let archivo: Font | undefined;
 let plex: Font | undefined;
-const titelSchrift = () => (archivo ??= schrift('archivo/archivo-var-latin.woff2').getVariation({ wght: 800 }));
-const monoSchrift = () => (plex ??= schrift('ibm-plex-mono/IBMPlexMono-Medium-Latin1.woff2'));
+const titelSchrift = () => (archivo ??= schrift('src/lib/seo/fonts/Archivo-ExtraBold-Latin.woff2'));
+const monoSchrift = () => (plex ??= schrift('src/assets/fonts/ibm-plex-mono/IBMPlexMono-Medium-Latin1.woff2'));
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const zahl = (n: number) => String(Math.round(n * 100) / 100);
@@ -103,7 +103,9 @@ export function karteSvg(k: OgKarte): string {
   const logoSkala = 1.3;
   const { groesse, zeilen } = titelLayout(titelSchrift(), k.titel, OG_BREITE - 2 * rand);
   const hoeheZeile = groesse * 1.08;
-  const start = 330 - ((zeilen.length - 1) * hoeheZeile) / 2 + (zeilen.length === 3 ? 20 : 0);
+  // title block centred between kicker (y 190) and cable line (y 530)
+  const blockHoehe = (zeilen.length - 1) * hoeheZeile + groesse * 0.72;
+  const start = 225 + (290 - blockHoehe) / 2 + groesse * 0.72;
   const titel = zeilen.map((z, i) => textAlsPfade(titelSchrift(), z, groesse, rand, start + i * hoeheZeile, KALK)).join('');
   const kicker = textAlsPfade(monoSchrift(), k.kicker.toUpperCase(), 24, rand, 190, STROM, 3);
   const fuss = textAlsPfade(monoSchrift(), k.fuss, 24, rand, 586, KALK, 1);

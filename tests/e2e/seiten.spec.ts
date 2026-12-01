@@ -37,8 +37,9 @@ for (const pfad of ROUTEN) {
   });
 }
 
-test('Unbekannte Seiten: 404 mit eigener Seite, Ratgeber und Regionen ohne Seite', async ({ request }) => {
-  for (const p of ['/gibt-es-nicht/', '/ratgeber/', '/region/schweinfurt/']) {
+// Ratgeber and regional pages (drafts exist in the staging build only, noindex): tests/e2e/seo.spec.ts.
+test('Unbekannte Seiten: 404 mit eigener Seite', async ({ request }) => {
+  for (const p of ['/gibt-es-nicht/', '/ratgeber/gibt-es-nicht/', '/region/gibt-es-nicht/']) {
     const res = await request.get(p);
     expect(res.status(), p).toBe(404);
   }

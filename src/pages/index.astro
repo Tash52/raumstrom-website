@@ -14,7 +14,9 @@ import Markdown from '../components/sections/Markdown.astro';
 import HeroVisual from '../components/sections/HeroVisual.astro';
 import SaeulenJourney from '../components/sections/SaeulenJourney.astro';
 import WandSlider from '../components/sections/WandSlider.astro';
+import Querverweise from '../components/seo/Querverweise.astro';
 import { getGewerke } from '../lib/content/index.ts';
+import { getRegionen, getStartKnoten } from '../lib/seo/daten.ts';
 import { abschnitt, getFirma, getLeistungen, getSeite, SAEULEN_TEXT } from '../components/sections/seiten.ts';
 
 const seite = await getSeite('start');
@@ -34,8 +36,11 @@ const ablauf = abschnitt(seite, 'ablauf');
 const ablaufSchritte = parseAblaufListe(ablauf.text, 'pages/start.md, Abschnitt "ablauf"');
 const planer = abschnitt(seite, 'raumplaner-teaser');
 const region = abschnitt(seite, 'region');
+// SEO: business node (@id) + WebSite; links to regional pages only if they are generated.
+const jsonld = await getStartKnoten(Astro.site!.origin, seite.data.meta_description);
+const regionen = await getRegionen();
 ---
-<BaseLayout title={seite.data.meta_title} description={seite.data.meta_description}>
+<BaseLayout title={seite.data.meta_title} description={seite.data.meta_description} jsonld={jsonld}>
   <section class="hero flaeche-graphit" aria-labelledby="hero-titel">
     <div class="container hero-inner">
       <div class="hero-text">
@@ -94,6 +99,7 @@ const region = abschnitt(seite, 'region');
   <Section id={region.id} titel={region.titel} leitung>
     <Markdown text={region.text} />
   </Section>
+  <Querverweise id="orte" titel="Orte im Einzugsgebiet" flaeche="kalk-tief" links={regionen.map((r) => ({ text: r.data.ort, href: `/region/${r.id}/` }))} />
 
   <CtaBand titel={`Ein Ansprechpartner für Ihr Vorhaben`} text={`${firma.name} plant, koordiniert und führt aus. Schildern Sie uns, was Sie vorhaben.`} />
 </BaseLayout>

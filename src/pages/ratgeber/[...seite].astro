@@ -1,32 +1,59 @@
 ---
-// Ratgeber. Exists only with features.ratgeber_anzeigen = true (no static path otherwise, so no page and no
-// link). Index at /ratgeber/, articles at /ratgeber/<id>/. Articles are written in phase 7 (collection is empty).
-import { getCollection } from 'astro:content';
+// Ratgeber. Production: only with features.ratgeber_anzeigen = true and entwurf: false. Staging: every
+// article incl. drafts (banner, noindex, rules in src/lib/seo/seiten.ts). Index at /ratgeber/ (only if at
+// least one article exists), articles at /ratgeber/<id>/.
+import type { CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Karte from '../../components/base/Karte.astro';
 import Section from '../../components/base/Section.astro';
 import CtaBand from '../../components/sections/CtaBand.astro';
 import Entwurfsbanner from '../../components/sections/Entwurfsbanner.astro';
 import Seitenkopf from '../../components/sections/Seitenkopf.astro';
-import { getFeatures, sichtbar } from '../../components/sections/seiten.ts';
+import { getFeatures, getLeistungen } from '../../components/sections/seiten.ts';
 import { ohneKommentare } from '../../components/sections/markdown.ts';
+import Querverweise from '../../components/seo/Querverweise.astro';
+import { autorName, getRatgeber, getSeoBasis, OG_STANDARD, ogPfad } from '../../lib/seo/daten.ts';
+import { absolut, article, echt } from '../../lib/seo/jsonld.ts';
+import { ratgeberNoindex } from '../../lib/seo/seiten.ts';
 
 export async function getStaticPaths() {
-  if (!(await getFeatures()).ratgeber_anzeigen) return [];
-  const artikel = (await getCollection('ratgeber', ({ data }) => sichtbar(data.entwurf))).sort((a, b) => (b.data.veroeffentlicht?.valueOf() ?? 0) - (a.data.veroeffentlicht?.valueOf() ?? 0));
+  const artikel = await getRatgeber();
+  if (artikel.length === 0) return [];
   return [
     { params: { seite: undefined }, props: { artikel, aktuell: null } },
     ...artikel.map((a) => ({ params: { seite: a.id }, props: { artikel, aktuell: a } })),
   ];
 }
-const { artikel, aktuell } = Astro.props as { artikel: Awaited<ReturnType<typeof getCollection<'ratgeber'>>>; aktuell: Awaited<ReturnType<typeof getCollection<'ratgeber'>>>[number] | null };
+const { artikel, aktuell } = Astro.props as { artikel: CollectionEntry<'ratgeber'>[]; aktuell: CollectionEntry<'ratgeber'> | null };
+const flag = (await getFeatures()).ratgeber_anzeigen;
+const site = Astro.site!.origin;
+const basis = await getSeoBasis();
+const autor = aktuell ? await autorName(aktuell.data.autor) : null;
+const leistungen = aktuell ? (await getLeistungen()).filter((l) => aktuell.data.leistungen.includes(l.id)) : [];
+const indexNoindex = artikel.every((a) => ratgeberNoindex(a, flag));
+const jsonld = aktuell
+  ? [
+      article({
+        ...basis,
+        site,
+        titel: aktuell.data.titel,
+        beschreibung: aktuell.data.meta_description,
+        url: absolut(site, `/ratgeber/${aktuell.id}/`),
+        bildUrl: absolut(site, ogPfad('ratgeber', aktuell.id)),
+        veroeffentlicht: aktuell.data.veroeffentlicht,
+        aktualisiert: aktuell.data.aktualisiert,
+        autorName: autor,
+      }),
+    ]
+  : [];
 const datum = (d: Date) => d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
 ---
 {
   aktuell ? (
-    <BaseLayout title={aktuell.data.meta_title} description={aktuell.data.meta_description}>
-      <Entwurfsbanner entwurf={aktuell.data.entwurf} />
+    <BaseLayout title={aktuell.data.meta_title} description={aktuell.data.meta_description} noindex={ratgeberNoindex(aktuell, flag)} ogTyp="article" ogBild={ogPfad('ratgeber', aktuell.id)} ogBildAlt={aktuell.data.titel} jsonld={jsonld}>
+      <Entwurfsbanner entwurf={aktuell.data.entwurf || !flag} text={aktuell.data.entwurf ? undefined : 'Der Ratgeber ist im Produktions-Build ausgeblendet, solange der Schalter „Ratgeber anzeigen“ aus ist.'} />
       <Seitenkopf titel={aktuell.data.titel} pfad={[{ text: 'Ratgeber', href: '/ratgeber/' }, { text: aktuell.data.titel }]}>
+        {echt(autor) && <p class="t-mono">Von {autor}</p>}
         {(aktuell.data.aktualisiert ?? aktuell.data.veroeffentlicht) && <p class="t-mono">Aktualisiert: {datum((aktuell.data.aktualisiert ?? aktuell.data.veroeffentlicht)!)}</p>}
       </Seitenkopf>
       <section class="artikel" aria-label={aktuell.data.titel}>
@@ -42,21 +69,19 @@ const datum = (d: Date) => d.toLocaleDateString('de-DE', { day: '2-digit', month
           )}
         </div>
       </section>
+      <Querverweise id="leistungen-zum-ratgeber" titel="Passende Leistungen" flaeche="kalk-tief" links={leistungen.map((l) => ({ text: l.data.titel, href: `/leistungen/${l.id}/` }))} />
       <CtaBand />
     </BaseLayout>
   ) : (
-    <BaseLayout title="Ratgeber | RAUMSTROM" description="Fachwissen zu Renovierung, Elektro-Modernisierung und Wallbox von RAUMSTROM.">
+    <BaseLayout title="Ratgeber | RAUMSTROM" description="Fachwissen zu Renovierung, Elektro-Modernisierung und Wallbox von RAUMSTROM." noindex={indexNoindex} ogBild={OG_STANDARD}>
+      {indexNoindex && <Entwurfsbanner entwurf={true} text="Diese Übersicht enthält nur Entwürfe oder ist im Produktions-Build ausgeblendet." />}
       <Seitenkopf titel="Ratgeber" pfad={[{ text: 'Ratgeber' }]} lead="Fachwissen zu Renovierung, Elektro und Ladeinfrastruktur." />
       <Section id="artikel" titel="Alle Artikel" leitung>
-        {artikel.length === 0 ? (
-          <p>Die ersten Artikel folgen in Kürze.</p>
-        ) : (
-          <div class="liste">
-            {artikel.map((a) => (
-              <Karte titel={a.data.titel} href={`/ratgeber/${a.id}/`}>{a.data.meta_description}</Karte>
-            ))}
-          </div>
-        )}
+        <div class="liste">
+          {artikel.map((a) => (
+            <Karte titel={a.data.titel} href={`/ratgeber/${a.id}/`}>{a.data.meta_description}</Karte>
+          ))}
+        </div>
       </Section>
       <CtaBand />
     </BaseLayout>
