@@ -26,7 +26,7 @@ Pflege: `architect` (Server, Launch-Check). Das Dockerfile pflegt `backend-api`.
 ## Netz und Proxy
 - Reverse-Proxy mit TLS davor, setzt `Host` und `X-Forwarded-Proto: https`; dann `TRUST_PROXY=true`. Ohne Proxy `TRUST_PROXY=false` (der Server entfernt dann alle `X-Forwarded-*`/`Forwarded`).
 - Mit `TRUST_PROXY=true` glaubt der Server diesen Headern (P8-I-1). Der Proxy muss sie daher **selbst setzen und Client-Werte überschreiben**, nie anhängen oder durchreichen:
-  - `X-Forwarded-Host` = Host der Anfrage (Astro nimmt den ersten Wert für den Herkunfts-Check; ein durchgereichter Client-Wert schwächt diese Prüfung).
+  - `X-Forwarded-Host` = Host der Anfrage (der Server behält bei mehreren Werten nur den letzten gültigen, eine Liste lehnt der Herkunfts-Check ab; einen einzelnen, unverändert durchgereichten Client-Wert kann der Server aber nicht erkennen).
   - `X-Forwarded-Proto` = `https`.
   - `X-Forwarded-For` = Adresse des Clients. Der Server nimmt den letzten Eintrag; Überschreiben ist am sichersten, Anhängen (`$proxy_add_x_forwarded_for`) bleibt korrekt, solange genau dieser eine Proxy davor steht.
   - `Forwarded` (RFC 7239) leeren, `X-Forwarded-Port`/`-Prefix` nicht vom Client übernehmen.

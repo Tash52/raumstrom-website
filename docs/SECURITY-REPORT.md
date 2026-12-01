@@ -1022,3 +1022,105 @@ Stand `828835c` (Staging-Build des Orchestrators, Kopie `dist-sec`, Port 4611, `
 - **backend-api:** P8-I-1 (optional), P8-I-3, P8-I-5.
 - **Betreiber:** ZAP-Baseline und Container-Lauf.
 - Nachtest P8-L-1 durch security-auditor: `RAUMSTROM_STAGING=1 npm run build` darf keinen Staging-Build mehr erzeugen.
+
+### Phase 8 – Nachprüfung
+
+- **Stand:** main `6cf0a58`.
+  - Staging: Build des Orchestrators (Kopie `dist-audit2` im Scratchpad), Server auf Port 4411.
+  - Produktionspfad: eigene Kopie per `git archive 6cf0a58`, Server auf Port 4414.
+  - Umgebung wie im Gesamtaudit: `TRUST_PROXY=true`, Test-Secrets, Mail-Emulator mit STARTTLS.
+- Projektcode und Git-Stand sind unverändert. Skripte liegen unter `scratchpad/sec/re/`.
+
+#### Urteil
+
+**Bestanden. Es sind keine High- und keine Medium-Befunde offen.**
+
+- P8-L-1 ist behoben.
+- P8-I-2 bis P8-I-5 sind behoben.
+- P8-I-1 ist für Mehrfachwerte behoben. Der Rest hängt wie bewertet an der Proxy-Konfiguration (Info).
+- Neu ist nur 1 Info: ein Doku-Satz ist veraltet.
+
+| ID | Ergebnis | Beleg |
+|---|---|---|
+| P8-L-1 | **behoben** | Siehe unten |
+| P8-I-1 | **teilweise behoben, Rest akzeptiert (Info)** | Siehe unten |
+| P8-I-2 | **behoben** | Allowlist `[]`. `npm run audit`: critical/high/moderate/low 0. `bewerteAudit` liefert für einen nicht gemeldeten Eintrag eine Warnung und `failed:false`. Eine abgelaufene Ausnahme sowie ein critical-Befund ohne Ausnahme ergeben `failed:true`. Die Warnung entfällt nur bei `--omit=dev` (`scripts/audit.mjs:33`), das ist sinnvoll |
+| P8-I-3 | **behoben** | Gleiche Werte → Exit 1, Meldung `CSRF_SECRET: muss sich von ALTCHA_HMAC_KEY unterscheiden`, der Schlüsselwert kommt 0-mal im Log vor (`server/env.mjs:46-50`) |
+| P8-I-4 | **behoben (statisch)** | `compose.test.yml:10` mit Tag und `@sha256:` (64 Hex-Zeichen). `dependabot.yml` hat Ökosystem `docker-compose`, `tests/unit/images-gepinnt.test.ts` ist grün. Ob der Digest stimmt, ist nicht prüfbar (kein Daemon, Docker Hub nicht freigegeben) |
+| P8-I-5 | **behoben** | `/_astro/archivo-*.ttf` → `Content-Type: font/ttf` mit `nosniff` (`server/static.mjs:22-24`) |
+
+#### P8-L-1 · Staging-Variable
+
+Geprüft in einer Repo-Kopie, nicht im Hauptcheckout:
+
+- `RAUMSTROM_STAGING=1 npm run build` bricht in `check-launch.mjs` ab (Exit 1, „Produktions-Build abgebrochen: RAUMSTROM_STAGING=…").
+  - Der Abbruch kommt vor dem Launch-Check, also unabhängig von Platzhaltern.
+  - Dasselbe gilt für die Werte `true` und `0`. Das ist streng, aber fail-secure.
+- `RAUMSTROM_STAGING=1 node scripts/astro.mjs build` (Launch-Check umgangen) warnt „aus der Umgebung ignoriert" und erzeugt einen Produktions-Build:
+  - kein `/styleguide/` (Log: „nicht im Produktions-Build"), keine Ratgeber und Regionen
+  - `robots.txt` mit `Allow: /`
+  - `allowedDomains` nur `https://raumstrom.de` und `www`, ohne `localhost` (im Bundle steht `localhost` nur in Astro-Fallbackcode)
+  - Die HTML-Liste (30 Dateien) ist identisch mit dem früheren Prod-Build.
+  - `impressum`, `datenschutz` und `agb` sind byte-gleich, Entwürfe also nicht gerendert.
+- Live auf 4414:
+  - `/keystatic`, `/keystatic/`, `/api/keystatic`, `/api/keystatic/tree`, `/styleguide/` und `/ratgeber/` → 404
+  - Kein `keystatic`-String in `dist`.
+- Herkunft im Prod-Build über den simulierten Proxy: `raumstrom.de` → 200, fremd → 403, `127.0.0.1` → 403.
+- Unit-Tests: `staging-variable`, `audit`, `backend-api-p8i` und `images-gepinnt` ergeben 19/19 grün.
+- **Restpunkt (Vermutung, kein Befund):** Ein direkter Aufruf `npx astro build` ohne `scripts/astro.mjs` liest die Variable weiterhin (`astro.config.mjs:39`, `seiten.ts:6`). Das ist kein dokumentierter Weg. `Dockerfile` und CI nutzen nur npm-Skripte.
+
+#### P8-I-1 · X-Forwarded-Host
+
+Neues Verhalten:
+
+- `server/proxy.mjs:51-74` reduziert `X-Forwarded-Host` auf den letzten gültigen Eintrag.
+- `herkunft.ts:27-28` lehnt verbleibende Listen ab.
+
+Live (Origin `https://evil.example`, `Sec-Fetch-Site: same-origin`):
+
+- **Abgelehnt (403):**
+  - `evil.example, 127.0.0.1:4411` (Proxy hängt an)
+  - ungültige Werte `evil.example/x`, `a@evil.example`, `evil.example:443`, leer und `" , "` (diese fallen auf `Host` zurück)
+- **Angenommen (200):**
+  - XFH `evil.example` als einziger Wert
+  - `127.0.0.1:4411, evil.example`
+  - `EVIL.EXAMPLE`
+- **Doppelte Kopfzeilen (Rohsocket):** Node fügt sie zusammen, der Server nimmt den letzten Wert (`raumstrom.de`). Bei XFF ebenso der letzte Wert.
+- **ReDoS:** `HOST_RE` ist linear. 255-Zeichen-Worst-Cases brauchen ≤ 0,002 ms. Die Länge wird vor der Regex geprüft.
+
+Bewertung:
+
+- Mit einem Proxy, der überschreibt oder anhängt, kann der Client den Host nicht mehr bestimmen.
+- Reicht der Proxy den Client-Wert durch, bleibt der Stand des Gesamtaudits. Im Browser ist das nicht ausnutzbar: ein eigener XFH erzwingt einen Preflight, und `OPTIONS` liefert 405. Dahinter stehen weiter CSRF, ALTCHA und die Rate-Limits.
+- Die optionale Härtung (im Prod-Build nur feste Origins) ist nicht umgesetzt. Das bleibt akzeptiert.
+
+**P8-I-6 · Info (neu, Doku, architect):** `docs/DEPLOYMENT.md:29` sagt „Astro nimmt den ersten Wert für den Herkunfts-Check". Das stimmt seit `6cf0a58` nicht mehr: `server/proxy.mjs` reduziert auf den letzten Eintrag, Anhängen wäre damit auch für XFH korrekt. Fix: den Satz an `forwardedHost` anpassen. Die Empfehlung „überschreiben" bleibt richtig.
+
+#### Regression (belegt)
+
+- **Header/CSP:**
+  - Alle 226 Dateien in `dist-audit2/client` plus 10 Sonderpfade: HSTS, nosniff, DENY, Referrer, Permissions, COOP, CORP und CSP überall.
+  - Kein Cookie, kein `Server`-Header, kein CORS. Sonderpfade, Dotfiles und Keystatic → 404.
+  - 47 Seiten: jedes Inline-Skript und jeder Inline-Style per Hash erlaubt, 0 Abweichungen.
+  - `wasm-unsafe-eval` nur auf `/raumplaner/`, `/planer/ansehen/` und dem pdf.js-Worker; `blob:` nur auf `/raumplaner/`.
+- **Fremd-Requests:** Chromium auf 13 Seiten: 0 Fremd-Requests, 0 CSP-Meldungen.
+- **Kontakt-API:**
+  - Gültig → 200; `cross-site`/`same-site` → 403; fremder Origin → 403.
+  - CSRF-Replay → 403, ALTCHA-Replay → 422.
+  - CRLF, Adressliste, SVG, HTML als JPEG, Nachricht mit 4001 Zeichen → 422.
+  - `text/plain`, urlencoded, JSON → 415. GET/PUT/DELETE/PATCH/OPTIONS/PROPFIND → 405.
+  - Rate-Limits: `/api/csrf` und `/api/altcha` je 30 × 200, dann 429 (ein gefälschter erster XFF-Eintrag ändert daran nichts); Kontakt 5 × 403, dann 429.
+- **Planer-API:**
+  - Gültig → 200, fremder Origin → 403.
+  - 26 MiB chunked → 413. `zusammenfassung` und mehr als 22 Teile → 400.
+  - 3 Renders, kaputtes GLB, Projekt v3 und CRLF im Namen → 422. Ohne JSON-Accept → 406.
+  - Modus B: GET → 405, POST → 404.
+- **Kontakt 23 MiB / 26 MiB chunked:** 413.
+  - Bei 26 MiB meldet Node-`fetch` in 2 von 4 Läufen `EPIPE` statt 413. Das ist ein Client-Rennen mit dem gewollten frühen Schließen (`server/early-close.mjs`); im Browser war P6-I-3 bestanden.
+- **Logs:** nur Ereignisnamen, ohne IP, E-Mail oder Stack.
+- **Abhängigkeiten:** `npm run audit` 0, `licenses --check` ok (599).
+
+#### Rückgabe
+
+- **architect:** P8-I-6 (Satz in `DEPLOYMENT.md:29`). Kein Blocker.
+- **Betreiber:** wie im Gesamtaudit (ZAP-Baseline, Container-Lauf, Proxy-Prüfung nach `DEPLOYMENT.md`).

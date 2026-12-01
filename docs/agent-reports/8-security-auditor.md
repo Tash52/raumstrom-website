@@ -134,3 +134,25 @@ Hinweise zur Abdeckung:
 - **P8-I-3** (Info, backend-api): gleiche Werte für ALTCHA- und CSRF-Secret werden angenommen.
 - **P8-I-4** (Info, architect): Mailpit-Image ohne Digest.
 - **P8-I-5** (Info, backend-api): MIME-Typ für `.ttf` fehlt.
+
+## Phase 8 – Nachprüfung (`6cf0a58`)
+
+**Urteil: Es sind keine High- und keine Medium-Befunde offen.** Details stehen in `docs/SECURITY-REPORT.md`, Abschnitt „Phase 8 – Nachprüfung".
+
+- **P8-L-1 behoben:**
+  - `RAUMSTROM_STAGING=1 npm run build` bricht ab (Exit 1).
+  - `RAUMSTROM_STAGING=1 node scripts/astro.mjs build` erzeugt einen echten Prod-Build: kein Styleguide, keine Entwürfe, `robots.txt` erlaubt, `allowedDomains` ohne localhost, Rechtstexte byte-gleich mit dem früheren Prod-Build.
+  - Getestet in der Kopie `scratchpad/re-repo`.
+- **P8-I-1:** Mehrfachwerte behoben (es zählt der letzte gültige Eintrag). Ein einzelner durchgereichter Client-Wert bleibt proxyabhängig (Info, akzeptiert).
+- **P8-I-2 bis P8-I-5:** behoben (P8-I-4 nur statisch geprüft).
+- **Neue Änderungen geprüft:**
+  - `forwardedHost`/`HOST_RE` (linear, Länge vor der Regex geprüft, doppelte Kopfzeilen korrekt)
+  - `herkunft.ts` (Listen → 403, ungültige Werte fallen auf `Host` zurück)
+  - `staging.mjs` (`'0'` statt Löschen; Leser vergleichen `=== '1'`)
+  - Kein neuer Befund außer P8-I-6.
+- **Neu P8-I-6 (Info, architect):** `docs/DEPLOYMENT.md:29` beschreibt noch „erster Wert".
+- **Regression ohne Befund:**
+  - Header/CSP (226 Dateien, 47 Seiten), 0 Fremd-Requests
+  - Kontakt-API 200/403/413/415/422/429, Planer-API 200/400/403/406/413/422
+  - Keystatic 404 im Prod-Pfad, `npm audit` 0, Lizenzen ok
+- **Skripte:** `scratchpad/sec/re/` (`xfh.mjs`, `dup.mjs`, `fix-*.mjs`, `fix-p1.mts`, `h1f.mjs`, `h2.mjs`, `f1.mjs`, `a4.mjs`).
