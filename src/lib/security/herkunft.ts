@@ -22,7 +22,11 @@ export function istGleicherUrsprung(request: Request, { trustProxy, erlaubt = []
   }
   if (o.protocol !== 'https:' && o.protocol !== 'http:') return false;
   if (erlaubt.includes(o.origin)) return true;
-  const host = (trustProxy && request.headers.get('x-forwarded-host')?.split(',')[0]?.trim()) || request.headers.get('host');
+  // server/proxy.mjs reduces X-Forwarded-Host to one validated value (the last entry, P8-I-1).
+  // A list arriving here bypassed that step (e.g. astro dev), so it is rejected rather than guessed.
+  const xfh = trustProxy ? request.headers.get('x-forwarded-host')?.trim() : undefined;
+  if (xfh?.includes(',')) return false;
+  const host = xfh || request.headers.get('host');
   if (!host) return false;
   return o.host.toLowerCase() === host.toLowerCase();
 }

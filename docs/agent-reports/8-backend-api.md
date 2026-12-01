@@ -46,3 +46,37 @@ Auftrag: P6-N-3, P6-I-2, P6-I-5, P6-I-1 (Docker-Anteil) aus `docs/agent-reports/
 ## Offen
 - Cross-Site-403 als `text/plain` (siehe oben, Entscheidung Orchestrator/architect, Empfehlung: so lassen).
 - Erster echter `docker build` mit dem gepinnten Digest (CI/Betreiber).
+
+## Fixes P8-I
+
+Auftrag: Info-Befunde P8-I-1, P8-I-3, P8-I-5 aus `docs/SECURITY-REPORT.md` („Phase 8 – Gesamtaudit“).
+
+### P8-I-3 · gleiche Secrets
+- `server/env.mjs`: `envSchema` hat jetzt ein `.refine`. Sind `ALTCHA_HMAC_KEY` und `CSRF_SECRET` gleich, meldet es `CSRF_SECRET: muss sich von ALTCHA_HMAC_KEY unterscheiden`. Die Meldung nennt nur die Namen, nie die Werte. `REQUIRED_ENV` bleibt unverändert, weil zod 4 das Objekt beim Refine nicht umhüllt.
+- Wirkung: Der Server bricht den Start ab (Exit 1, „fail-secure“). Der Launch-Check (`scripts/lib/launch-check.mjs` nutzt `parseEnv`) meldet denselben Punkt, ohne dass `scripts/` geändert werden musste.
+- Test-Setups:
+  - `playwright.config.ts` nutzte für beide denselben `TEST_SECRET`. Es hat jetzt ein eigenes `TEST_CSRF_SECRET` (kleine Änderung an einer architect-Datei, nötig für E2E).
+  - `launch-check`, `production-build`, `server`, `server-http` und `env-file` nutzen bereits verschiedene Werte.
+  - Die übrigen Unit-Tests mit gleichem `SECRET` übergeben ihr Env-Objekt direkt an die Abläufe, nicht über `parseEnv`. Sie sind deshalb nicht betroffen.
+
+### P8-I-5 · MIME-Typen
+- `server/static.mjs`: `.ttf` → `font/ttf`, `.otf` → `font/otf`, `.woff` → `font/woff`.
+- Live geprüft: `/_astro/archivo-bold.*.ttf` liefert `Content-Type: font/ttf`.
+
+### P8-I-1 · X-Forwarded-Host
+- `server/proxy.mjs`: Bei `TRUST_PROXY=true` behandelt die neue Funktion `forwardedHost(raw)` den Header wie die Client-IP. Sie nimmt den letzten Eintrag, weil ein anhängender Proxy seinen Wert zuletzt setzt, und prüft ihn als `host[:port]` (DNS-Name, IPv4 oder `[IPv6]`, ≤ 255 Zeichen). `prepareProxyHeaders` schreibt den Header auf diesen Einzelwert um. Ist der Wert ungültig oder leer, entfernt es den Header, dann gilt `Host`. Bei `TRUST_PROXY=false` entfernt es ihn wie bisher.
+- `src/lib/security/herkunft.ts`: Bisher galt der erste Eintrag, also der Client-Wert. Kommt jetzt noch eine Liste an, wird sie abgelehnt (z. B. `astro dev` ohne Proxy-Schritt).
+- Kein Schnittstellenbruch. Ein Proxy, der überschreibt (nginx `proxy_set_header X-Forwarded-Host $host`), liefert einen Einzelwert. Für ihn ändert sich nichts.
+- Live (Staging-Build, `TRUST_PROXY=true`, `Origin: https://evil.example`, `Sec-Fetch-Site: same-origin`):
+  - `X-Forwarded-Host: evil.example, 127.0.0.1:4531` → 403. Vorher passierte die Anfrage, weil der erste Eintrag galt.
+  - `X-Forwarded-Host: evil.example` (Einzelwert) → Herkunft passiert, wie zu erwarten.
+- Restrisiko: Einen einzelnen Client-Wert, den der Proxy unverändert durchreicht, kann der Server nicht erkennen. Das bleibt eine Pflicht der Proxy-Konfiguration (Doku `DEPLOYMENT.md:27`, architect).
+- Den optionalen Vorschlag „im Produktions-Build nur feste Origins“ habe ich nicht umgesetzt. Er würde Betrieb unter einer weiteren Domain bzw. Vorabnahmen auf einem anderen Host brechen. Er ist außerdem durch `Sec-Fetch-Site`, Astros `checkOrigin`, CSRF und ALTCHA abgedeckt. Entscheidung beim Orchestrator.
+
+### Geprüft
+- `npm test`: 53 Dateien, 712 Tests grün, Hook-Test 7/7. Neu ist `tests/unit/backend-api-p8i.test.ts`: Env-Ablehnung plus Server-Start ohne Wert im Log, Abgleich der E2E-Secrets, MIME-Typen, `forwardedHost`/`prepareProxyHeaders`, Herkunft mit Liste.
+- `npm run check`: 0 Fehler.
+- `npm run build:staging` (Scratchpad-Kopie), E2E `security`, `kontakt-api`, `planer-api` mit `E2E_MAILPIT=emulator`, Port 4530, SMTP 1135, API 8135: 56/56 grün.
+
+### Geänderte Dateien
+`server/env.mjs`, `server/static.mjs`, `server/proxy.mjs`, `src/lib/security/herkunft.ts`, `playwright.config.ts`, `tests/unit/backend-api-p8i.test.ts` (neu), dieser Bericht.
