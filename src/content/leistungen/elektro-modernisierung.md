@@ -26,6 +26,7 @@ faq:
   - elektro-steckdosen
   - elektro-wer
   - elektro-wand
+  - elektro-bohren
 entwurf: false
 ---
 
