@@ -76,11 +76,62 @@ describe('GLB', () => {
     expect(pruefeGlb(glbAus({ ...basis, buffers: [{ byteLength: 8 }], bufferViews: [{ buffer: 0, byteOffset: 4, byteLength: 8 }] }, Buffer.alloc(8)))).toEqual({ ok: false, grund: 'verweis' });
     expect(pruefeGlb(glbAus({ ...basis, buffers: [{ byteLength: 8 }], bufferViews: [{ buffer: 1, byteLength: 8 }] }, Buffer.alloc(8)))).toEqual({ ok: false, grund: 'verweis' });
     expect(pruefeGlb(glbAus({ ...basis, accessors: [{ bufferView: 3, count: 1 }] }, null))).toEqual({ ok: false, grund: 'verweis' });
-    expect(pruefeGlb(glbAus({ ...basis, buffers: [{ byteLength: 8 }], bufferViews: [{ buffer: 0, byteLength: 8 }], images: [{ bufferView: 0, mimeType: 'image/svg+xml' }] }, Buffer.alloc(8)))).toEqual({ ok: false, grund: 'verweis' });
+    expect(pruefeGlb(glbAus({ ...basis, buffers: [{ byteLength: 8 }], bufferViews: [{ buffer: 0, byteLength: 8 }], images: [{ bufferView: 0, mimeType: 'image/svg+xml' }] }, Buffer.alloc(8)))).toEqual({ ok: false, grund: 'umfang' });
     expect(pruefeGlb(glbAus({ ...basis, buffers: [{ byteLength: 4 }, { byteLength: 4 }] }, Buffer.alloc(4)))).toEqual({ ok: false, grund: 'verweis' });
     // meshopt fallback buffer without data is allowed
     const meshopt = { ...basis, extensionsUsed: ['EXT_meshopt_compression'], buffers: [{ byteLength: 4 }, { byteLength: 64, extensions: { EXT_meshopt_compression: { fallback: true } } }] };
     expect(pruefeGlb(glbAus(meshopt, Buffer.alloc(4))).ok).toBe(true);
+  });
+
+  it('bounds resources: no images, accessors inside their view, meshopt fields and fallbacks (P6-L-3)', () => {
+    const basis = { asset: { version: '2.0' } };
+    const bin = Buffer.alloc(64);
+    const ein = { buffers: [{ byteLength: 64 }], bufferViews: [{ buffer: 0, byteLength: 64 }] };
+    // images, textures, samplers: the export has none
+    expect(pruefeGlb(glbAus({ ...basis, ...ein, images: [{ bufferView: 0, mimeType: 'image/png' }] }, bin))).toEqual({ ok: false, grund: 'umfang' });
+    expect(pruefeGlb(glbAus({ ...basis, textures: [{}] }, null))).toEqual({ ok: false, grund: 'umfang' });
+    expect(pruefeGlb(glbAus({ ...basis, samplers: [{}] }, null))).toEqual({ ok: false, grund: 'umfang' });
+    // accessors: bufferView required, data inside the view, known types, no sparse
+    const acc = (a: Record<string, unknown>) => pruefeGlb(glbAus({ ...basis, ...ein, accessors: [{ bufferView: 0, componentType: 5126, type: 'VEC4', count: 4, ...a }] }, bin));
+    expect(acc({}).ok).toBe(true);
+    expect(acc({ bufferView: undefined, count: 1e8, type: 'MAT4' })).toEqual({ ok: false, grund: 'verweis' });
+    expect(acc({ count: 2 ** 53 - 1 })).toEqual({ ok: false, grund: 'verweis' });
+    expect(acc({ count: 5 })).toEqual({ ok: false, grund: 'verweis' });
+    expect(acc({ byteOffset: 4 })).toEqual({ ok: false, grund: 'verweis' });
+    expect(acc({ componentType: 1 })).toEqual({ ok: false, grund: 'verweis' });
+    expect(acc({ type: 'VEC9' })).toEqual({ ok: false, grund: 'verweis' });
+    expect(acc({ sparse: { count: 1 } })).toEqual({ ok: false, grund: 'verweis' });
+    // meshopt: source in buffer 0 (BIN), decoded size within the view, fallbacks bounded
+    const fallback = (n: number) => ({ byteLength: n, extensions: { EXT_meshopt_compression: { fallback: true } } });
+    const mo = (m: Record<string, unknown>, fb = 64, view: Record<string, unknown> = {}) =>
+      pruefeGlb(
+        glbAus(
+          {
+            ...basis,
+            extensionsUsed: ['EXT_meshopt_compression'],
+            extensionsRequired: ['EXT_meshopt_compression'],
+            buffers: [{ byteLength: 64 }, fallback(fb)],
+            bufferViews: [{ buffer: 1, byteLength: 64, ...view, extensions: { EXT_meshopt_compression: { buffer: 0, byteOffset: 0, byteLength: 32, byteStride: 16, mode: 'ATTRIBUTES', count: 4, ...m } } }],
+          },
+          bin,
+        ),
+      );
+    expect(mo({}).ok).toBe(true);
+    expect(mo({ count: 1e9 })).toEqual({ ok: false, grund: 'verweis' });
+    expect(mo({ count: 5 })).toEqual({ ok: false, grund: 'verweis' });
+    expect(mo({ buffer: 99, byteOffset: 1e12 })).toEqual({ ok: false, grund: 'verweis' });
+    expect(mo({ buffer: 1 })).toEqual({ ok: false, grund: 'verweis' });
+    expect(mo({ byteOffset: 40 })).toEqual({ ok: false, grund: 'verweis' });
+    expect(mo({ byteStride: 6 })).toEqual({ ok: false, grund: 'verweis' });
+    expect(mo({ mode: 'TRIANGLES', byteStride: 8 })).toEqual({ ok: false, grund: 'verweis' });
+    expect(mo({ mode: 'BOGUS' })).toEqual({ ok: false, grund: 'verweis' });
+    expect(mo({ filter: 'X' })).toEqual({ ok: false, grund: 'verweis' });
+    expect(mo({}, 2 ** 52, { byteLength: 64 })).toEqual({ ok: false, grund: 'umfang' });
+    expect(mo({}, 64 * 1024 * 1024 + 4)).toEqual({ ok: false, grund: 'umfang' });
+    // a view in the fallback buffer without meshopt data
+    expect(
+      pruefeGlb(glbAus({ ...basis, extensionsUsed: ['EXT_meshopt_compression'], buffers: [{ byteLength: 64 }, fallback(64)], bufferViews: [{ buffer: 1, byteLength: 64 }] }, bin)),
+    ).toEqual({ ok: false, grund: 'verweis' });
   });
 
   it('rejects excessive nesting', () => {

@@ -6,7 +6,10 @@
 //   optional chunk 1 BIN (4-byte aligned), nothing after it,
 // - JSON: object, asset.version "2.0", no `uri` anywhere (neither external nor data:), extensions only from
 //   the allow-list (also every key inside any `extensions` object), extensionsRequired ⊆ extensionsUsed,
-//   buffers/bufferViews/accessors/images consistent with the BIN chunk, bounded counts and nesting.
+//   buffers/bufferViews/accessors consistent with the BIN chunk, bounded counts and nesting,
+// - resources bounded (P6-L-3): no images/textures/samplers (the export has none), every accessor lies
+//   inside its bufferView, meshopt fallback buffers at most GLB_MAX_FALLBACK_BYTES in total, and every
+//   EXT_meshopt_compression view reads from the BIN chunk and decodes to at most its bufferView.
 // Pure function without I/O; never logs content.
 import { LIMITS, SIGNATUR } from '../../components/forms/planer-schnittstelle.ts';
 
@@ -15,7 +18,24 @@ export const GLB_JSON_MAX = 1024 * 1024;
 export const GLB_MAX_EINTRAEGE = 20_000;
 export const GLB_MAX_TIEFE = 32;
 const ERLAUBTE_ERWEITERUNGEN = new Set<string>(LIMITS.modell.erweiterungen);
-const BILD_MIME = new Set(['image/png', 'image/jpeg', 'image/webp']);
+/** Sum of the meshopt fallback buffers (decoded size of the compressed views). */
+export const GLB_MAX_FALLBACK_BYTES = 64 * 1024 * 1024;
+const KOMPONENTE: Record<number, number> = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 };
+const ANZAHL: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT2: 4, MAT3: 9, MAT4: 16 };
+const MESHOPT_MODI = new Set(['ATTRIBUTES', 'TRIANGLES', 'INDICES']);
+const MESHOPT_FILTER = new Set(['NONE', 'OCTAHEDRAL', 'QUATERNION', 'EXPONENTIAL', 'COLOR']);
+
+/** Byte size of one accessor element without padding; matrices of 1/2-byte components are padded per column. */
+function elementGroesse(componentType: number, type: string): number | null {
+  const k = KOMPONENTE[componentType];
+  const n = ANZAHL[type];
+  if (!k || !n) return null;
+  if (type.startsWith('MAT') && k < 4) {
+    const spalten = Math.sqrt(n);
+    return spalten * Math.ceil((spalten * k) / 4) * 4;
+  }
+  return k * n;
+}
 
 export type GlbFehler =
   | 'signatur'
@@ -82,8 +102,11 @@ function pruefeErweiterungslisten(json: Record<string, unknown>) {
 }
 
 function pruefeVerweise(json: Record<string, unknown>, binBytes: number | null) {
+  // The export never embeds images (plain colour materials only).
+  for (const name of ['images', 'textures', 'samplers']) if (liste(json, name).length) throw new Abbruch('umfang');
   const buffers = liste(json, 'buffers');
   const laengen: number[] = [];
+  let fallbackSumme = 0;
   buffers.forEach((b, i) => {
     if (!istObjekt(b) || !nichtNeg(b.byteLength)) throw new Abbruch('verweis');
     // Only buffer 0 may refer to the BIN chunk; further buffers without uri exist only as meshopt fallbacks.
@@ -92,8 +115,15 @@ function pruefeVerweise(json: Record<string, unknown>, binBytes: number | null) 
       if (binBytes === null || b.byteLength > binBytes) throw new Abbruch('verweis');
     } else if (!fallback) {
       throw new Abbruch('verweis');
+    } else {
+      fallbackSumme += b.byteLength;
+      if (fallbackSumme > GLB_MAX_FALLBACK_BYTES) throw new Abbruch('umfang');
     }
     laengen.push(b.byteLength);
+  });
+  const istFallback = laengen.map((_, i) => {
+    const b = buffers[i] as Record<string, unknown>;
+    return istObjekt(b.extensions) && istObjekt(b.extensions.EXT_meshopt_compression) && b.extensions.EXT_meshopt_compression.fallback === true;
   });
   const views = liste(json, 'bufferViews');
   for (const v of views) {
@@ -101,17 +131,42 @@ function pruefeVerweise(json: Record<string, unknown>, binBytes: number | null) 
     const offset = v.byteOffset ?? 0;
     if (!nichtNeg(offset) || v.buffer >= laengen.length || offset + v.byteLength > laengen[v.buffer]!) throw new Abbruch('verweis');
     if (v.byteStride !== undefined && (!nichtNeg(v.byteStride) || v.byteStride < 4 || v.byteStride > 252)) throw new Abbruch('verweis');
+    const m = istObjekt(v.extensions) ? v.extensions.EXT_meshopt_compression : undefined;
+    if (m !== undefined) pruefeMeshopt(m, v.byteLength, laengen, istFallback);
+    // A view in a fallback buffer has no data of its own: it must be decoded from meshopt.
+    else if (istFallback[v.buffer]) throw new Abbruch('verweis');
   }
   for (const a of liste(json, 'accessors')) {
     if (!istObjekt(a) || !nichtNeg(a.count) || a.count < 1) throw new Abbruch('verweis');
-    if (a.bufferView !== undefined && (!nichtNeg(a.bufferView) || a.bufferView >= views.length)) throw new Abbruch('verweis');
+    // Accessors without bufferView (zero-filled) or with sparse data are never exported: reject, so the
+    // count cannot make a loader allocate arbitrary memory.
+    if (!nichtNeg(a.bufferView) || a.bufferView >= views.length || a.sparse !== undefined) throw new Abbruch('verweis');
+    if (typeof a.componentType !== 'number' || typeof a.type !== 'string') throw new Abbruch('verweis');
+    const groesse = elementGroesse(a.componentType, a.type);
+    if (groesse === null) throw new Abbruch('verweis');
+    const view = views[a.bufferView] as Record<string, unknown> & { byteLength: number; byteStride?: number };
+    const offset = a.byteOffset ?? 0;
+    if (!nichtNeg(offset)) throw new Abbruch('verweis');
+    const schritt = view.byteStride ?? groesse;
+    // last element must end inside the view (glTF 2.0 spec, accessor data size)
+    if (offset + (a.count - 1) * schritt + groesse > view.byteLength) throw new Abbruch('verweis');
   }
-  for (const img of liste(json, 'images')) {
-    // Embedded images only (bufferView + allowed raster MIME type); `uri` is already rejected.
-    if (!istObjekt(img) || !nichtNeg(img.bufferView) || img.bufferView >= views.length) throw new Abbruch('verweis');
-    if (typeof img.mimeType !== 'string' || !BILD_MIME.has(img.mimeType)) throw new Abbruch('verweis');
-  }
-  for (const name of ['meshes', 'nodes', 'materials', 'textures', 'samplers', 'scenes', 'animations', 'skins', 'cameras']) liste(json, name);
+  for (const name of ['meshes', 'nodes', 'materials', 'scenes', 'animations', 'skins', 'cameras']) liste(json, name);
+}
+
+/** EXT_meshopt_compression on a bufferView: source inside the BIN buffer, decoded size within the view. */
+function pruefeMeshopt(m: unknown, viewBytes: number, laengen: number[], istFallback: boolean[]) {
+  if (!istObjekt(m)) throw new Abbruch('verweis');
+  const quelle = m.buffer;
+  if (!nichtNeg(quelle) || quelle >= laengen.length || istFallback[quelle]) throw new Abbruch('verweis');
+  const offset = m.byteOffset ?? 0;
+  if (!nichtNeg(offset) || !nichtNeg(m.byteLength) || m.byteLength < 1 || offset + m.byteLength > laengen[quelle]!) throw new Abbruch('verweis');
+  if (!nichtNeg(m.byteStride) || m.byteStride < 1 || m.byteStride > 256 || !nichtNeg(m.count) || m.count < 1) throw new Abbruch('verweis');
+  if (typeof m.mode !== 'string' || !MESHOPT_MODI.has(m.mode)) throw new Abbruch('verweis');
+  if (m.mode === 'ATTRIBUTES' ? m.byteStride % 4 !== 0 : m.byteStride !== 2 && m.byteStride !== 4) throw new Abbruch('verweis');
+  if (m.filter !== undefined && (typeof m.filter !== 'string' || !MESHOPT_FILTER.has(m.filter))) throw new Abbruch('verweis');
+  // The decoder writes count * byteStride bytes into the view.
+  if (m.count * m.byteStride > viewBytes) throw new Abbruch('verweis');
 }
 
 export function pruefeGlb(daten: Uint8Array): GlbErgebnis {
