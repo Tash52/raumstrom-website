@@ -88,13 +88,14 @@ export interface EditorErweiterung {
  * text length (screen px via px()), larger rooms first. A label that would overlap one already placed
  * shows the name only; if that still overlaps it is left out (the name stays in the sidebar).
  */
+type Box = { x0: number; x1: number; y0: number; y1: number };
+const trifft = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+
 function raumLabels(projekt: Projekt, km: ReturnType<typeof knotenVon>, px: (n: number) => number) {
-  type Box = { x0: number; x1: number; y0: number; y1: number };
   const box = (x: number, y0: number, y1: number, text: string, groesse: number): Box => {
     const b = px(text.length * groesse * 0.56 + 8);
     return { x0: x - b / 2, x1: x + b / 2, y0, y1 };
   };
-  const trifft = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
   const belegt: Box[] = [];
   const raeume = [...projekt.raeume].sort((a, b) => b.flaeche - a.flaeche);
   const stufen = new Map<string, 'voll' | 'name' | 'aus'>();
@@ -113,7 +114,41 @@ function raumLabels(projekt: Projekt, km: ReturnType<typeof knotenVon>, px: (n: 
       stufen.set(r.id, 'name');
     } else stufen.set(r.id, 'aus');
   }
-  return projekt.raeume.map((r) => ({ r, lp: beschriftungsPunkt(raumPolygon(projekt, r.knoten, km)), stufe: stufen.get(r.id)! }));
+  return { labels: projekt.raeume.map((r) => ({ r, lp: beschriftungsPunkt(raumPolygon(projekt, r.knoten, km)), stufe: stufen.get(r.id)! })), belegt };
+}
+
+/**
+ * Wall length labels that keep clear of the room labels (H1, Phase 6: at 390 px lengths covered room
+ * names). Each label tries the usual side of its wall, then the other side; if both hit a room label or
+ * a length label placed before, it is left out (the length stays readable when zooming in). Boxes are
+ * the axis-aligned bounds of the rotated text, estimated like the room labels.
+ */
+function wandMasse(projekt: Projekt, km: ReturnType<typeof knotenVon>, px: (n: number) => number, zoom: number, raumBoxen: Box[]) {
+  const belegt = [...raumBoxen];
+  const aus: { id: string; text: string; m: Punkt; winkel: number }[] = [];
+  for (const w of projekt.waende) {
+    const a = km.get(w.von)!;
+    const b = km.get(w.bis)!;
+    const l = abstand(a, b);
+    if (l * zoom < 64) continue;
+    const r = normiert(minus(b, a));
+    const text = formatLaenge(l);
+    const halbB = px(text.length * 11 * 0.56 + 6) / 2;
+    const halbH = px(14) / 2;
+    const ex = Math.abs(r.x) * halbB + Math.abs(r.y) * halbH;
+    const ey = Math.abs(r.y) * halbB + Math.abs(r.x) * halbH;
+    const mitte = mal(plus(a, b), 0.5);
+    const versatz = w.dicke / 2 + px(10);
+    for (const richtung of [1, -1]) {
+      const m = plus(mitte, mal(normale(r), versatz * richtung));
+      const bx = { x0: m.x - ex, x1: m.x + ex, y0: m.y - ey, y1: m.y + ey };
+      if (belegt.some((q) => trifft(bx, q))) continue;
+      belegt.push(bx);
+      aus.push({ id: w.id, text, m, winkel: textWinkel(r) });
+      break;
+    }
+  }
+  return aus;
 }
 
 export function Editor2D({ erweiterung }: { erweiterung?: EditorErweiterung } = {}) {
@@ -690,6 +725,7 @@ export function Editor2D({ erweiterung }: { erweiterung?: EditorErweiterung } = 
   const ausgewaehlt = (art: string, id: string) => auswahl?.art === art && auswahl.id === id;
   const kp = vorschau?.punkt;
   const zeigeKnoten = !erweiterung && (werkzeug === 'auswahl' || werkzeug === 'wand');
+  const raumBeschriftung = raumLabels(projekt, km, px);
 
   return (
     <div
@@ -780,31 +816,14 @@ export function Editor2D({ erweiterung }: { erweiterung?: EditorErweiterung } = 
               </g>
             );
           })}
-          {/* dimensions */}
-          {projekt.waende.map((w) => {
-            const a = km.get(w.von)!;
-            const b = km.get(w.bis)!;
-            const l = abstand(a, b);
-            if (l * ansicht.zoom < 64) return null;
-            const r = normiert(minus(b, a));
-            const m = plus(mal(plus(a, b), 0.5), mal(normale(r), w.dicke / 2 + px(10)));
-            return (
-              <text
-                key={w.id}
-                className="mass"
-                x={m.x}
-                y={m.y}
-                fontSize={px(11)}
-                transform={`rotate(${textWinkel(r)} ${m.x} ${m.y})`}
-                textAnchor="middle"
-                dominantBaseline="middle"
-              >
-                {formatLaenge(l)}
-              </text>
-            );
-          })}
+          {/* dimensions (after the room labels, which take priority) */}
+          {wandMasse(projekt, km, px, ansicht.zoom, raumBeschriftung.belegt).map(({ id, text, m, winkel }) => (
+            <text key={id} className="mass" x={m.x} y={m.y} fontSize={px(11)} transform={`rotate(${winkel} ${m.x} ${m.y})`} textAnchor="middle" dominantBaseline="middle">
+              {text}
+            </text>
+          ))}
           {/* room labels */}
-          {raumLabels(projekt, km, px).map(({ r, lp, stufe }) =>
+          {raumBeschriftung.labels.map(({ r, lp, stufe }) =>
             stufe === 'aus' ? null : (
               <g key={r.id} className={`raum-text${ausgewaehlt('raum', r.id) ? ' ist-ausgewaehlt' : ''}`} data-raum-label={stufe}>
                 <text x={lp.x} y={stufe === 'voll' ? lp.y - px(7) : lp.y + px(4)} fontSize={px(13)} textAnchor="middle" className="raum-name">
