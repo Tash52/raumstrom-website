@@ -12,7 +12,15 @@ Pflege: `architect` (Server, Launch-Check). Das Dockerfile pflegt `backend-api`.
   - `npm start` setzt ihn, falls nicht schon gesetzt (`MALLOC_ARENA_MAX=${MALLOC_ARENA_MAX:-2}`).
   - Container: `ENV MALLOC_ARENA_MAX=2` im Dockerfile (bzw. `environment:` in Compose, `Environment=` in systemd).
   - Fehlt er unter Linux, schreibt der Server beim Start einen Hinweis ins Log.
-- **Container-Speicherlimit 1,5 GB (Vorgabe)**, bis backend-api ein globales Speicherbudget über alle Annahme-Pools nachgewiesen hat (Security-Befund P6-M-2, `docs/agent-reports/6-security-auditor.md`). Gemessen bei gültiger Mischlast (4 Planer-Anfragen im Maximum plus 12 Kontakt-Anfragen): 929 MB Spitze im frischen Prozess, 1074 MB nach Vorlast. Mit 1 GB droht der OOM-Kill, ein Neustart verwirft zudem Rate-Limits und Replay-Schutz. Beispiel: `docker run --memory=1536m --memory-swap=1536m …` bzw. `mem_limit: 1536m` in Compose. Erst nach dem Nachweis darf das Limit sinken.
+- **Container-Speicherlimit 1,5 GB (Vorgabe)**. Beispiel: `docker run --memory=1536m --memory-swap=1536m …` bzw. `mem_limit: 1536m` in Compose.
+  - Warum so viel: Wird das Limit überschritten, beendet Docker den Server sofort (OOM-Kill). Nach dem Neustart sind Rate-Limits und Replay-Schutz vergessen, laufende Anfragen gehen verloren.
+  - Stand heute: Seit Phase 6 teilen sich alle Uploads (Kontakt, Planer, Grundriss-KI) ein gemeinsames Speicherbudget von 128 MiB für noch nicht verarbeitete Anfragen (`SPEICHER` in `src/lib/security/api.ts`, Pools `ANNAHME` und `ANNAHME_PLANER`). Was darüber hinaus ankommt, lehnt der Server mit 503 ab, statt mehr Speicher zu belegen.
+  - Gemessen (Security-Nachprüfung 3, Stand `828835c`, `docs/agent-reports/6-security-auditor.md` Anhang „Nachprüfung 3“, Details `docs/SECURITY-REPORT.md` „Phase 6 – Nachprüfung 3“): bei gültiger Mischlast (4 Planer-Anfragen in Maximalgröße plus 12 Kontakt-Anfragen) zusammen mit Angriffswellen höchstens **623–649 MB** Spitzenverbrauch (VmHWM), ohne Angriffswellen 625 MB. Die alten Werte von 929/1074 MB stammen aus der Zeit vor dem gemeinsamen Budget.
+  - Einschränkung: Gemessen wurde der Node-Prozess direkt auf dem Host, nicht im Container. Das Container-Limit zählt zusätzlich Datei-Cache und die Bildbibliothek (libvips) mit, deshalb liegt der Container-Wert höher.
+  - Empfehlung: 1,5 GB beibehalten, bis ein echter Container-Lauf unter Last gemessen ist. Danach darf das Limit auf 1 GB sinken, wenn beide Bedingungen erfüllt sind:
+    1. `docker stats` zeigt während der Last (Mischlast wie oben, gern mehrfach hintereinander) dauerhaft unter **900 MB** in der Spalte „MEM USAGE“.
+    2. Nach dem Lauf meldet `cat /sys/fs/cgroup/memory.events` im Container (bzw. unter `/sys/fs/cgroup/…/<container>/` auf dem Host) die Zeile **`oom_kill 0`**.
+    Auch im Betrieb diese beiden Werte gelegentlich ansehen; steigt `oom_kill` über 0, Limit wieder anheben und backend-api informieren.
 - Neustart-Richtlinie setzen (`--restart=unless-stopped` bzw. `Restart=on-failure`).
 
 ## Netz und Proxy
