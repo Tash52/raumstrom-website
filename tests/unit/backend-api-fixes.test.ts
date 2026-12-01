@@ -138,6 +138,8 @@ describe('H-1: abgewiesene Anfragen sperren niemanden aus', () => {
     let gesendet = 0;
     const body = new ReadableStream<Uint8Array>({
       pull(c) {
+        // Valid part header first (P6-N-2 rejects bodies without a leading delimiter), then content.
+        if (gesendet === 0) c.enqueue(new TextEncoder().encode('--x\r\nContent-Disposition: form-data; name="fotos"; filename="a.jpg"\r\n\r\n'));
         gesendet += 1024 * 1024;
         c.enqueue(new Uint8Array(1024 * 1024));
       },

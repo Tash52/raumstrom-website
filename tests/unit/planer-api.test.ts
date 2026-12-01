@@ -351,9 +351,10 @@ describe('Teil-Zähler (P6-M-1)', () => {
     expect(boundaryAus('multipart/form-data')).toBeNull();
   });
   it('counts delimiters across chunk borders', () => {
-    const body = Buffer.from('--b\r\nA\r\n--b\r\nB\r\n--b--\r\n');
+    const body = Buffer.from('--b\r\nX: 1\r\n\r\nA\r\n--b\r\nX: 2\r\n\r\nB\r\n--b--\r\n');
     for (let schnitt = 1; schnitt < 6; schnitt++) {
       const z = new TeilZaehler('b');
+      expect(z.fehler).toBeNull();
       for (let i = 0; i < body.length; i += schnitt) z.zaehle(body.subarray(i, i + schnitt));
       expect(z.anzahl, String(schnitt)).toBe(3);
       expect(z.teile).toBe(2);

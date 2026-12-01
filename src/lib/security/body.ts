@@ -30,7 +30,7 @@ export function leseFrist(laenge: number | null, g: Omit<BodyGrenzen, 'maxBytes'
   return Math.min(g.maxDauerMs, g.schonfristMs + Math.ceil((laenge * 1000) / g.minBytesProS));
 }
 
-export type BodyFehler = 'zu-gross' | 'zeit' | 'abbruch' | 'verdraengt' | 'teile';
+export type BodyFehler = 'zu-gross' | 'zeit' | 'abbruch' | 'verdraengt' | 'teile' | 'kopf';
 
 // RFC 7230 token, RFC 2046 bchars (space allowed, but not as the last character).
 const TOKEN = "[!#$%&'*+.^_`|~0-9A-Za-z-]+";
@@ -68,30 +68,99 @@ export function multipartKopf(boundary: string): string {
 }
 
 /**
- * Counts multipart delimiters ("--" + boundary) in a body that arrives in chunks, also across chunk
- * borders (P6-M-1). Pure byte search (Buffer.indexOf), no parsing. Every part is preceded by one
- * delimiter and the body ends with the close delimiter, so parts = delimiters - 1.
+ * Limits for the header block of each multipart part (P6-N-2). The block runs from the CRLF after a delimiter
+ * to the first CRLF CRLF, both included. Browsers send 2 header lines; 1 KiB still fits a 255-character
+ * UTF-8 file name. The sum guards the whole body (all parts together).
+ */
+export const KOPF_GRENZEN = { maxBytes: 1024, maxZeilen: 4, maxSumme: 16 * 1024 } as const;
+export type KopfGrenzen = { maxBytes: number; maxZeilen: number; maxSumme: number };
+
+const CRLFCRLF = Buffer.from('\r\n\r\n', 'latin1');
+const LEER = Buffer.alloc(0);
+
+/**
+ * Streaming structure check of a multipart body while it arrives (P6-M-1, P6-N-2). Counts delimiters
+ * ("--" + boundary) and bounds every part's header block before anything reaches the (synchronous) parser:
+ * - the body must start with the delimiter (no preamble),
+ * - after every delimiter follow exactly "--" or CRLF (no transport padding),
+ * - each header block is at most `maxBytes` long, has at most `maxZeilen` lines, contains no delimiter and
+ *   no Content-Transfer-Encoding, and all blocks together stay within `maxSumme`.
+ * Work is linear: delimiter search with Buffer.indexOf, header blocks are scanned once and are bounded.
+ * Every place where undici starts parsing headers directly follows a delimiter this class has seen,
+ * so the parser never sees a header block above the limits. `fehler` is set on the first violation.
  */
 export class TeilZaehler {
   readonly #muster: Buffer;
-  #rest: Buffer = Buffer.alloc(0);
+  readonly #max: number;
+  readonly #kopf: KopfGrenzen;
+  #rest: Buffer = LEER;
+  #modus: 'start' | 'inhalt' | 'nachDelim' | 'kopf' = 'start';
   anzahl = 0;
-  constructor(boundary: string) {
+  kopfSumme = 0;
+  fehler: 'teile' | 'kopf' | null = null;
+  constructor(boundary: string, maxTeile = Infinity, kopf: KopfGrenzen = KOPF_GRENZEN) {
     this.#muster = Buffer.from(`--${boundary}`, 'latin1');
+    this.#max = maxTeile;
+    this.#kopf = kopf;
   }
   /** Adds a chunk and returns the number of delimiters seen so far. */
   zaehle(chunk: Uint8Array): number {
+    if (this.fehler) return this.anzahl;
     const m = this.#muster;
-    const teil = Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength);
-    if (this.#rest.length) {
-      // Matches that start in the tail of the previous chunk (they necessarily end in this chunk).
-      const naht = Buffer.concat([this.#rest, teil.subarray(0, m.length - 1)]);
-      for (let i = naht.indexOf(m); i !== -1 && i < this.#rest.length; i = naht.indexOf(m, i + 1)) this.anzahl++;
+    const neu = Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength);
+    // The carried rest is small: < delimiter length, or an open header block <= maxBytes.
+    const buf = this.#rest.length ? Buffer.concat([this.#rest, neu]) : neu;
+    let pos = 0;
+    const behalte = (ab: number) => {
+      this.#rest = ab >= buf.length ? LEER : Buffer.from(buf.subarray(ab));
+      return this.anzahl;
+    };
+    const falsch = (f: 'teile' | 'kopf') => {
+      this.fehler = f;
+      this.#rest = LEER;
+      return this.anzahl;
+    };
+    for (;;) {
+      if (this.#modus === 'start') {
+        if (buf.length < m.length) return behalte(0);
+        if (!buf.subarray(0, m.length).equals(m)) return falsch('kopf');
+        this.anzahl++;
+        pos = m.length;
+        this.#modus = 'nachDelim';
+      } else if (this.#modus === 'inhalt') {
+        const i = buf.indexOf(m, pos);
+        if (i === -1) return behalte(Math.max(pos, buf.length - (m.length - 1)));
+        this.anzahl++;
+        // max parts -> at most max + 1 delimiters (the last one closes the body)
+        if (this.anzahl > this.#max + 1) return falsch('teile');
+        pos = i + m.length;
+        this.#modus = 'nachDelim';
+      } else if (this.#modus === 'nachDelim') {
+        if (buf.length - pos < 2) return behalte(pos);
+        const a = buf[pos]!, b = buf[pos + 1]!;
+        // "--": close delimiter. Scanning goes on (conservative: later delimiters are still checked).
+        if (a === 0x2d && b === 0x2d) this.#modus = 'inhalt';
+        else if (a === 0x0d && b === 0x0a) this.#modus = 'kopf';
+        else return falsch('kopf');
+      } else {
+        const g = this.#kopf;
+        const e = buf.indexOf(CRLFCRLF, pos);
+        if (e === -1) return buf.length - pos >= g.maxBytes ? falsch('kopf') : behalte(pos);
+        const ende = e + CRLFCRLF.length;
+        if (ende - pos > g.maxBytes) return falsch('kopf');
+        const block = buf.subarray(pos, ende);
+        if (block.indexOf(m) !== -1) return falsch('kopf');
+        let lf = 0;
+        for (const x of block) if (x === 0x0a) lf++;
+        // CRLF after the delimiter and the empty line are not header lines.
+        if (lf - 2 > g.maxZeilen) return falsch('kopf');
+        if (block.toString('latin1').toLowerCase().includes('transfer-encoding')) return falsch('kopf');
+        this.kopfSumme += block.length;
+        if (this.kopfSumme > g.maxSumme) return falsch('kopf');
+        pos = ende;
+        this.#modus = 'inhalt';
+      }
     }
-    for (let i = teil.indexOf(m); i !== -1; i = teil.indexOf(m, i + m.length)) this.anzahl++;
-    const behalte = m.length - 1;
-    this.#rest = teil.length >= behalte ? Buffer.from(teil.subarray(teil.length - behalte)) : Buffer.concat([this.#rest, teil]).subarray(-behalte);
-    return this.anzahl;
   }
   /** Number of parts implied by the delimiters (0 while no part has started). */
   get teile(): number {
@@ -99,7 +168,10 @@ export class TeilZaehler {
   }
 }
 
-/** Part limit for leseBody: reading stops with 'teile' as soon as more than `max` parts have started. */
+/**
+ * Part limit for leseBody: reading stops with 'teile' as soon as more than `max` parts have started, and with
+ * 'kopf' as soon as a part's header block breaks KOPF_GRENZEN (see TeilZaehler).
+ */
 export interface TeilGrenze {
   boundary: string;
   max: number;
@@ -108,7 +180,7 @@ export type BodyErgebnis = { ok: true; daten: Uint8Array<ArrayBuffer> } | { ok: 
 
 export async function leseBody(request: Request, g: BodyGrenzen, vorgang?: Lesevorgang, teilGrenze?: TeilGrenze): Promise<BodyErgebnis> {
   if (vorgang?.verdraengt) return { ok: false, grund: 'verdraengt' };
-  const zaehler = teilGrenze ? new TeilZaehler(teilGrenze.boundary) : null;
+  const zaehler = teilGrenze ? new TeilZaehler(teilGrenze.boundary, teilGrenze.max) : null;
   const body = request.body;
   if (!body) return { ok: true, daten: new Uint8Array(0) };
   const reader = body.getReader();
@@ -146,9 +218,10 @@ export async function leseBody(request: Request, g: BodyGrenzen, vorgang?: Lesev
         await reader.cancel().catch(() => {});
         break;
       }
-      // max parts -> at most max + 1 delimiters (the last one closes the body)
-      if (zaehler && zaehler.zaehle(value) > teilGrenze!.max + 1) {
-        abbruch = 'teile';
+      // Part count and header blocks are checked while reading, before anything is parsed (P6-M-1, P6-N-2).
+      if (zaehler) zaehler.zaehle(value);
+      if (zaehler?.fehler) {
+        abbruch = zaehler.fehler;
         await reader.cancel().catch(() => {});
         break;
       }
