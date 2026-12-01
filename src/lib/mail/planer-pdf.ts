@@ -32,12 +32,12 @@ export function pdfProjekt(p: Projekt): Projekt {
   };
 }
 
-/** Stands in for the customer message in the confirmation copy (fixed text, no customer input). */
-export const NACHRICHT_NICHT_IN_KOPIE = 'Ihre Nachricht haben wir mit der Planung erhalten. Sie ist in dieser Kopie nicht enthalten.';
-
 export interface PlanerPdfOptionen {
-  /** Customer message; only for the mail to RAUMSTROM, never in the confirmation copy. */
-  nachricht?: string;
+  /**
+   * Customer message for the mail to RAUMSTROM. Omitted (null) for the confirmation copy: the section
+   * "Ihre Nachricht" is then left out entirely (mitNachricht: false).
+   */
+  nachricht: string | null;
   datum: Date;
   schriften: Record<SchriftSchnitt, Uint8Array>;
 }
@@ -46,6 +46,7 @@ export async function erzeugePlanerPdf(projekt: Projekt, o: PlanerPdfOptionen): 
   const pdf = await erzeugeZusammenfassung({
     projekt: pdfProjekt(projekt),
     nachricht: o.nachricht ?? '',
+    mitNachricht: o.nachricht !== null,
     datum: o.datum,
     schriften: o.schriften,
     deflate: async (d) => new Uint8Array(await deflateAsync(d)),

@@ -91,9 +91,9 @@ export const KLEIN_BODY = 256 * 1024;
  * Global memory budget for request bodies (P6-M-2): every body reserved by one of the pools below counts
  * from admission until its request has finished, including the time in work and mail queues. With the
  * copies made while parsing and re-encoding, the process stays well below the 1 GB container limit
- * (measurement: docs/agent-reports/6-backend-api.md, section "Fixes").
+ * (measurement 4 planner + 12 contact maximum, twice: VmHWM 614 MB; docs/agent-reports/6-backend-api.md, "Fixes").
  */
-export const SPEICHER = new SpeicherBudget(200 * 1024 * 1024);
+export const SPEICHER = new SpeicherBudget(128 * 1024 * 1024);
 /**
  * Admission for reading bodies (N-2). Slots are held only while reading, never during image work or SMTP.
  * Small bodies have their own pool, so uploads can never block plain enquiries. Large bodies: at most

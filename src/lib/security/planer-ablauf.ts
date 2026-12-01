@@ -7,7 +7,7 @@
 // references are dropped as soon as a part is no longer needed (also on errors, via finally).
 import type { SendMailOptions } from 'nodemailer';
 import { LIMITS as PL, MAX_TEILE, PLANER_ACCEPT, RENDER_ANSICHTEN, ANHANG } from '../../components/forms/planer-schnittstelle.ts';
-import { erzeugePlanerPdf, NACHRICHT_NICHT_IN_KOPIE } from '../mail/planer-pdf.ts';
+import { erzeugePlanerPdf } from '../mail/planer-pdf.ts';
 import { planerAnfrageMail, planerBestaetigungMail } from '../mail/planer-mails.ts';
 import { serverSchriften } from '../mail/schriften.ts';
 import type { SchriftSchnitt } from '../export/pdf/schrift.ts';
@@ -244,7 +244,7 @@ export async function verarbeitePlaner(request: Request, d: PlanerAbhaengigkeite
     try {
       const schriften = d.schriften ?? serverSchriften();
       zusammenfassung = await erzeugePlanerPdf(projekt.projekt, { nachricht: v.daten.nachricht, datum: eingang, schriften });
-      kopie = await erzeugePlanerPdf(projekt.projekt, { nachricht: v.daten.nachricht ? NACHRICHT_NICHT_IN_KOPIE : '', datum: eingang, schriften });
+      kopie = await erzeugePlanerPdf(projekt.projekt, { nachricht: null, datum: eingang, schriften });
     } catch {
       protokolliere('planer: pdf fehlgeschlagen');
       return fehler(500, TEXT.allgemein);

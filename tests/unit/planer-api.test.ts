@@ -8,10 +8,11 @@ import { solveChallenge } from 'altcha-lib';
 import { deriveKey } from 'altcha-lib/algorithms/pbkdf2';
 import nodemailer, { type SendMailOptions } from 'nodemailer';
 import { ANHANG, FELD, LIMITS, MAX_TEILE } from '../../src/components/forms/planer-schnittstelle.ts';
-import { NACHRICHT_NICHT_IN_KOPIE, PDF_FREITEXT, pdfProjekt } from '../../src/lib/mail/planer-pdf.ts';
+import { PDF_FREITEXT, pdfProjekt } from '../../src/lib/mail/planer-pdf.ts';
 import { boundaryAus, leseBody, TeilZaehler } from '../../src/lib/security/body.ts';
 import { pdfKlartext } from './export/hilfen.ts';
-import { VERBOTEN } from '../../src/lib/uploads/pdf.ts';
+/** PDF names for active or external content (the server-made PDF must contain none). */
+const VERBOTEN = ['/JavaScript', '/JS', '/OpenAction', '/AA', '/Launch', '/EmbeddedFile', '/EmbeddedFiles', '/FileAttachment', '/RichMedia', '/XFA', '/URI', '/SubmitForm', '/GoToR', '/GoToE', '/AcroForm', '/Annots', '/ImportData', '/ResetForm', '/Rendition', '/Movie', '/Sound', '/3D', '/Encrypt'];
 import { altchaSchluessel, erzeugeChallenge } from '../../src/lib/security/altcha.ts';
 import { PLANER_MAX_BODY, type ApiKontext } from '../../src/lib/security/api.ts';
 import { erzeugeCsrfToken } from '../../src/lib/security/csrf.ts';
@@ -149,7 +150,8 @@ describe('POST /api/planner/submit (Ablauf mit Test-Mailer)', () => {
     const hex = (t: string) => Buffer.from(t, 'latin1').toString('hex');
     expect(pdfKlartext(pdfAn)).toContain(hex('Bad neu.'));
     expect(pdfKlartext(pdfKopie)).not.toContain(hex('Bad neu.'));
-    expect(pdfKlartext(pdfKopie)).toContain(hex(NACHRICHT_NICHT_IN_KOPIE.slice(0, 20)));
+    expect(pdfKlartext(pdfKopie)).not.toContain(hex('Ihre Nachricht'));
+    expect(pdfKlartext(pdfAn)).toContain(hex('Ihre Nachricht'));
   });
 
   it('a client PDF part (former contract field zusammenfassung) is rejected with 400', async () => {
