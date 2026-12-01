@@ -5,7 +5,9 @@
 name: raumstrom-test
 services:
   mailpit:
-    image: axllent/mailpit:v1.34.0
+    # Tag + index digest (P8-I-4, read with `docker buildx imagetools inspect` on 2026-12-01; amd64,
+    # arm64, 386). Dependabot (ecosystem docker-compose, .github/dependabot.yml) raises both together.
+    image: axllent/mailpit:v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
     ports:
       # Host ports: E2E_MAILPIT_SMTP / E2E_MAILPIT_API (set by global-setup.ts, default 1025/8025).
       - "127.0.0.1:${E2E_MAILPIT_SMTP:-1025}:1025"
