@@ -41,3 +41,8 @@ Branch: `worktree-agent-a713000eaa26f612b` (nicht gepusht). Basis: main inkl. co
 - Staging-Builds sind per robots.txt gesperrt; im Produktions-Build ist robots offen (nur `/api/`). KI-Crawler (GPTBot, ClaudeBot, Google-Extended …): Entscheidung des Betreibers, aktuell keine Regeln.
 - Rich-Results-Test (Google) und validator.schema.org nach dem Launch im Browser mit der Live-URL; FAQ-Rich-Results gibt es laut Skill-Stand nicht mehr, FAQPage dient nur der Maschinenlesbarkeit.
 - OG-Bilder werden im Build erzeugt (`/og/…`); Logo/Titel ändern sich mit `src/assets/brand/` und den Seitentiteln. Vorschau in Messengern nach dem Launch einmal prüfen.
+
+## Nachtrag: Fix B2 (404 ohne Canonical)
+- `BaseLayout.astro`: neue Prop `ohneCanonical` unterdrückt `<link rel="canonical">` und `og:url`; `pages/404.astro` setzt sie (weiterhin `noindex`, nicht in der Sitemap).
+- `tests/e2e/seo.spec.ts`: 404 hat weder Canonical noch og:url, ist noindex und fehlt in der Sitemap; alle anderen Seiten behalten Self-Canonical und og:url = Canonical.
+- Geprüft: `npm test` 682 grün, `npm run check` 0 Fehler, `build:staging` ok, validate-schema 0 kritisch, seo.spec 24/24 (chromium + mobile).

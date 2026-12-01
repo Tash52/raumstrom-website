@@ -41,11 +41,18 @@ test('Jede Seite: Title ≤ 60, Description ≤ 155, eine H1, Canonical, OG/Twit
     expect((html.match(/<h1[\s>]/g) ?? []).length, `${pfad} H1`).toBe(1);
     expect(head, `${pfad} Platzhalter`).not.toContain('PLATZHALTER');
     const canonical = head.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
-    expect(canonical, `${pfad} canonical`).toBeTruthy();
-    if (pfad !== '/404') expect(new URL(canonical!).pathname, `${pfad} canonical`).toBe(pfad);
-    expect(canonical).toMatch(/^https:\/\/[^/]+\//);
+    if (pfad === '/404') {
+      // The 404 page answers 404 itself: no canonical, no og:url, noindex.
+      expect(canonical, '404 canonical').toBeUndefined();
+      expect(meta(head, 'og:url'), '404 og:url').toBeUndefined();
+      expect(istNoindex(html), '404 noindex').toBe(true);
+    } else {
+      expect(canonical, `${pfad} canonical`).toBeTruthy();
+      expect(new URL(canonical!).pathname, `${pfad} canonical`).toBe(pfad);
+      expect(canonical).toMatch(/^https:\/\/[^/]+\//);
+      expect(meta(head, 'og:url'), `${pfad} og:url`).toBe(canonical);
+    }
     expect(decode(meta(head, 'og:title') ?? ''), `${pfad} og:title`).toBe(title);
-    expect(meta(head, 'og:url'), `${pfad} og:url`).toBe(canonical);
     expect(meta(head, 'og:image'), `${pfad} og:image`).toMatch(/^https:\/\/[^/]+\/og\/.+\.png$/);
     expect(meta(head, 'twitter:card'), pfad).toBe('summary_large_image');
     expect(meta(head, 'twitter:image'), pfad).toBe(meta(head, 'og:image'));
@@ -160,7 +167,10 @@ test('Sitemap: indexierbare Seiten ja, noindex-Seiten nein, absolute URLs', asyn
   const pfade = new Set(urls.map((u) => new URL(u).pathname));
   for (const u of urls) expect(u).toMatch(/^https:\/\/[^/]+\/.*\/$|^https:\/\/[^/]+\/$/);
   for (const s of seiten()) {
-    if (s.pfad === '/404') continue;
+    if (s.pfad === '/404') {
+      expect(pfade.has('/404/'), '404 nicht in Sitemap').toBe(false);
+      continue;
+    }
     expect(pfade.has(s.pfad), `${s.pfad} (noindex: ${istNoindex(s.html)})`).toBe(!istNoindex(s.html));
   }
   expect(pfade.has('/planer/ansehen/')).toBe(false);

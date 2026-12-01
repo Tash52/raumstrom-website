@@ -17,6 +17,8 @@ interface Props {
   title: string;
   description: string;
   noindex?: boolean;
+  /** Without canonical and og:url (404 page: the path itself answers 404). */
+  ohneCanonical?: boolean;
   /** Hide header and footer (e.g. full-screen planner). Skip link and main stay. */
   ohneKopfFuss?: boolean;
   /** Styleguide preview only: explicit navigation entries. */
@@ -30,7 +32,7 @@ interface Props {
   /** JSON-LD nodes of this page, emitted as one @graph (see src/lib/seo/jsonld.ts). */
   jsonld?: (Knoten | null)[];
 }
-const { title, description, noindex = false, ohneKopfFuss = false, navigation, anfrage, ogBild = OG_STANDARD, ogBildAlt, ogTyp = 'website', jsonld } = Astro.props;
+const { title, description, noindex = false, ohneCanonical = false, ohneKopfFuss = false, navigation, anfrage, ogBild = OG_STANDARD, ogBildAlt, ogTyp = 'website', jsonld } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogUrl = new URL(ogBild, Astro.site);
 const siteName = (await getFirma()).name;
@@ -48,14 +50,14 @@ if (!preload) throw new Error('Font-Preload: Schriftdatei fehlt (fonts in astro.
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    {!ohneCanonical && <link rel="canonical" href={canonical} />}
     {noindex && <meta name="robots" content="noindex" />}
     <meta property="og:type" content={ogTyp} />
     <meta property="og:site_name" content={siteName} />
     <meta property="og:locale" content="de_DE" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical} />
+    {!ohneCanonical && <meta property="og:url" content={canonical} />}
     <meta property="og:image" content={ogUrl} />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />

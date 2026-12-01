@@ -9,7 +9,7 @@ import { abschnitt, getSeite } from '../components/sections/seiten.ts';
 const seite = await getSeite('404');
 const hinweis = abschnitt(seite, 'hinweis');
 ---
-<BaseLayout title={seite.data.meta_title} description={seite.data.meta_description} noindex>
+<BaseLayout title={seite.data.meta_title} description={seite.data.meta_description} noindex ohneCanonical>
   <Seitenkopf titel={hinweis.titel} />
   <section class="nicht-gefunden" aria-label="Weiter">
     <div class="container container-text">
