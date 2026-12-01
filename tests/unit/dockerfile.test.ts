@@ -1,5 +1,5 @@
-// backend-api: static check of Dockerfile, .dockerignore and compose.prod.yml (Docker is not available in the
-// cloud container, hadolint neither). Syntax of every instruction plus the project rules:
+// backend-api: static check of Dockerfile, .dockerignore, compose.prod.yml and the Dependabot docker entry
+// (no Docker daemon in the cloud container, hadolint neither). Syntax of every instruction plus the project rules:
 // multi-stage, Node >= engines, production dependencies only, non-root, MALLOC_ARENA_MAX=2, healthcheck.
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
@@ -52,11 +52,18 @@ describe('Dockerfile', () => {
 
   it('multi-stage with valid stage references and a Node version >= engines', () => {
     const engines = (JSON.parse(lies('package.json')) as { engines: { node: string } }).engines.node.replace('>=', '');
-    const arg = /ARG NODE_IMAGE=node:(\d+\.\d+\.\d+)-/.exec(text);
-    expect(arg).not.toBeNull();
-    expect(vgl(arg![1]!, engines)).toBeGreaterThanOrEqual(0);
-    const stufen = z.filter((l) => l.cmd === 'FROM').map((l) => /AS (\S+)$/i.exec(l.rest)?.[1]);
-    expect(stufen).toEqual(['build', 'deps', 'runtime']);
+    // Base image pinned by tag and digest in a literal FROM line (Dependabot reads no ARG defaults, P6-I-1).
+    const basis = /^FROM node:(\d+\.\d+\.\d+)-bookworm-slim@sha256:[0-9a-f]{64} AS node-basis$/m.exec(text);
+    expect(basis).not.toBeNull();
+    expect(vgl(basis![1]!, engines)).toBeGreaterThanOrEqual(0);
+    expect(basis![1]!.split('.')[0]).toBe(engines.split('.')[0]);
+    expect(text).toMatch(/^ARG NODE_IMAGE=node-basis$/m);
+    // global ARG before the first FROM, otherwise FROM ${NODE_IMAGE} cannot see it
+    expect(text.indexOf('ARG NODE_IMAGE')).toBeLessThan(text.search(/^FROM /m));
+    const from = z.filter((l) => l.cmd === 'FROM');
+    const stufen = from.map((l) => /AS (\S+)$/i.exec(l.rest)?.[1]);
+    expect(stufen).toEqual(['node-basis', 'build', 'deps', 'runtime']);
+    for (const l of from.slice(1)) expect(l.rest).toMatch(/^\$\{NODE_IMAGE\} AS /);
     for (const l of z.filter((x) => x.cmd === 'COPY' && x.rest.includes('--from='))) {
       expect(stufen).toContain(/--from=(\S+)/.exec(l.rest)![1]);
     }
@@ -94,5 +101,15 @@ describe('Dockerfile', () => {
     expect((w.environment as Record<string, string>).MALLOC_ARENA_MAX).toBe('2');
     expect(w.cap_drop).toEqual(['ALL']);
     expect(w.healthcheck).toBeTruthy();
+    // P6-I-1: process/thread limit and log rotation
+    expect(w.pids_limit).toBe(256);
+    expect(w.logging).toEqual({ driver: 'json-file', options: { 'max-size': '10m', 'max-file': '3' } });
+  });
+
+  it('dependabot watches the Docker base image, Node majors ignored (P6-I-1)', () => {
+    const d = parse(lies('.github/dependabot.yml')) as { updates: { 'package-ecosystem': string; directory: string; ignore?: { 'dependency-name': string; 'update-types': string[] }[] }[] };
+    const docker = d.updates.find((u) => u['package-ecosystem'] === 'docker');
+    expect(docker?.directory).toBe('/');
+    expect(docker?.ignore).toContainEqual({ 'dependency-name': 'node', 'update-types': ['version-update:semver-major'] });
   });
 });

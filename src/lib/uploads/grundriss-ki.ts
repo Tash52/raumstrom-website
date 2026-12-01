@@ -95,11 +95,44 @@ export function anfrageKoerper(jpeg: Buffer) {
   };
 }
 
-async function leseBegrenzt(res: Response): Promise<string | null> {
-  const laenge = Number(res.headers.get('content-length') ?? '0');
-  if (laenge > MAX_ANTWORT_BYTES) return null;
-  const text = await res.text();
-  return Buffer.byteLength(text) > MAX_ANTWORT_BYTES ? null : text;
+/**
+ * Reads the answer as a stream and stops as soon as more than `max` bytes arrived (P6-I-5): a declared
+ * Content-Length above the limit is refused up front, an answer without (or with a wrong) Content-Length
+ * is cancelled at the first chunk that crosses the limit, so at most `max` plus one chunk is held in memory.
+ * Invalid UTF-8 is rejected instead of being replaced.
+ */
+export async function leseBegrenzt(res: Response, max = MAX_ANTWORT_BYTES): Promise<string | null> {
+  const angabe = res.headers.get('content-length');
+  if (angabe !== null) {
+    const laenge = Number(angabe);
+    if (!Number.isSafeInteger(laenge) || laenge < 0 || laenge > max) {
+      await res.body?.cancel().catch(() => {});
+      return null;
+    }
+  }
+  if (!res.body) return '';
+  const reader = res.body.getReader();
+  const teile: Uint8Array[] = [];
+  let bytes = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > max) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      teile.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(teile, bytes));
+  } catch {
+    return null;
+  }
 }
 
 /** Sends the (already re-encoded, metadata-free) JPEG to Mistral and validates the answer. */

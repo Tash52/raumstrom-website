@@ -22,3 +22,13 @@ updates:
     schedule:
       interval: weekly
       day: monday
+  # Base image in Dockerfile (stage node-basis, tag + digest; P6-I-1). Stays on Node 22 (engines, LTS):
+  # major updates are ignored, minor/patch updates and new digests arrive as PRs.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    ignore:
+      - dependency-name: node
+        update-types: ['version-update:semver-major']

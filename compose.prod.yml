@@ -20,10 +20,18 @@ services:
     # security re-test in a container; measurement on the host: docs/agent-reports/6-backend-api.md.
     mem_limit: 1536m
     memswap_limit: 1536m
+    # Threads count against the limit: Node about 11, sharp.concurrency(1), healthcheck about 11 (P6-I-1).
+    pids_limit: 256
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
+    # Rotate container logs (json-file without limits grows until the disk is full). Logs hold no personal data.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
