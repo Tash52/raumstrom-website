@@ -93,3 +93,54 @@ Schwere: mittel = Betreiber kann falsch handeln oder hängt fest; niedrig = Unst
 - Lighthouse habe ich nur für 5 Seiten im Produktions-Modus nachgemessen. Die Vollmessung über alle Seiten stammt aus `9-a11y-perf.md` (vor den zwei Kleinfixes; diese Stellen sind per axe und Lighthouse nachgeprüft).
 - Echte GPU, Firefox/Safari, Screenreader, Touch-Gesten: nicht geprüft.
 - `npm run check` habe ich nicht lokal wiederholt, belegt ist es über den CI-Lauf auf `5b7a767` mit `0 errors`.
+
+## Nachprüfung (main @ `57be3b9`, 02.12.2026)
+
+Grundlage: Diff `b93d89d..57be3b9` (Doku-Fixes `a55b540`/`57be3b9`, Footer `0b1a303`/`ff0a299`), Berichte `9-docs-writer-fixes.md` und `9-page-builder.md`. Im Hauptcheckout nichts gebaut (dort lief E2E); `git status` dort zeigt nur die neuen Screenshots unter `docs/`.
+
+Frische Belege:
+
+| Prüfung | Ergebnis |
+|---|---|
+| Staging-Build `dist-qa2` (Kopie von `57be3b9`), Server Port 4810 | Footer der Startseite enthält `/ratgeber/`; `GET /ratgeber/` → 200; Link in 47 von 47 HTML-Seiten |
+| Playwright 390 px und 1440 px: Klick auf „Ratgeber" im Footer | Ziel `/ratgeber/`, Status 200, 0 Fremd-Requests. Screenshots `screenshots/9-qa-nach/staging-footer-1440.png`, `staging-footer-viewport-390.png`, `staging-ratgeber-390.png`, `staging-ratgeber-1440.png` |
+| Produktions-Modus-Build `qa9b-prod` (`git archive 57be3b9`, `node scripts/astro.mjs build`, ohne Launch-Check) | `exit 0`. `dist/client/ratgeber` existiert nicht, 0 von 30 HTML-Seiten verlinken `/ratgeber/`, Footer: 14 Links ohne Ratgeber |
+| Interne Links (eigenes Skript über alle HTML, `/api/` ausgenommen) | Produktion: 950 Links, 0 tot. Staging: 1720 Links, 0 tot |
+| `npm test` (Kopie `qa9b-prod`) | `Test Files 58 passed (58)`, `Tests 731 passed (731)`, Hook `# pass 7`, `# fail 0`, exit 0 (enthält `tests/unit/footer-ratgeber-link.test.ts`) |
+| `npm run scan:wording` (Kopie) | `Wording-Scan: keine verbotenen Begriffe gefunden.` |
+| `LAUNCH_DNS=aus node scripts/check-launch.mjs` (Kopie) | `Launch-Check: 139 offene(r) Punkt(e), 0 Fehler.` und Abbruch wie zuvor |
+| Links/Pfade in `README.md`, `docs/README.md`, `DEPLOYMENT.md`, `ANLEITUNG-BEARBEITEN.md`, `LAUNCH-CHECKLISTE.md`, `SKILL-AUDIT.md` | alle Markdown-Links auflösbar (Dateien und Anker). Nicht vorhanden nur `src/assets/team/` (bekannt, legt Keystatic an, siehe 11.3) und `QUELLE.md` in `SKILL-AUDIT.md` (Gattungsname je Skill-Ordner) |
+| `WandSchnitt` / `data-hero-visual` in `src`, `tests` | keine Treffer mehr |
+
+### Befunde aus der Erstprüfung
+
+| ID | Behoben | Beleg |
+|---|---|---|
+| N-1 | ja | `docs/DEPLOYMENT.md:203` enthält `--env-file .env -e HOST=0.0.0.0`, Erklärung `:206`, Problemzeile `:336`. Nicht mit Docker ausgeführt (kein Daemon) |
+| N-2 | ja (Doku), Meldung unverändert | `ANLEITUNG-BEARBEITEN.md:136-139` (bestätigen oder löschen, nicht gegen die Wahrheit bestätigen), `:246-248`, `LAUNCH-CHECKLISTE.md:38`. Die Aussage „veröffentlichte Regionsseite ohne bestätigten Ort bricht ab" stimmt mit `src/lib/seo/seiten.ts:35-36`. Die Launch-Check-Meldung `scripts/lib/launch-check.mjs:122` lautet weiter nur „bestätigen, dass der Ort bedient wird"; der architect-Teil des Fix-Vorschlags ist offen (optional, Doku deckt es ab) |
+| N-3 | ja | `DEPLOYMENT.md:24-50` (nach `npm ci`): `.env` anlegen, `check:launch`, `build`, `npm start`. Verweis „Abschnitt 5" zeigt auf „5. Secrets" (`:149`) |
+| N-4 | ja (Doku) | `ANLEITUNG-BEARBEITEN.md:210`. Platzhalter in `src/content/team/*.yaml:4` bleibt bis der Betreiber ihn leert (so beabsichtigt) |
+| N-5 | ja | `ANLEITUNG-BEARBEITEN.md:348-352` (Dateiangabe, keine Häkchen, `.env`-Zeile stimmt mit `PLATZHALTER.md:12`), `:362` Gruppen stimmen mit `KATEGORIEN` in `scripts/lib/launch-check.mjs:17`. Neue Unschärfe siehe NP-2 |
+| N-6 | ja | `DEPLOYMENT.md:203` `--name raumstrom-website`, `:335` getrennt für `docker run` und Compose |
+| N-7 | ja, mit NP-1 | nginx `DEPLOYMENT.md:84-87` (`client_max_body_size 26m` = 26 MiB ≥ 25 MiB, Timeouts 65 s ≥ Server 60 s). Caddy siehe NP-1 |
+| I-1 | ja | `SKILL-AUDIT.md:3` |
+| I-2 | ja | `README.md` neu, Befehle stimmen mit `package.json` überein, `"license": "UNLICENSED"` (`package.json:6`) |
+| I-3 | ja | Footer-Link nur bei erzeugter Seite: `navigation.ts:34-36` nutzt dieselbe Regel `ratgeberErzeugt` (`src/lib/seo/seiten.ts:43-45`) wie `src/lib/seo/daten.ts:33`. Staging sichtbar und funktionierend, Produktion ohne toten Link (siehe Belege) |
+| I-4 | nein (nicht beauftragt) | unverändert, Info für architect |
+
+### Neue Befunde
+
+| ID | Schwere | Ort | Befund | Zuständig |
+|---|---|---|---|---|
+| NP-1 | niedrig | `docs/DEPLOYMENT.md:108` | Caddy `max_size 26MB` sind 26 000 000 Byte: Caddy parst mit go-humanize (`modules/caddyhttp/requestbody/caddyfile.go:41` `humanize.ParseBytes`, dort `"mb": MByte = 1000²`, `"mib": MiByte`). Der Planer erlaubt `25 * MiB` = 26 214 400 Byte (`planer-schnittstelle.ts:87`, `astro.config.mjs:177`). Planer-Anfragen zwischen 26,0 MB und 25 MiB würden von Caddy mit 413 abgewiesen, obwohl der Server sie annimmt. Fix: `max_size 26MiB` (passt dann zu nginx `26m`) | docs-writer |
+| NP-2 | niedrig | `docs/ANLEITUNG-BEARBEITEN.md:365` | „Diese Hinweise stehen am Ende und blockieren nicht. Ein fehlender Eintrag blockiert aber den Build." widerspricht sich. Laut `scripts/lib/launch-check.mjs:196-216` und `scripts/check-launch.mjs:26-31` ist ein fehlender SPF/DKIM/DMARC-Eintrag ein offener Punkt in der Gruppe Technik (blockiert); nur nicht prüfbare Fälle (offline, `LAUNCH_DNS=aus`) stehen am Ende unter „Hinweise (blockieren nicht)". Fix: so formulieren | docs-writer |
+| NP-3 | Info | `docs/ANLEITUNG-BEARBEITEN.md:367-368` | Leerzeile vor „Für eine Vorschau mit offenen Punkten …" fehlt, Markdown fügt beide Absätze zusammen | docs-writer |
+| NP-4 | Info | `src/components/layout/Footer.astro:6`, `:9` | zwei getrennte Importe aus `lib/content/index.ts` (`getFirma, isPlaceholder` und `getFeatures`), rein kosmetisch | page-builder |
+
+Hinweis zum Screenshot: Ein Element-Screenshot des Footers bei 390 px zeigte den Skip-Link und den Header über dem Footer. Das ist ein Artefakt des Playwright-Element-Screenshots (Skip-Link laut `getBoundingClientRect` bei `top: -53,8`, nicht fokussiert). Ersetzt durch den Viewport-Screenshot `staging-footer-viewport-390.png`, kein Befund.
+
+Nicht geprüft: `docker run`, nginx und Caddy nicht ausgeführt (nicht installiert); Keystatic-Löschen eines Orts nicht im Browser nachgeklickt.
+
+### Gesamturteil Nachprüfung
+
+**Bestanden.** N-1 bis N-7, I-1, I-2 und I-3 sind behoben (N-2 in der Doku; die Launch-Check-Meldung ist ein optionaler architect-Rest). Der Footer-Link funktioniert im Staging und erzeugt in der Produktion keinen toten Link. Durch die Änderungen ist kein Mangel an Seiten, Links oder Tests entstanden. Neu sind zwei niedrige Doku-Befunde (NP-1 Caddy-Einheit, NP-2 DNS-Satz) und zwei Info-Punkte. Keiner davon blockiert die DoD.
