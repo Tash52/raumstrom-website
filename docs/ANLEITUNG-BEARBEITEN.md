@@ -132,6 +132,10 @@ So gehen Sie vor:
 Wichtige Regeln:
 
 - **Register:** Ist die Gesellschaft nicht im Register eingetragen, lassen Sie die drei Felder Registerart, Gericht und Nummer leer.
+- **Rechtsform, Firmierung, Steuer:** Diese Angaben tragen Sie nach der Gewerbeanmeldung ein. Die Rechtsform steht bisher als Annahme „GbR“. Bestätigen oder ändern Sie sie. Die Schritte stehen in `docs/LAUNCH-CHECKLISTE.md`, Abschnitt A.
+- **Handwerk, Installateurverzeichnis:** Setzen Sie das Kästchen „Eintrag ins Installateurverzeichnis … bestätigt“ erst, wenn der Eintrag beim Netzbetreiber vorliegt.
+- **Versicherung (optional):** Der Betreiber hat entschieden, im Impressum keine Versicherungsangabe zu machen. Lassen Sie dann alle vier Felder leer. Füllen Sie sie nur aus, dann alle vier.
+- **Verantwortlich nach § 18 Abs. 2 MStV:** Name und Anschrift der Person, die für die redaktionellen Inhalte verantwortlich ist.
 - **USt-IdNr. und W-IdNr.:** Haben Sie keine, lassen Sie das Feld leer.
 - **Einzugsgebiet:** Jeder Ort in der Liste hat das Kästchen **„Ort wird tatsächlich bedient“**. Solange das Kästchen nicht gesetzt ist, zeigt der Launch-Check den Ort als offenen Punkt. Der Produktions-Build bricht dann ab. Für jeden Ort gibt es deshalb zwei Wege:
   - **Sie bedienen den Ort wirklich:** Setzen Sie das Kästchen. Bestätigte Orte erscheinen im Footer, in den Angaben für Suchmaschinen und als Regionsseite (siehe Abschnitt 8).
@@ -149,13 +153,17 @@ Ein Kästchen mit Häkchen bedeutet: Die Funktion ist aktiv. Die Felder heißen:
 
 | Kästchen | Bedeutung |
 |---|---|
-| KI-Grundrissanalyse (Modus B) | Aktiviert die KI-Grundrisserkennung. Sie braucht zusätzlich einen Schlüssel auf dem Server (siehe `docs/DEPLOYMENT.md`). Ohne Schlüssel bleibt sie aus, auch wenn das Kästchen gesetzt ist. |
+| KI-Grundrissanalyse (Modus B) | Aktiviert die KI-Grundrisserkennung. Sie braucht zusätzlich einen Schlüssel auf dem Server. Ohne Schlüssel bleibt sie aus, auch wenn das Kästchen gesetzt ist. Die Schritte zum Einschalten stehen in `docs/DEPLOYMENT.md`, Abschnitt 7. |
 | Bewertungen anzeigen | Zeigt Bewertungen an. |
 | Referenzen anzeigen | Zeigt die Referenzen an. |
-| Ratgeber anzeigen | Zeigt die Ratgeber an (siehe Abschnitt 8). |
+| Referenzen anzeigen | Zeigt die Referenzen an. Zum Launch bleibt das Kästchen aus, weil es noch keine echten Referenzen gibt. |
+| Ratgeber anzeigen | Zeigt die Ratgeber an (siehe Abschnitt 8). Zum Launch bleibt das Kästchen aus. |
+| Team auf „Über uns“ anzeigen | Schaltet das Team auf der Seite „Über uns“ ein. Der Schalter ist angelegt. Die Website übernimmt ihn noch nicht. Das klärt die Entwicklung vor dem Launch. |
 | Consent-Manager aktiv | Schaltet die Einwilligungsverwaltung ein. |
 
 Setzen Sie ein Kästchen nur, wenn der Inhalt dazu geprüft ist.
+
+Ausgeblendete Inhalte blockieren den Launch-Check nicht. Ihre offenen Punkte stehen in `PLATZHALTER.md` unter „Bei Aktivierung offen“.
 
 ---
 
@@ -193,6 +201,8 @@ Unter **FAQ** pflegen Sie die häufigen Fragen. Die Antwort beginnt mit der Kern
 ## 6. Team
 
 Klicken Sie links auf **Team**.
+
+Zum Launch gibt es keine Fotos. Das Team bleibt dann ohne Foto. Der Schalter „Team auf „Über uns“ anzeigen“ (Abschnitt 4.2) ist angelegt. Die Website übernimmt ihn noch nicht. Das klärt die Entwicklung vor dem Launch.
 
 ![Liste des Teams](img/anleitung/ks-team.webp)
 
@@ -258,7 +268,7 @@ Ein Ratgeber erscheint nur, wenn beides stimmt:
 - Das Feature-Flag **Ratgeber anzeigen** ist gesetzt (Abschnitt 4.2).
 - Das Kästchen **Entwurf** ist entfernt.
 
-Der Ratgeber braucht eine Autorin oder einen Autor aus dem Team und Quellen mit Links (https). Die Fachangaben in den Ratgebern sind vor einer Veröffentlichung gegen Primärquellen zu prüfen, zum Beispiel gegen die DIN-Norm, gesetze-im-internet.de und die Angaben des Netzbetreibers. Prüfen Sie das bitte, bevor Sie den Entwurf entfernen.
+Die Angabe **Autor** ist optional. Lassen Sie das Feld leer, steht dort „Redaktion RAUMSTROM“. Nennen Sie Quellen mit Links (https). Die Fachangaben in den Ratgebern sind vor einer Veröffentlichung gegen Primärquellen zu prüfen, zum Beispiel gegen die DIN-Norm, gesetze-im-internet.de und die Angaben des Netzbetreibers. Prüfen Sie das bitte, bevor Sie den Entwurf entfernen. Zum Launch sind die Ratgeber ausgeblendet.
 
 ---
 
@@ -277,7 +287,9 @@ Jedes Gewerk hat vier Angaben:
   - **partner**: Ein Meister-Partnerbetrieb führt es aus. Die Website zeigt dann an der Leistung den Hinweis „Ausführung durch unseren Meister-Partnerbetrieb“ bzw. im Plural „Ausführung durch unsere Meister-Partnerbetriebe“. Den Text ändern Sie nicht.
 - **Formulierung von der HWK geprüft:** Setzen Sie das Kästchen erst, wenn die Handwerkskammer für Unterfranken die Formulierung geprüft hat.
 
-Solange das Kästchen nicht gesetzt ist, nennt `npm run check:launch` jedes Gewerk als offenen Punkt.
+Unter der Liste steht das Kästchen **„Auf die HWK-Prüfung der Formulierungen bewusst verzichtet (Risiko trägt der Betreiber)“**. Es ist gesetzt. Dadurch blockiert die fehlende Prüfung den Launch nicht mehr. `npm run check:launch` zeigt sie nur noch als Hinweis. „Von der HWK geprüft“ wird dadurch nicht angekreuzt.
+
+Die Elektro-Gewerke (Elektroinstallation, Wallbox-Installation, Zählerschrank) stehen auf **eigen**. Ändern Sie diese Angaben nur nach Absprache mit der Rechtsprüfung.
 
 ---
 
@@ -342,14 +354,15 @@ Der Befehl schreibt die Datei `PLATZHALTER.md` im Projektordner. Ändern Sie die
 - **Zu bestätigende Annahmen**: Dinge, die Sie bestätigen oder ändern müssen, zum Beispiel die Rechtsform.
 - **Rechtliches**: Angaben und Prüfungen für Impressum, Datenschutz, AGB und andere Rechtstexte.
 - **Kontaktdaten**: Adressen, Telefon, E-Mail, Einzugsgebiet.
-- **Fotos**: fehlende Bilder.
+- **Fotos**: fehlende Bilder. Diese Gruppe erscheint nur, wenn Bilder fehlen.
 - **Texte**: fehlende oder zu prüfende Texte.
+- **Bei Aktivierung offen**: Inhalte, die ausgeblendet sind (Ratgeber, Referenzen, Team). Sie blockieren den Launch nicht. Vor dem Einschalten des Schalters erledigen Sie sie.
 
 Jede Zeile hat ein Kästchen `[ ]`. Hinter der Zeile stehen in Klammern die Datei und die Zeilennummer, zum Beispiel `src/content/settings/firma.yaml:6`. Dort ersetzen Sie den Platzhalter.
 
 Häkchen setzen Sie in dieser Datei nicht. Sie wird beim nächsten Lauf von `npm run platzhalter` neu erzeugt, dabei gehen Häkchen verloren. Ein erledigter Punkt verschwindet von selbst aus der Liste, sobald der Platzhalter ersetzt ist und Sie den Befehl ausgeführt haben.
 
-Die Liste enthält nur die offenen Inhalte. Die Zeile „Server-Secrets in `.env`“ unter „Zu bestätigende Annahmen“ ist der einzige Eintrag zum Server. Die Server-Einstellungen in `.env` und die DNS-Einträge für die E-Mail prüft nur `npm run check:launch` (Abschnitt 13).
+Die Liste enthält nur die offenen Inhalte. Die Zeile „Server-Secrets auf dem Server in `.env` gesetzt“ unter „Zu bestätigende Annahmen“ ist der einzige Eintrag zum Server. Die Server-Einstellungen in `.env` und die DNS-Einträge für die E-Mail prüft nur `npm run check:launch` (Abschnitt 13).
 
 ---
 
@@ -359,10 +372,10 @@ Die Liste enthält nur die offenen Inhalte. Die Zeile „Server-Secrets in `.env
 npm run check:launch
 ```
 
-Der Befehl liest den Stand des Projekts und listet alle offenen Punkte auf. Die Gruppen heißen Rechtliches, Kontaktdaten, Fotos, Texte und Technik. Die Gruppe „Zu bestätigende Annahmen“ steht nur in `PLATZHALTER.md`. Zusätzlich prüft der Befehl:
+Der Befehl liest den Stand des Projekts und listet alle offenen Punkte auf. Die Gruppen heißen Rechtliches, Kontaktdaten, Fotos, Texte und Technik. Die Gruppe „Zu bestätigende Annahmen“ steht nur in `PLATZHALTER.md`. Ausgeblendete Inhalte zählen nicht mit. Der Befehl nennt nur ihre Anzahl. Zusätzlich prüft der Befehl:
 
 - die Server-Einstellungen in der Datei `.env` (Vorlage: `.env.example`). Sie erscheinen in der Gruppe Technik,
-- die E-Mail-Einträge SPF, DKIM und DMARC im DNS. Ein fehlender Eintrag ist ein offener Punkt in der Gruppe Technik und blockiert den Build. Nur wenn der Befehl die Einträge nicht prüfen kann (zum Beispiel ohne Internet oder ohne `DKIM_SELECTOR`), erscheint am Ende ein Hinweis, der nicht blockiert.
+- die E-Mail-Einträge SPF, DKIM und DMARC im DNS. Ein fehlender Eintrag ist ein offener Punkt in der Gruppe Technik und blockiert den Build. Nur wenn der Befehl die Einträge nicht prüfen kann (zum Beispiel ohne Internet oder ohne `DKIM_SELECTOR`), erscheint am Ende ein Hinweis, der nicht blockiert. Die Schritte für die Einträge stehen im Anhang „Mail-DNS Schritt für Schritt“ in `docs/LAUNCH-CHECKLISTE.md`.
 
 Der Befehl ändert nichts. Am Ende steht die Zeile „Launch-Check: N offene(r) Punkt(e)“. Solange Punkte offen sind, meldet der Befehl einen Fehler. Das ist gewollt: Die Website geht nicht mit offenen Punkten online.
 
@@ -437,5 +450,6 @@ Nach dem Start prüfen Sie die Website im Browser über die echte Domain. Achten
 | Port 4321 ist belegt | Beenden Sie den alten Entwicklungsserver im Terminal, in dem er läuft, mit Strg + C, und starten Sie `npm run dev` neu. |
 | Der Build bricht ab | Lesen Sie die Meldung. Sie nennt die Datei und den offenen Punkt. Lösen Sie den Punkt oder nutzen Sie den Staging-Build für eine Vorschau. |
 | Eine Seite fehlt | Prüfen Sie, ob der Eintrag noch auf Entwurf steht oder das zugehörige Feature-Flag aus ist. |
+| Team, Ratgeber oder Referenzen sollen erscheinen | Den Schalter dafür in den Funktionen (Abschnitt 4.2) setzen. Vorher die offenen Punkte in `PLATZHALTER.md` unter „Bei Aktivierung offen“ erledigen. |
 
 Bei anderen Problemen wenden Sie sich an den Entwickler, mit der Fehlermeldung aus dem Terminal.

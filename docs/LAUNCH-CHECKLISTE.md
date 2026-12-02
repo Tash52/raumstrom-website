@@ -1,6 +1,8 @@
 # Launch-Checkliste
 
-Stand: 02.12.2026. Diese Liste folgt Abschnitt 13 des Briefings und ergänzt die technischen Punkte. Hinter jedem Punkt steht, wer ihn erledigt:
+Stand: 02.12.2026. Grundlage sind die Betreiber-Antworten in `docs/BETREIBER-ANTWORTEN.md`. Die Liste zeigt, was Sie selbst erledigen, was die technische Person übernimmt und was die Rechtsprüfung klärt.
+
+Hinter jedem Punkt steht, wer ihn erledigt:
 
 - **Betreiber:** Sie selbst oder Ihr Dienstleister.
 - **Technik:** Eine Person mit Server-Erfahrung (Entwickler oder Dienstleister).
@@ -8,61 +10,84 @@ Stand: 02.12.2026. Diese Liste folgt Abschnitt 13 des Briefings und ergänzt die
 
 Setzen Sie ein `x` in die Klammern, sobald ein Punkt erledigt ist: `- [x]`.
 
-Der Launch-Check zeigt jederzeit den Stand der Platzhalter und Rechtstexte:
+Arbeiten Sie die Abschnitte in der Reihenfolge ab. Die Domain braucht Ihr Server und Ihre Mail-Einrichtung. Die Firmendaten braucht die Rechtsprüfung.
+
+Der Launch-Check zeigt jederzeit den Stand der offenen Punkte:
 
 ```bash
 npm run check:launch
 ```
 
-Ganz am Ende steht eine Zeile „Launch-Check: N offene Punkt(e)“. Erst bei 0 offenen Punkten baut der Produktions-Build durch. Die Liste aller offenen Inhalte steht zusätzlich in `PLATZHALTER.md`.
+Am Ende steht eine Zeile „Launch-Check: N offene(r) Punkt(e)“. Erst bei 0 offenen Punkten baut der Produktions-Build durch. Die Liste aller offenen Inhalte steht zusätzlich in `PLATZHALTER.md`.
 
 ---
 
-## A. Name, Domain, Recht und Verwaltung
+## Bereits erledigt (Stand 02.12.2026)
 
-- [ ] **Domain sichern** (Betreiber). Zum Beispiel raumstrom.de. Verfügbarkeit prüfen. Vorher Namensrecherche: Marken (DPMA), Handelsregister, Google Maps.
-- [ ] **Rechtsform klären** (Betreiber, Rechtsprüfung). In `firma.yaml` steht die Rechtsform GbR mit zwei Gesellschaftern. Offen ist, ob die GbR ins Gesellschaftsregister eingetragen wird und ob die Angaben so bleiben.
-- [ ] **Gewerbe anmelden** (Betreiber).
-- [ ] **Handwerkskammer Unterfranken** (Betreiber, Rechtsprüfung):
-  - Eintragungen klären (Handwerksrolle oder Verzeichnis zulassungsfreier Handwerke).
-  - Werbeformulierungen und die Gewerke-Matrix prüfen lassen. Der Launch-Check nennt elf Gewerke mit `hinweis_hwk_geprueft: false` in `src/content/settings/gewerke.yaml`. Erst nach der Prüfung darf dort `true` stehen.
-  - Offen ist noch: Sanitär/Heizung und Parkett als Partner-Gewerk aufnehmen oder weglassen.
-- [ ] **Vertragsmodell festlegen** (Betreiber, Rechtsprüfung). Zwei Wege sind im Entwurf angelegt: RAUMSTROM als Vertragspartner mit Meister-Partnerbetrieben als Nachunternehmer (so ist der Entwurf geschrieben) oder Direktvertrag zwischen Kundin bzw. Kunde und Partnerbetrieb. Ob das erste Modell ohne eigene Eintragung in die Handwerksrolle zulässig ist, klären die Handwerkskammer Unterfranken oder ein Anwalt. Mitglieder der Handwerkskammer erhalten dort oft Muster-AGB. Danach § 4 der AGB („Ausführung durch Meister-Partnerbetriebe“) anpassen.
-- [ ] **Kleinunternehmerregelung** (Betreiber). Gilt sie, muss der Satz in den AGB ersetzt werden (siehe Platzhalter in `src/content/legal/agb.md`).
-- [ ] **Hoster buchen** (Betreiber). Deutscher Anbieter mit Server in Deutschland. Auftragsverarbeitungsvertrag (AVV) abschließen.
-- [ ] **SMTP-Postfach einrichten** (Betreiber). Anbieter mit Sitz in der EU. AVV abschließen. Name und Anschrift des Anbieters in die Datenschutzerklärung eintragen.
+Diese Punkte sind abgeschlossen. Sie brauchen nichts mehr zu tun.
 
-## B. Inhalte und Rechtstexte
+- [x] **Erreichbarkeit:** Montag bis Freitag, 7:00 bis 18:00 Uhr (in den Firmendaten eingetragen).
+- [x] **E-Mail-Adressen:** `info@raumstrom.de` für Kontakt und Anfragen. Auch der Sicherheitskontakt in `public/.well-known/security.txt` steht darauf.
+- [x] **Einzugsgebiet:** Alle 11 Orte sind bestätigt, auch Würzburg und Kitzingen. Der Satz lautet „Wir arbeiten in ganz Mainfranken – von Bad Kissingen bis Würzburg.“
+- [x] **Logo:** Das aktuelle Wortlogo ist das offizielle Logo.
+- [x] **Gesellschafter:** Christian Maul und Jernar Kassimov, beide vertretungsberechtigt.
+- [x] **Gründungsjahr:** 2027. Der Text „Über uns“ nennt es.
+- [x] **Gewerke-Matrix:** Elektroinstallation, Wallbox-Installation und Zählerschrank sind „eigen“. Sanitär und Heizung, Parkett, Fliesen und Bad, Putz und Stuck sowie Malerarbeiten sind „Partner“.
+- [x] **HWK-Prüfung:** Sie verzichten bewusst auf die Prüfung der Gewerke-Formulierungen durch die Handwerkskammer. Das Risiko tragen Sie. Der Launch-Check blockiert deshalb nicht mehr, er nennt es nur als Hinweis. „Geprüft“ ist damit nichts.
+- [x] **Referenzen und Ratgeber:** Beide Bereiche bleiben ausgeblendet. Ihre Platzhalter blockieren den Launch nicht, solange die Schalter aus sind.
+- [x] **Team:** Es gibt zum Launch keine Fotos. Die Foto-Platzhalter sind entfernt.
+- [x] **Keine Versicherungsangabe im Impressum:** Ihre Entscheidung. Der Abschnitt entfällt (siehe Rechtsprüfung unten).
 
-- [ ] **Firmendaten vollständig** (Betreiber) in `src/content/settings/firma.yaml`: Firmierung, Gesellschafter, Adresse, Telefon (Format +49…), E-Mail-Adressen, Empfänger der Anfragen, USt-IdNr., Wirtschafts-Identifikationsnummer (falls vorhanden), Handwerkskammer-Angaben, Versicherung, Erreichbarkeit, Einzugsgebiet.
-- [ ] **Einzugsgebiet bestätigen oder bereinigen** (Betreiber). Jeder Ort in `firma.yaml` mit `bestaetigt: false` hält den Launch-Check an, auch wenn Sie den Ort gar nicht bedienen. Bedienen Sie den Ort wirklich: Kästchen „Ort wird tatsächlich bedient“ setzen. Bedienen Sie ihn nicht: Ort aus der Liste löschen. Seine Regionsseite bleibt auf Entwurf oder wird gelöscht. Bestätigte Orte erscheinen auf der Website (Fußzeile, Regionsseiten, Angaben für Suchmaschinen). Bestätigen Sie nur Orte, die Sie tatsächlich bedienen. Anleitung, Abschnitte 4.1 und 8.1.
-- [ ] **Teamfotos und Referenzfotos** (Betreiber) per Keystatic hochladen oder in `src/assets/team/` ablegen. Alternativtexte ergänzen. Nur eigene Fotos oder lizenzfreie Bilder verwenden. Keine Stockfotos mit erkennbaren Personen.
-- [ ] **Echtes Logo** (Betreiber, Technik). Die aktuellen Logo-Dateien sind ein Entwurf. Die finale Datei unter demselben Namen in `src/assets/brand/` ablegen. Die Regeln für Ersatzdateien stehen in `src/assets/brand/README.md`. Danach `public/favicon.svg` prüfen.
-- [ ] **Rechtstexte prüfen lassen** (Rechtsprüfung). Alle Rechtstexte in `src/content/legal/` tragen den Vermerk „ENTWURF“. Der Vermerk darf erst entfernt werden, wenn die Prüfung abgeschlossen ist. Diese Punkte sind offen:
-  - Impressum: alle Angaben nach § 5 DDG und § 18 Abs. 2 MStV, Verantwortliche für redaktionelle Inhalte.
-  - Datenschutz: Name und Anschrift des Hosters, Speicherdauer der Server-Protokolle, Anbieter des Postfachs, Löschfristen, Weitergabe an Partnerbetriebe, BayLDA-Angaben (Anschrift und Website, am 18.11.2026 nicht geprüft).
-  - AGB: Bindefrist für Angebote, Zahlungsziel, Vertragsmodell.
-  - Widerruf: Belehrung und Muster-Widerrufsformular.
-  - Barrierefreiheit: Ergebnis der Prüfung vor dem Launch eintragen. Bis dahin steht ein Platzhalter.
-  - Cookie-Einstellungen: Schlüsselname des Planer-Entwurfs prüfen.
-  - Hinweis: Die Kleinunternehmer-Regel, die Beschäftigtenzahl und die Hoster- und SMTP-Angaben beeinflussen die Texte.
-- [ ] **Fachinhalte prüfen** (Rechtsprüfung, Betreiber). Ratgeber und FAQ enthalten Fachangaben (DIN 18015-3, § 19 NAV und § 14a EnWG, Prüffristen DGUV V3, Vinyl und Parkett). Vor einer Veröffentlichung gegen Primärquellen prüfen. Sichtbare Prüfvermerke bleiben, bis das erledigt ist.
-- [ ] **Prüfbefugnis DGUV V3** (Betreiber). Nachweis (Ausbildung, Prüfschein, Aussteller) benennen und von der Handwerkskammer bestätigen lassen. Ein Platzhalter steht in `pruefservice-ladesaeulen.md` und im Ratgeber zu DGUV V3.
-- [ ] **Denkmalschutz-Hinweise** (Betreiber). In den Regionen Gerolzhofen, Haßfurt und Werneck nur nach Rücksprache mit der Denkmalbehörde ergänzen. In Niederwerrn zuerst die Denkmalliste des Bayerischen Landesamts auswerten.
-- [ ] **Keine Platzhalter mehr** (Betreiber). `npm run check:launch` listet sie alle. Der Wert muss stimmen, nicht nur ausgefüllt sein.
+**Zusagen auf der Website:** Die Website sagt zu, dass ein Angebot nach dem Vor-Ort-Termin „in der Regel innerhalb von fünf Werktagen“ kommt. Anfragen beantwortet sie „in der Regel innerhalb von zwei Werktagen“. Halten Sie diese Zeiten ein, sonst ändern Sie den Text zuerst.
+
+---
+
+## A. Verwaltung und Firma
+
+- [ ] **1. Domain raumstrom.de registrieren** (Betreiber). Am 02.12.2026 war die Domain nicht registriert. Vorher eine Namensrecherche machen: Marken (DPMA), Handelsregister, Google Maps. Die Domain bleibt `raumstrom.de`. Ohne sie gibt es keine Mail-Einrichtung.
+- [ ] **2. Gewerbe anmelden** (Betreiber, geplant für 2027). Entscheiden Sie vorher, wer anmeldet:
+  - Ein Gründer allein. Dann ist es ein Einzelunternehmen.
+  - Beide gemeinsam. Dann liegt rechtlich eine GbR vor.
+- [ ] **3. Firmendaten nach der Anmeldung eintragen** (Betreiber, Rechtsprüfung). In Keystatic unter **Firmendaten**:
+  - **Rechtsform:** Bisher steht „GbR“ als Annahme. Bestätigen oder ändern Sie das.
+  - **Firmierung:** Der vollständige Name laut Gewerbeschein oder Gesellschaftsvertrag.
+  - **USt-IdNr. und W-IdNr.:** Nur eintragen, wenn Sie welche haben. Sonst leer lassen.
+  - **Registereintrag:** Leer lassen, solange nichts im Register steht.
+  - Ob Kleinunternehmerregelung oder Regelbesteuerung gilt, klären Sie mit Ihrem Steuerberater oder dem Finanzamt. Davon hängt ein Satz in den AGB ab (Punkt 13).
+- [ ] **4. Anschrift und Telefon eintragen** (Betreiber, per Keystatic). Die Anschrift muss ladungsfähig sein, kein Postfach. Das Telefon steht im Format `+49…`. Außerdem die gleiche Nummer in der Schreibweise für die Anzeige, zum Beispiel `09721 …`.
+- [ ] **5. Eintrag ins Installateurverzeichnis eines Netzbetreibers** (Betreiber). Das ist Pflicht nach § 13 Abs. 2 NAV. Elektroinstallation, Wallbox und Zählerschrank führen Sie selbst aus. Deshalb beantragen Sie den Eintrag beim Netzbetreiber Ihres Gebiets. Erst wenn der Eintrag vorliegt, setzen Sie in Keystatic unter **Firmendaten, Handwerk** das Kästchen „Eintrag ins Installateurverzeichnis … bestätigt“. Bis dahin bleibt dieser Punkt im Launch-Check offen.
+- [ ] **6. Eintragung in die Handwerksrolle nachweisen** (Betreiber). Die Website schreibt, dass RAUMSTROM als Elektrotechniker in der Handwerksrolle der Handwerkskammer für Unterfranken steht. Bewahren Sie den Bescheid oder den Auszug auf. Liegt er noch nicht vor, melden Sie das vor dem Launch, damit der Satz geändert wird.
+- [ ] **7. Mail-Anbieter wählen und Auftragsverarbeitungsvertrag (AVV) schließen** (Betreiber). Der Anbieter sollte in der EU sitzen. Name und Anschrift des Anbieters tragen Sie später in die Datenschutzerklärung ein (Rechtsprüfung). Sie brauchen die Angaben für SPF und DKIM, siehe Punkt 9.
+- [ ] **8. Hoster wählen und AVV schließen** (Betreiber). Deutscher Anbieter mit Server in Deutschland. Name und Anschrift des Hosters gehen in die Datenschutzerklärung.
+- [ ] **9. Mail-DNS setzen** (Betreiber, Technik). SPF, DKIM und DMARC sind Pflicht. Die Schritte mit Einträgen zum Kopieren stehen im **Anhang: Mail-DNS Schritt für Schritt** weiter unten.
+- [ ] **10. Verantwortlich nach § 18 Abs. 2 MStV benennen** (Betreiber). In den Firmendaten im Feld „Verantwortlich nach § 18 Abs. 2 MStV“ Name und Anschrift eintragen. Wer das ist, entscheiden Sie. Die Rechtsprüfung prüft die Angabe.
+- [ ] **11. Bezeichnung des TÜV-Prüfscheins eintragen** (Betreiber). Jernar Kassimov prüft Ladesäulen, Wallboxen und Ladekabel nach DGUV V3. Dafür hat er einen zusätzlichen Prüfschein vom TÜV. Die genaue Bezeichnung des Scheins fehlt noch. Sie steht in der Leistung „Prüfservice DGUV V3“ (`src/content/leistungen/pruefservice-ladesaeulen.md`, Zeile 30). Den Platzhalter ersetzen Sie in Keystatic.
+- [ ] **12. Partnerbetriebe finden** (Betreiber). Für Sanitär und Heizung, Parkett, Fliesen und Bad, Putz und Stuck sowie Malerarbeiten brauchen Sie Partner, bevor Sie Angebote abgeben. Die Website nennt die Partner nicht namentlich. Die Partner erscheinen erst im Angebot. Bei Partner-Gewerken schließt der Kunde den Vertrag direkt mit dem Partnerbetrieb. RAUMSTROM koordiniert und erhält dafür eine Provision vom Partnerbetrieb. Diese Provision muss die Rechtsprüfung transparent machen (Punkt 13).
+- [ ] **13. Rechtstexte prüfen lassen** (Rechtsprüfung). Beginnen Sie erst, wenn die Punkte 1 bis 12 erledigt sind. Die Rechtstexte hängen davon ab. Wählen Sie einen Rechtstexte-Service mit Abmahnschutz oder einen Anwalt. Die Prüfung umfasst:
+  - **Vertragsmodell:** Direktvertrag mit Partnerbetrieben und Provision. Die AGB (Abschnitt „Ausführung durch Meister-Partnerbetriebe“) und der Hinweis zur Provision müssen dazu passen.
+  - **AGB:** Bindefrist für Angebote 14 Tage. Zahlungsziel 14 Tage. Bei Kleinunternehmerregelung den Satz nach § 19 UStG einsetzen (Punkt 3).
+  - **Impressum:** Verantwortliche Person (Punkt 10). Der Versicherungsabschnitt entfällt (Ihre Entscheidung). Die Rechtsprüfung setzt das im Text um.
+  - **Datenschutz:** Name und Anschrift des Hosters (Punkt 8) und des Mail-Anbieters (Punkt 7). Speicherdauer der Zugriffsprotokolle 7 Tage. Löschfrist für Anfragen ohne Auftrag 3 Monate. Hinweis, dass Anfragen schon zur Kalkulation an Partnerbetriebe gehen. Anschrift und Website des BayLDA prüfen, sie waren am 18.11.2026 nicht geprüft.
+  - **Barrierefreiheit:** Ergebnis der Prüfung eintragen. Die Antwortfrist beträgt zwei Wochen.
+  - **Cookie-Einstellungen:** Schlüsselname des Planers prüfen.
+  - **Widerruf:** Belehrung und Muster-Widerrufsformular.
+  - Danach entfernen Sie in jeder Datei unter `src/content/legal/` den Vermerk „ENTWURF“ und setzen `entwurf: false` im Kopf der Datei. Vorher bleibt der Vermerk stehen.
+- [ ] **14. Keine Platzhalter mehr in den Firmendaten** (Betreiber). `npm run check:launch` listet sie alle. Der Wert muss stimmen, nicht nur ausgefüllt sein.
+
+## B. Inhalte und Rechtstexte (Restarbeiten)
+
+- [ ] **Testanfrage über das Formular** (Betreiber). Senden Sie einmal eine Anfrage über die Kontaktseite. Die Mail muss im Postfach `info@raumstrom.de` ankommen und darf nicht im Spam-Ordner landen. Das machen Sie nach dem Server-Start (Abschnitt C).
+- [ ] **Team und Referenzen später** (Betreiber). Das Team und die Referenzen bleiben zum Launch aus. Die Schalter dafür stehen in den Funktionen (Feature-Flags). Solange der Schalter für das Team nicht umgesetzt ist, zeigt die Seite „Über uns“ die beiden Teamkarten noch mit Illustrationen statt Fotos. Das Ausblenden setzt die Entwicklung vor dem Launch um.
+- [ ] **Fachinhalte prüfen** (Rechtsprüfung). Die Ratgeber sind ausgeblendet. Die FAQ und Leistungsseiten enthalten Fachangaben zu Elektrotechnik, Prüfung und Fristen. Die Fassung ist bereits gekürzt. Prüfen Sie die Stellen, die bleiben, gegen die Primärquellen, bevor Sie sie veröffentlichen.
 
 ## C. Server und Technik
 
 - [ ] **Server bereitstellen** (Technik). Docker installiert, Speicher und Netz wie in `docs/DEPLOYMENT.md` beschrieben.
 - [ ] **`.env` anlegen** (Technik) aus `.env.example`. Nie in Git speichern.
 - [ ] **Zwei getrennte Geheimnisse erzeugen** (Technik). `ALTCHA_HMAC_KEY` und `CSRF_SECRET` brauchen je mindestens 32 Zeichen und müssen verschieden sein. Gleiche Werte lassen den Server nicht starten. Befehl siehe `docs/DEPLOYMENT.md`, Abschnitt 5.
-- [ ] **SMTP-Daten und Absender eintragen** (Technik): `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` (eine Adresse der eigenen Domain).
-- [ ] **DKIM-Selektor eintragen** (Technik). Den Namen des Schlüssels erfragen Sie beim Mail-Anbieter. Er gehört in `DKIM_SELECTOR`.
-- [ ] **Mail-DNS setzen** (Betreiber, Technik). Die drei Einträge sind Pflicht:
-  - SPF: ein TXT-Eintrag mit `v=spf1 …` (genau einer pro Domain, Angaben vom Mail-Anbieter).
-  - DKIM: der Schlüssel des Mail-Anbieters für den Selektor aus `DKIM_SELECTOR`.
-  - DMARC: ein TXT-Eintrag unter `_dmarc.<domain>` mit `v=DMARC1; p=…`. Stand 02.12.2026 fehlen SPF und DMARC für die Domain. Der Launch-Check meldet das.
-  - Nach dem Setzen mit Netz prüfen: `npm run check:launch`.
+- [ ] **SMTP-Daten und Absender eintragen** (Technik): `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`. `MAIL_FROM` ist eine Adresse der eigenen Domain, zum Beispiel `info@raumstrom.de`.
+- [ ] **DKIM-Selector eintragen** (Technik). Den Namen erfragen Sie beim Mail-Anbieter. Er gehört in `DKIM_SELECTOR` in der `.env`.
+- [ ] **`MAIL_TO_STAGING` leer lassen** (Technik). Auf dem Produktionsserver bleibt die Zeile leer. Die Variable gilt nur für Testserver, siehe `docs/DEPLOYMENT.md`, Abschnitt 6.
 - [ ] **Reverse-Proxy mit HTTPS** (Technik). Der Proxy setzt die Kopfzeilen wie in `docs/DEPLOYMENT.md`, Abschnitt 3 beschrieben. Dann `TRUST_PROXY=true` in `.env`.
 - [ ] **Proxy-Test** (Technik). Der Befehl mit falschen `X-Forwarded-*`-Werten darf dem Server keine fremden Werte weitergeben. Beschreibung in `docs/DEPLOYMENT.md`, Abschnitt 3.
 - [ ] **Speichereinstellung** `MALLOC_ARENA_MAX=2` gesetzt (Technik). Im Container steht sie im Dockerfile. Bei `npm start` setzt das Skript sie selbst.
@@ -85,21 +110,19 @@ Ganz am Ende steht eine Zeile „Launch-Check: N offene Punkt(e)“. Erst bei 0 
   Nur gegen eigene Systeme ausführen. Das Ergebnis trägt die Technik in `docs/SECURITY-REPORT.md` nach. Bisher ist der Scan nicht gelaufen.
 - [ ] **Abhängigkeiten prüfen** (Technik). Befehl `npm run audit` ohne Befunde der Stufen „High“ und „Critical“.
 - [ ] **HSTS-Preload erwägen** (Betreiber, Technik). Die Website sendet heute `Strict-Transport-Security: max-age=63072000; includeSubDomains`. Die Aufnahme in die Preload-Liste der Browser ist eine Entscheidung: Sie braucht den Zusatz `preload` im Header und einen Eintrag bei hstspreload.org. Der Eintrag lässt sich nur schwer zurücknehmen. Erst entscheiden, wenn HTTPS dauerhaft läuft.
-- [ ] **Testanfrage** (Betreiber). Einmal über das Kontaktformular eine Anfrage senden. Die Mail muss im Postfach ankommen und nicht im Spam-Ordner landen.
-- [ ] **Sicherheitskontakt eintragen** (Betreiber). In `public/.well-known/security.txt` den Platzhalter in der Zeile `Contact:` durch eine Adresse ersetzen, z. B. `sicherheit@raumstrom.de`. Das Ablaufdatum (`Expires`, derzeit 17.11.2027) jährlich erneuern.
+- [ ] **Testanfrage senden** (Betreiber). Siehe Abschnitt B.
 
 ## D. Optional: Grundriss-Erkennung mit KI (Mistral)
 
-Nur einschalten, wenn alle Punkte erledigt sind. Bis dahin bleibt die Funktion aus.
+Die Funktion bleibt bis auf Weiteres aus. Sie schalten sie erst ein, wenn alle Punkte hier erledigt sind. Die Bedienoberfläche für die Erkennung wird gerade gebaut. Ohne sie bringt das Einschalten für Besucher nichts.
 
-- [ ] **Oberfläche vorhanden.** Derzeit gibt es noch keine Bedienoberfläche für die Erkennung. Ohne sie bringt das Einschalten nichts. Deshalb vorerst aus lassen.
-- [ ] **Mistral-Konto und AVV** (Betreiber, Rechtsprüfung). Auftragsverarbeitungsvertrag abschließen. Verfügbarkeit des Modells `mistral-medium-2508` in der EU-Region bestätigen. Ggf. Zero Data Retention vereinbaren.
-- [ ] **Datenschutz-Abschnitt** (Rechtsprüfung). Der Abschnitt „Optionale KI-Grundriss-Analyse (Mistral AI)“ erscheint erst mit dem Flag. Firma, Anschrift, Verarbeitungsort und Speicherdauer beim Anbieter ergänzen und prüfen lassen.
-- [ ] **Flag und Schlüssel** (Technik). In `src/content/settings/features.yaml` `floorplan_ai: true` setzen. In `.env` `MISTRAL_API_KEY` mit mindestens 16 Zeichen eintragen. Der Launch-Check meldet, wenn nur eines der beiden gesetzt ist.
+- [ ] **Mistral-Konto und AVV** (Betreiber, Rechtsprüfung). Schlüssel und Auftragsverarbeitungsvertrag mit Mistral besorgen. Die Verarbeitung findet in der EU statt. Das Modell `mistral-medium-2508` muss dort verfügbar sein.
+- [ ] **Datenschutz-Abschnitt ergänzen** (Rechtsprüfung). Der Abschnitt „Optionale KI-Grundriss-Analyse (Mistral AI)“ erscheint erst mit dem Schalter. Firma, Anschrift, Verarbeitungsort und Speicherdauer bei Mistral ergänzen und prüfen lassen.
+- [ ] **Einschalten** (Technik). Die Schritte stehen in `docs/DEPLOYMENT.md`, Abschnitt 7.
 
 ## E. Consent-Manager
 
-- [ ] **Bleibt aus** (Betreiber). Die Website setzt keine einwilligungspflichtigen Dienste ein. Das Flag `consent_manager` in `features.yaml` ist nur ein Platzhalter, eine Komponente dazu gibt es noch nicht. Siehe `docs/ANALYTICS.md`.
+- [ ] **Bleibt aus** (Betreiber). Die Website setzt keine einwilligungspflichtigen Dienste ein. Das Flag `consent_manager` in den Funktionen ist nur ein Platzhalter, eine Komponente dazu gibt es noch nicht. Siehe `docs/ANALYTICS.md`.
 
 ## F. Suchmaschinen und Verzeichnisse (nach dem Live-Gang)
 
@@ -111,7 +134,7 @@ Nur einschalten, wenn alle Punkte erledigt sind. Bis dahin bleibt die Funktion a
 
 Alle Schritte stehen ausführlich in `docs/SEO-START.md`.
 
-## G. Aufräumen
+## G. Aufräumen und Pflege
 
 - [ ] **Sicherungs-Branches löschen** (Technik). Auf GitHub unter „Branches“ diese Einträge entfernen, sie enthalten den Stand von `main`:
   - `wip/phase4-planner`
@@ -122,4 +145,119 @@ Alle Schritte stehen ausführlich in `docs/SEO-START.md`.
   - `wip/phase6-fix-planner-export`
   - `wip/phase6-fix-architect`
 - [ ] **Dependabot-Branches prüfen** (Technik): nicht blind mergen.
+- [ ] **Sicherheitskontakt jährlich erneuern** (Technik). In `public/.well-known/security.txt` steht das Ablaufdatum `Expires` (derzeit 17.11.2027). Vor diesem Datum verlängern.
 - [ ] **Diese Liste abschließen** (Betreiber). Alle Punkte oben müssen abgehakt sein. Offene Punkte nennen dann den Grund.
+
+---
+
+## Anhang: Mail-DNS Schritt für Schritt (SPF, DKIM, DMARC)
+
+Mit diesen drei Einträgen landen Ihre Anfragen-Mails nicht im Spam-Ordner. Sie tragen die Einträge beim Anbieter ein, bei dem die Domain verwaltet wird. Das ist oft derselbe Anbieter, bei dem Sie die Domain gekauft haben. Die Verwaltung heißt dort „DNS“, „DNS-Einstellungen“ oder „Zone“.
+
+**Was Sie vorher brauchen:**
+
+- Die Domain `raumstrom.de` (Punkt 1).
+- Zugang zur DNS-Verwaltung der Domain.
+- Vom Mail-Anbieter (Punkt 7) drei Angaben:
+  - die SPF-Angabe, meist `include:` mit einer Adresse des Anbieters,
+  - den DKIM-Namen (Selector), zum Beispiel `s1`,
+  - den DKIM-Schlüssel, eine lange Zeichenfolge.
+
+**Wichtig zu den Platzhaltern:** Die Werte unten enthalten Stellen in Großbuchstaben mit Unterstrichen, zum Beispiel `HIER_ANBIETER_EINTRAGEN`. Diese Stellen ersetzen Sie durch die Angabe Ihres Mail-Anbieters. Der Mail-Anbieter steht noch nicht fest. Solange das so ist, legen Sie die Einträge noch nicht an.
+
+### Schritt 1: SPF anlegen
+
+Ein SPF-Eintrag legt fest, welche Server im Namen von `raumstrom.de` Mails verschicken dürfen.
+
+| Feld | Eintragen |
+|---|---|
+| Typ | `TXT` |
+| Name (Host) | `@` (manche Anbieter verlangen stattdessen das Feld leer oder `raumstrom.de`) |
+| Wert | siehe Block unten |
+
+```text
+v=spf1 include:HIER_ANBIETER_EINTRAGEN -all
+```
+
+- Ersetzen Sie `HIER_ANBIETER_EINTRAGEN` durch die SPF-Angabe des Mail-Anbieters, zum Beispiel `include:spf.anbieter.example`. Den genauen Wert nennt der Anbieter.
+- Es darf nur **ein** SPF-Eintrag für die Domain geben. Haben Sie schon einen, ergänzen Sie den bestehenden. Legen Sie keinen zweiten an.
+- `-all` heißt: Nur die genannten Absender dürfen Mails im Namen der Domain senden. Nutzen Sie weitere Dienste (zum Beispiel einen Newsletter), müssen die ebenfalls in den Eintrag.
+- `+all` ist verboten. Der Launch-Check blockiert dann.
+
+### Schritt 2: DKIM anlegen
+
+DKIM signiert Ihre Mails. Der Empfänger prüft die Signatur mit dem Schlüssel im DNS.
+
+| Feld | Eintragen |
+|---|---|
+| Typ | `TXT` |
+| Name (Host) | `HIER_SELECTOR._domainkey` (den Selector ersetzen, zum Beispiel `s1._domainkey`) |
+| Wert | den vollständigen DKIM-Wert des Anbieters, meist beginnend mit `v=DKIM1; k=rsa; p=` |
+
+- Kopieren Sie den Wert ganz. Keine Zeilenumbrüche und keine Leerzeichen am Anfang oder Ende.
+- Die Anführungszeichen, die manche Anbieter anzeigen, gehören nicht zum Wert. Lassen Sie sie weg, außer das Eingabefeld verlangt sie.
+- Den Selector tragen Sie zusätzlich in die `.env` auf dem Server ein:
+
+  ```bash
+  DKIM_SELECTOR=HIER_SELECTOR
+  ```
+
+  Mehrere Selectoren trennen Sie mit Komma. Der Wert in `.env` und der Name im DNS müssen gleich sein. Die technische Person setzt die Zeile in `.env` (Abschnitt C).
+
+### Schritt 3: DMARC anlegen (Start)
+
+DMARC legt fest, was mit Mails passiert, die SPF oder DKIM nicht bestehen. Der Start ist bewusst mild: Die Richtlinie `p=none` nur beobachtet und blockiert nichts.
+
+| Feld | Eintragen |
+|---|---|
+| Typ | `TXT` |
+| Name (Host) | `_dmarc` (manche Anbieter verlangen `_dmarc.raumstrom.de`) |
+| Wert | siehe Block unten |
+
+```text
+v=DMARC1; p=none; rua=mailto:info@raumstrom.de
+```
+
+- `rua=` bestimmt die Adresse, an die Berichte gehen. Die Berichte kommen als Dateianhang (oft XML oder gepackt). Das ist normal.
+- Der Launch-Check meldet `p=none` nur als Hinweis. Er blockiert den Build nicht.
+
+**Nach 2 bis 4 Wochen umstellen.** Wenn die Berichte zeigen, dass Ihre echten Mails bestehen, ändern Sie den Eintrag auf:
+
+```text
+v=DMARC1; p=quarantine; rua=mailto:info@raumstrom.de
+```
+
+`p=reject` setzen Sie erst später und nur nach Rücksprache mit der technischen Person. Dann werden Fälschungen sofort abgelehnt.
+
+### Schritt 4: Warten und prüfen
+
+Änderungen im DNS brauchen Zeit. Meist wirken sie nach wenigen Minuten, manchmal erst nach 24 bis 48 Stunden.
+
+Prüfen Sie im Terminal im Projektordner. Der Befehl braucht eine Internetverbindung:
+
+```bash
+npm run check:launch
+```
+
+Suchen Sie nach den Zeilen mit `[Mail-DNS]`. Diese Meldungen bedeuten:
+
+| Meldung im Launch-Check | Was fehlt | Was Sie tun |
+|---|---|---|
+| `SPF fehlt` | Schritt 1 | SPF-Eintrag anlegen |
+| `SPF: 2 Einträge für …` | Schritt 1 | Die Einträge zu einem zusammenfassen |
+| `DMARC fehlt` | Schritt 3 | DMARC-Eintrag anlegen |
+| `DKIM-Schlüssel fehlt unter …` | Schritt 2 | Selector und Schlüssel prüfen |
+| `DKIM nicht geprüft: DKIM_SELECTOR nicht gesetzt` | nur Hinweis | Selector in `.env` eintragen |
+| `DMARC für … steht auf p=none` | nur Hinweis | nach Schritt 3 umstellen |
+
+Mit diesen Befehlen sehen Sie die Einträge direkt (Windows: in der Eingabeaufforderung, macOS und Linux: im Terminal):
+
+```bash
+nslookup -type=TXT raumstrom.de
+```
+
+```bash
+nslookup -type=TXT _dmarc.raumstrom.de
+```
+
+Der Launch-Check ist das Maß. Erst wenn er bei Mail-DNS keine Punkte mehr meldet, gilt die Mail-Einrichtung als erledigt. Danach schicken Sie die Testanfrage aus Abschnitt B.

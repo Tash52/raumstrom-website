@@ -136,6 +136,11 @@ Alle Punkte müssen erledigt sein. Die Launch-Checkliste führt sie auf.
 
 Ohne diese drei Einträge landen Anfragen aus dem Formular oft im Spam-Ordner.
 
+Die Einträge mit Schritt-für-Schritt-Anleitung und Werten zum Kopieren stehen im Anhang „Mail-DNS Schritt für Schritt“ in `docs/LAUNCH-CHECKLISTE.md`. Hier stehen die technischen Hinweise.
+
+- `DKIM_SELECTOR` in `.env` setzen (Name des Schlüssels beim Mail-Anbieter). Der Launch-Check liest ihn aus `.env`.
+- Die Platzhalter für den Mail-Anbieter (SPF-Angabe, DKIM-Selector) bleiben, bis der Anbieter feststeht.
+
 - `npm run check:launch` prüft SPF, DKIM und DMARC der Absender-Domain. Die Domain stammt aus `MAIL_FROM`, sonst aus `firma.yaml`. Die Abfrage läuft über `https://cloudflare-dns.com/dns-query`.
 - Fehlt ein Eintrag oder ist er ungültig (z. B. kein oder doppeltes SPF, `+all`, kein DMARC, fehlender DKIM-Schlüssel), blockiert das den Produktions-Build.
 - Nur Hinweise, sie blockieren nicht:
@@ -159,7 +164,7 @@ Ohne diese drei Einträge landen Anfragen aus dem Formular oft im Spam-Ordner.
   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
   ```
 
-- **Build ohne Secrets.** Beim `docker build` gibt es bewusst keine `.env` und keine Secrets. Das Dockerfile setzt deshalb `LAUNCH_SECRETS=laufzeit`. Dann überspringt der Launch-Check nur die Prüfung der Server-Secrets. Alle anderen Punkte (Platzhalter, Rechtstexte, HWK, Domain, Mail-DNS) bleiben aktiv.
+- **Build ohne Secrets.** Beim `docker build` gibt es bewusst keine `.env` und keine Secrets. Das Dockerfile setzt deshalb `LAUNCH_SECRETS=laufzeit`. Dann überspringt der Launch-Check nur die Prüfung der Server-Secrets. Alle anderen Punkte (Platzhalter, Rechtstexte, Installateurverzeichnis, Domain, Mail-DNS) bleiben aktiv.
   - Erlaubt sind `laufzeit` oder ein leerer Wert (dann gilt die volle Prüfung). Andere Werte brechen den Build ab.
   - Die Prüfung übernimmt dann der Server beim Start. Fehlt ein Pflicht-Secret oder ist es ein Platzhalter, bricht der Start mit Fehlercode 1 ab.
   - Secrets nie als Build-Argument (`--build-arg`) übergeben. Sie blieben sonst in der Image-Geschichte.
@@ -182,6 +187,12 @@ Ohne diese drei Einträge landen Anfragen aus dem Formular oft im Spam-Ordner.
   ```bash
   docker build --build-arg BUILD_SCRIPT=build:staging -t raumstrom-website:staging .
   ```
+
+  Das Staging-Image schickt Anfragen (Kontakt und Raumplaner) an die Adresse `MAIL_TO_STAGING` aus `.env`, wenn sie gesetzt ist. Der Wert hat Vorrang vor `kontakt.anfragen_empfaenger` in den Firmendaten. Ist `MAIL_TO_STAGING` leer, geht die Anfrage an die Adresse in den Firmendaten, also an `info@raumstrom.de`. Ist dort noch ein Platzhalter und `MAIL_TO_STAGING` leer, nimmt der Server keine Anfrage an (Antwort 503).
+
+  Das Produktions-Image ignoriert `MAIL_TO_STAGING` vollständig. Es sendet nur an die Adresse aus den Firmendaten. Steht die Variable trotzdem in der `.env` eines Produktionsservers, schreibt der Server beim ersten Formularaufruf einen Hinweis ins Protokoll. Die Adresse steht nicht darin.
+
+  Regel für Sie: Auf Testservern `MAIL_TO_STAGING` auf eine Testadresse setzen. Auf dem Produktionsserver die Zeile leer lassen.
 
   Ohne Netz im Build-Rechner:
 
@@ -225,16 +236,35 @@ Ohne diese drei Einträge landen Anfragen aus dem Formular oft im Spam-Ordner.
 
 ## 7. Grundriss-Erkennung mit KI (optional, Mistral)
 
-- Die Funktion ist aus. Sie wird nur aktiv, wenn beide Bedingungen erfüllt sind:
-  - in `src/content/settings/features.yaml` steht `floorplan_ai: true`, und
-  - in `.env` steht `MISTRAL_API_KEY` mit mindestens 16 Zeichen.
-- Ohne beides antwortet `/api/floorplan/analyze` mit 404.
-- Der Launch-Check meldet: Flag ohne Schlüssel ist ein offener Punkt, Schlüssel ohne Flag ist nur ein Hinweis.
-- Vor dem Einschalten prüfen (Details in `docs/LAUNCH-CHECKLISTE.md`):
-  - Das Modell `mistral-medium-2508` muss in der EU-Region verfügbar sein.
-  - Es muss ein Auftragsverarbeitungsvertrag (AVV) mit Mistral bestehen. Ggf. Zero Data Retention vereinbaren.
-  - Der Datenschutz-Abschnitt und die Rechtstexte müssen durch den Rechtstexte-Service oder einen Anwalt geprüft sein.
-- Hinweis: Eine Bedienoberfläche für die Erkennung gibt es noch nicht. Solange das so ist, bringt das Einschalten für Besucher nichts. Deshalb vorerst aus lassen.
+Die Funktion ist aus. Sie wird nur aktiv, wenn beide Bedingungen erfüllt sind:
+
+- Der Schalter **KI-Grundrissanalyse (Modus B)** ist gesetzt. Sie finden ihn in Keystatic unter **Funktionen**. Gleichbedeutend ist `floorplan_ai: true` in `src/content/settings/features.yaml`.
+- In `.env` steht `MISTRAL_API_KEY` mit mindestens 16 Zeichen.
+
+Ohne beides antwortet `/api/floorplan/analyze` mit 404. Der Launch-Check meldet: Schalter gesetzt ohne Schlüssel ist ein offener Punkt. Schlüssel ohne Schalter ist nur ein Hinweis.
+
+### 7.1 Einschalten
+
+Gehen Sie in dieser Reihenfolge vor. Vorher müssen der Mistral-Vertrag (AVV) und der Datenschutz-Abschnitt geklärt sein (Abschnitt D in `docs/LAUNCH-CHECKLISTE.md`).
+
+1. Schlüssel in `.env` eintragen (ersetzen Sie den Platzhalter durch Ihren Schlüssel):
+
+   ```text
+   MISTRAL_API_KEY=HIER_IHREN_SCHLUESSEL
+   ```
+
+2. Schalter setzen: In Keystatic unter **Funktionen** das Kästchen **KI-Grundrissanalyse (Modus B)** setzen und **Save** klicken.
+3. Neuen Stand bauen und den Server neu starten. Dafür gilt der Abschnitt „Neuen Stand ausrollen“. Der Schalter wirkt erst nach dem neuen Build.
+4. Prüfen: Im Browser die Datenschutzerklärung öffnen. Dort erscheint der Abschnitt „Optionale KI-Grundriss-Analyse (Mistral AI)“.
+
+Die Bedienoberfläche für Besucher wird gerade gebaut. Schalten Sie die Funktion erst ein, wenn sie auf der Website sichtbar ist. Vorher bringt das Einschalten nichts.
+
+### 7.2 Ausschalten
+
+1. In Keystatic unter **Funktionen** das Kästchen **KI-Grundrissanalyse (Modus B)** entfernen und **Save** klicken.
+2. Neuen Stand bauen und den Server neu starten (wie in 7.1, Schritt 3).
+
+Der Schlüssel in `.env` darf bleiben. Ohne gesetzten Schalter bleibt die Funktion aus. Entfernen Sie den Schlüssel, wenn Sie die Funktion dauerhaft nicht mehr nutzen wollen.
 
 ## Neuen Stand ausrollen
 

@@ -8,7 +8,7 @@ Stand: 02.12.2026. Hier finden Sie alle Anleitungen für den Betrieb der Website
 |---|---|---|
 | [ANLEITUNG-BEARBEITEN.md](ANLEITUNG-BEARBEITEN.md) | Texte, Bilder, Team, Referenzen und Leistungen ändern, mit Bildern aus der Verwaltungsoberfläche | Betreiber |
 | [../PLATZHALTER.md](../PLATZHALTER.md) | Liste aller Angaben, die noch fehlen. Jeder Eintrag nennt die Stelle | Betreiber |
-| [LAUNCH-CHECKLISTE.md](LAUNCH-CHECKLISTE.md) | Alles, was vor dem Live-Gang erledigt sein muss, als Abhak-Liste | Betreiber, Technik |
+| [LAUNCH-CHECKLISTE.md](LAUNCH-CHECKLISTE.md) | Alles, was vor dem Live-Gang erledigt sein muss, als Abhak-Liste. Am Ende: Mail-DNS Schritt für Schritt mit Einträgen zum Kopieren | Betreiber, Technik |
 | [SEO-START.md](SEO-START.md) | Google, Bing, Verzeichnisse, Bewertungen und Regionalseiten | Betreiber |
 | [TREND-UPDATE.md](TREND-UPDATE.md) | Stilpakete im Raumplaner pflegen | Betreiber |
 | [ANALYTICS.md](ANALYTICS.md) | Warum die Website keine Besucherstatistik hat und welche Wege es später gibt | Betreiber, Rechtsprüfung |
@@ -36,7 +36,8 @@ Stand: 02.12.2026. Hier finden Sie alle Anleitungen für den Betrieb der Website
 
 1. **Firmendaten und Inhalte** ergänzen: `PLATZHALTER.md` abarbeiten. Dabei hilft [ANLEITUNG-BEARBEITEN.md](ANLEITUNG-BEARBEITEN.md).
 2. **Rechtstexte** durch den Rechtstexte-Service mit Abmahnschutz oder einen Anwalt prüfen lassen. Die Texte tragen bis dahin den Vermerk „ENTWURF“.
-3. **Server einrichten** nach [DEPLOYMENT.md](DEPLOYMENT.md). Dabei auch die Mail-DNS setzen (SPF, DKIM, DMARC).
+3. **Domain, Gewerbe, Mail-Anbieter und Hoster** nach [LAUNCH-CHECKLISTE.md](LAUNCH-CHECKLISTE.md), Abschnitt A. Dabei die Mail-DNS setzen (SPF, DKIM, DMARC), Anleitung im Anhang der Liste.
+   Danach den **Server einrichten** nach [DEPLOYMENT.md](DEPLOYMENT.md).
 4. **Launch-Check** ausführen (`npm run check:launch`) und alle Punkte in [LAUNCH-CHECKLISTE.md](LAUNCH-CHECKLISTE.md) abhaken.
 5. **Nach dem Live-Gang** die Schritte aus [SEO-START.md](SEO-START.md) gehen.
 
