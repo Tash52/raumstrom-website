@@ -43,7 +43,8 @@ export async function ladePlaner(): Promise<void> {
     const { startePlaner } = await modul;
     fortschritt(90);
     laden.remove();
-    startePlaner(host, { webgl: gl.ok, leicht, stilpakete: leseStilpakete(host) });
+    // Modus B (Grundriss-KI): the page sets data-planer-ki="an" only with features.floorplan_ai
+    startePlaner(host, { webgl: gl.ok, leicht, stilpakete: leseStilpakete(host), ki: host.dataset.planerKi === 'an' });
     host.dataset.planerZustand = 'bereit';
   } catch {
     host.dataset.planerZustand = 'fehler';

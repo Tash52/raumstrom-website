@@ -1,6 +1,7 @@
 // Step 1: upload a floor plan, pick a template or start with an empty grid.
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { VORLAGEN, knotenMap, ladeVorlage, grenzen } from '../../lib/geometry/index.ts';
+import { useKi } from './ki/store.ts';
 import { planerStore } from './store.ts';
 import type { GrundrissBild, PdfDokument } from './upload/verarbeiten.ts';
 
@@ -40,6 +41,7 @@ export function Startbildschirm() {
   const [ziehen, setZiehen] = useState(false);
   const vorschauHost = useRef<HTMLDivElement>(null);
   const eingabe = useRef<HTMLInputElement>(null);
+  const ki = useKi((s) => s.verfuegbar);
 
   useEffect(() => () => pdf?.schliessen(), [pdf]);
 
@@ -132,6 +134,7 @@ export function Startbildschirm() {
           </div>
           <p className="planer-klein">
             Die Datei bleibt auf Ihrem Gerät und wird nicht hochgeladen. Bildinformationen wie Aufnahmeort und -datum werden beim Einlesen entfernt.
+            {ki && ' Nur wenn Sie danach die automatische Erkennung (KI-Funktion) ausdrücklich starten, wird das Bild dafür übermittelt.'}
           </p>
           {laedt && (
             <p className="planer-status" role="status">

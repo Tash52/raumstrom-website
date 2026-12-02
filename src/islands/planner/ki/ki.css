@@ -1,0 +1,121 @@
+/* Modus B (Grundriss-KI): side panel section and the suggestion drawn over the 2D plan.
+   Only rendered with features.floorplan_ai. Tap targets: buttons 2.75rem (planer-knopf), checkbox row
+   2.75rem, standalone links 2.75rem on touch (planer.css). */
+.planer-ki-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.planer-ki-kopf > span {
+  hyphens: manual;
+}
+.planer-ki-marke {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.0625rem var(--space-2);
+  border: var(--border) solid var(--accent-text);
+  border-radius: var(--radius-s);
+  color: var(--accent-text);
+  font-size: 0.75rem;
+  font-weight: var(--weight-strong);
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+.planer-ki-form,
+.planer-ki-ergebnis,
+.planer-ki-fortschritt {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.planer-ki-form .planer-link {
+  justify-self: start;
+}
+.planer-ki-check {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: var(--space-1) var(--space-3);
+  min-height: 2.75rem;
+}
+.planer-ki-check input {
+  width: 1.375rem;
+  height: 1.375rem;
+  margin: 0.125rem 0 0;
+  accent-color: var(--color-kabelgruen);
+  cursor: pointer;
+}
+.planer-ki-check label {
+  cursor: pointer;
+}
+.planer-ki-check.hat-fehler input {
+  outline: 2px solid var(--error);
+  outline-offset: 2px;
+}
+.planer-ki-feldfehler {
+  grid-column: 2;
+  color: var(--error);
+  font-weight: var(--weight-ui);
+}
+.planer-ki-fortschritt progress {
+  width: 100%;
+  height: 0.75rem;
+  accent-color: var(--color-kabelgruen);
+}
+.planer-ki-fortschritt label {
+  font-weight: var(--weight-ui);
+}
+.planer-ki-titel {
+  font-size: var(--step-0);
+  font-weight: var(--weight-strong);
+}
+.planer-ki-hinweis {
+  padding: var(--space-2) var(--space-3);
+  border-left: 4px solid var(--accent-text);
+  background: var(--surface-2);
+}
+.planer-ki [data-planer-ki-fehler]:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* suggestion over the plan: dashed Kabelgrün centre line on a light wall body, openings as gaps */
+.planer-svg .ki-vorschau {
+  pointer-events: none;
+}
+.planer-svg .ki-wand-koerper {
+  stroke: rgb(61 99 0 / 0.2);
+  stroke-linecap: square;
+}
+.planer-svg .ki-wand-achse {
+  stroke: var(--color-kabelgruen);
+  stroke-width: 2px;
+  stroke-dasharray: 7 4;
+  vector-effect: non-scaling-stroke;
+}
+.planer-svg .ki-oeffnung {
+  stroke: var(--color-kalk-hell);
+  stroke-linecap: butt;
+}
+.planer-svg .ki-fenster {
+  stroke: rgb(251 250 247 / 0.85);
+}
+.planer-svg .ki-raum {
+  fill: var(--color-kabelgruen);
+  font-family: var(--font-sans);
+  font-weight: 650;
+  /* halo keeps the name readable over the floor plan image */
+  paint-order: stroke;
+  stroke: rgb(251 250 247 / 0.9);
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+@media (forced-colors: active) {
+  .planer-svg .ki-wand-achse {
+    stroke: Highlight;
+  }
+  .planer-svg .ki-raum {
+    fill: Highlight;
+  }
+}
