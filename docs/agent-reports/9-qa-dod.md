@@ -1,0 +1,95 @@
+# Phase 9 · Abschlussprüfung gegen die Definition of Done (qa-verifier)
+
+Stand: `main` @ `5b7a767`. Der Hauptcheckout ist unverändert (`git status` leer). Gebaut wurde nur in Scratchpad-Kopien.
+
+Prüfgrundlage:
+- Staging-Build `dist-qa` (Kopie des Orchestrators), Server auf Port 4800 mit eigenen Test-Secrets (verschieden, ≥ 32 Zeichen).
+- Zusätzlich zwei eigene Builds aus `git archive 5b7a767` im Scratchpad:
+  - `qa9-prod`: Produktions-Modus über `node scripts/astro.mjs build`, also ohne Launch-Check, mit den Platzhaltern. Server auf Port 4801.
+  - `qa9-exp`: Staging-Build mit geänderten Test-Werten in `firma.yaml`, `features.yaml` und `team` (nie committet). Server auf Port 4802.
+
+Werkzeuge: Playwright 1.63 (Chromium 1243), `@axe-core/playwright` 4.14, Lighthouse 13.6 (Mobile-Standardprofil), `gh` (nur lesend).
+
+## Frische Belege (selbst ausgeführt)
+
+| Befehl / Prüfung | Ergebnis |
+|---|---|
+| `npm test` (Kopie `qa9-prod`) | `Test Files 57 passed (57)`, `Tests 727 passed (727)`, Hook-Test `# pass 7`, `# fail 0`, exit 0 |
+| `npm run audit` | `npm audit: critical 0, high 0, moderate 0, low 0.` exit 0 |
+| `npm run licenses -- --check` | `Lizenzen ok (599 Pakete).` exit 0 |
+| `npm run trend-schema -- --check` | `Trend-Schema aktuell.` exit 0 |
+| `npm run scan:wording` | `Wording-Scan: keine verbotenen Begriffe gefunden.` exit 0 |
+| `LAUNCH_DNS=aus npm run build` (Kopie) | exit 1: `Launch-Check: 139 offene(r) Punkt(e), 0 Fehler.` und `Produktions-Build abgebrochen.` |
+| `RAUMSTROM_STAGING=1 node scripts/check-launch.mjs` | `Produktions-Build abgebrochen: RAUMSTROM_STAGING="1" ist in der Umgebung gesetzt.` |
+| `npm run platzhalter` (Kopie), danach `diff` ohne Kopfzeilen gegen das committete `PLATZHALTER.md` | keine Abweichung, die Datei ist aktuell |
+| CI-Lauf 46825780378 auf `5b7a767…` (`gh run view`) | `success`. Darin: Typen `0 errors`, Unit `727 passed`, Audit 0, Build-Abbruch greift, Staging-Build ok. **E2E gegen echtes Mailpit** (Container `mailpit … Healthy`): `283 passed`, `5 skipped` |
+
+Ohne Neulauf übernommen: der E2E-Lauf des Orchestrators mit Emulator (283/5/0). Er stimmt mit dem CI-Lauf überein.
+
+## DoD (Briefing Abschnitt 12) je Punkt
+
+| # | DoD-Punkt | Ergebnis | Beleg |
+|---|---|---|---|
+| 1 | Lighthouse Mobile: Inhaltsseiten Perf ≥ 90 / A11y 100 / BP 100 / SEO 100. Raumplaner Perf ≥ 70 / A11y ≥ 95 | **bestanden** | Alle 45 Seiten sind in `9-a11y-perf.md` gemessen. SEO 66 im Staging kommt nur von `robots.txt` `Disallow: /`. Eigene Nachmessung am Produktions-Modus-Build (Port 4801): `/` 98 bzw. 99/100/100/100 (der erste Lauf scheiterte mit `NO_NAVSTART`, zweimal wiederholt). `/leistungen/bad-fliesen/`, `/kontakt/` und `/ueber-uns/` je 100/100/100/100. `/raumplaner/` 100/**100**/100/100, der Fix aus `9-planner-export.md` wirkt also (vorher A11y 99). Damit ist SEO 100 in Produktion jetzt gemessen und nicht mehr nur vermutet. |
+| 2 | axe-core 0 Verstöße (WCAG 2.2 AA) | **bestanden** | `9-a11y-perf.md`: 45 Seiten mit 0 Verstößen. Eigene Stichprobe auf `/`, `/leistungen/`, `/leistungen/bad-fliesen/`, `/impressum/`, `/kontakt/`, `/raumplaner/` und der 404-Seite, je mit Reduced Motion bei 390 px und im Standardlauf bei 1280 px: 0 Verstöße, `heading-order` 0, `transition-duration` im Footer `0s`. Der Fix aus `9-design-system.md` (`src/styles/base.css:297-298`) ist damit bestätigt. |
+| 3 | 0 Requests an fremde Domains (automatisierter Test) | **bestanden** | `tests/e2e/security.spec.ts:107` (Crawl), in CI grün. Eigene Stichprobe: 12 Seitenaufrufe (6 Seiten × 2 Breiten), Planer mit 3D und Lauf ohne WebGL, insgesamt 0 Fremd-Requests. |
+| 4a | Security-Header vollständig | **bestanden** | `curl -I` auf HTML, 404, `/api/csrf` und eine statische Datei, im Staging- und im Produktions-Modus-Build: HSTS, CSP (Seiten mit Hashes, sonst `default-src 'none'`), XFO DENY, nosniff, Referrer-Policy, Permissions-Policy, COOP, CORP. `'wasm-unsafe-eval'` steht nur auf `/raumplaner/`. Der Phase-8-Bericht stimmt damit überein. |
+| 4b | ZAP-Baseline ohne High/Medium | **beim Betreiber** | Im Container gibt es kein Docker. Der Befehl steht in `docs/LAUNCH-CHECKLISTE.md` (Abschnitt C). Ersatzprüfungen stehen in `SECURITY-REPORT.md` Phase 8: keine High/Medium-Befunde. |
+| 4c | `npm audit` ohne High/Critical | **bestanden** | siehe Tabelle oben, lokal und in CI |
+| 5 | `/keystatic` im Produktions-Build nicht erreichbar | **bestanden** | Code: `astro.config.mjs:22-34` lädt Keystatic nur bei `command === 'dev'`, `server/server.mjs:89` antwortet vorab mit 404. Produktions-Modus-Build: `/keystatic`, `/keystatic/`, `/api/keystatic`, `/api/keystatic/github/login` und `/styleguide/` liefern 404. In `dist` gibt es weder Datei noch Import mit `keystatic`; der einzige Treffer ist ein Kommentar in einem Rechtstext. Gegenprobe: `astro dev` in der Kopie liefert `/keystatic` mit 200. |
+| 6 | E2E: Kontaktformular und kompletter Raumplaner-Flow inkl. Mail mit allen Anhängen (gegen Mailpit) | **bestanden** | CI auf `5b7a767` mit echtem Mailpit: 283 bestanden. Die Anhänge prüfen `tests/e2e/kontakt-api.spec.ts:118`, `tests/e2e/planer-api.spec.ts:114-128` (GLB, 4 Renders, PDF, JSON, Foto; Bestätigung nur mit PDF) und `tests/e2e/planer-export.spec.ts:414` (UI-Flow). |
+| 7 | Ohne WebGL und mit `prefers-reduced-motion` voll bedienbar | **bestanden** | `9-a11y-perf.md` (Start, Planer, Viewer, Tastatur). Eigene Stichprobe mobil mit Reduced Motion und abgeschaltetem WebGL: Hero `poster` mit 0 Canvas. Im Planer: Vorlage laden, „3D-Ansicht" zeigt „3D-Ansicht ist in diesem Browser nicht verfügbar … kein WebGL 2", zurück auf 2D-Plan (16 SVG), 0 Skriptfehler. |
+| 8 | Wording-Regeln (automatischer Textscan) | **bestanden** | `scan:wording` lokal und in CI grün. Stichprobe über den sichtbaren Text aller HTML-Seiten im Staging: „Meister" kommt nur in „Meister-Partnerbetrieb(e/en)" (329×) und „Meisterpflichtige" (8×, laut `scripts/lib/wording.mjs:6` erlaubt) vor. Keine Treffer für Innung, Fachbetrieb, Sicherheitstechnik, Alarm, Kamera, Festpreis, Preisgarantie, „Nr. 1", „Top". Einmal steht „am besten" als Adverb (`/ratgeber/renovierungsreihenfolge-wohnungskauf/`), das ist kein Superlativ über die Firma. |
+| 8b | Gewerke-Kennzeichnung (Briefing 2) | **bestanden** | Skript gegen `gewerke.yaml` und alle 11 Leistungen: Jede Leistung mit Partner-Gewerk zeigt den Hinweis im richtigen Numerus. Ohne Partner sind boden, pruefservice-ladesaeulen und trockenbau, dort fehlt der Hinweis richtigerweise. Die Gewerke-Tabelle auf der Startseite und den Leistungsseiten unterscheidet sichtbar „Eigene Ausführung" und „Meister-Partnerbetrieb". |
+| 9 | Docs vollständig (10 Dateien) | **bestanden**, mit Doku-Befunden (siehe unten) | Alle 10 Dateien sind vorhanden. `CLAUDE.md` hat 79 Zeilen und bleibt damit unter der Grenze von 80. `PLATZHALTER.md` ist aktuell. Die 13 Bilder in `docs/img/anleitung/` liegen in Git und sind alle in `ANLEITUNG-BEARBEITEN.md` verlinkt, kein Link ist tot. `LAUNCH-CHECKLISTE.md` deckt Briefing 13, Punkte 1–9, vollständig ab, dazu ZAP, `docker build`, Mail-DNS und getrennte Secrets. |
+
+**Gesamturteil:** Alle prüfbaren DoD-Punkte sind bestanden. Offen beim Betreiber bleiben nur die ZAP-Baseline und der Produktions-Build mit echten Daten (`check:launch` meldet 139 offene Punkte, gewollt). Die Befunde unten betreffen nur die Dokumentation und den Launch-Check-Ablauf. Keiner blockiert die Abnahme.
+
+## Briefing 11 (Bearbeitbarkeit ohne Code), Stichprobe im Experiment `qa9-exp`
+
+| Punkt | Ergebnis | Beleg |
+|---|---|---|
+| 11.1 `firma.yaml` als einzige Quelle | bestanden | Test-Werte für Telefon, E-Mail und Adresse eingesetzt. Sie erscheinen im Footer (`tel:+499721000000`, „Teststraße 1"), auf der Kontaktseite, im Impressum und im JSON-LD (`telephone`, `streetAddress`, `email`). `check:launch` sinkt von 139 auf 132 offene Punkte. |
+| 11.2 Feature-Flags | bestanden | Mit `ratgeber_anzeigen: true` erscheint `/ratgeber/` mit Querverweisen von Leistungsseiten. In der Navigation und im Footer fehlt der Link weiterhin (bekannt aus Phase 7, Befund I-3). |
+| 11.3 Team ohne Foto | bestanden, mit Befund N-2 | Die Blueprint-Illustration mit Initialen sieht hochwertig aus (Screenshot `desktop-team-ohne-foto.png`). `src/assets/team/` existiert noch nicht; Keystatic legt den Ordner an (`keystatic.config.ts:281`). |
+| 11.4 Texte in Keystatic | bestanden | `astro dev` in der Kopie: `/keystatic` liefert 200. Die Bezeichnungen in der Anleitung stimmen mit `keystatic.config.ts` überein: Firmendaten, Funktionen (Feature-Flags), Gewerke-Matrix, Seitentexte, Stilpakete (Trends), „Ort wird tatsächlich bedient", „Illustrativer Platzhalter", „Formulierung von der HWK geprüft", Rechtstexte nur lesen. |
+| 11.5/11.8 Platzhalter, `PLATZHALTER.md` | bestanden | Die Datei ist gruppiert (Annahmen, Rechtliches 48, Kontaktdaten 18, Fotos 4, Texte 62) und aktuell. |
+| 11.6 Launch-Check | bestanden | Er listet Platzhalter, Entwurfsvermerke, 11× HWK-Prüfung und fehlende Secrets und endet mit exit 1. `npm run build` bricht ab. Mit `--allow-placeholders` läuft er im Staging durch. |
+| 11.7 Anleitung | bestanden, mit Befunden N-3 und I-1 | Alle geforderten Themen sind abgedeckt, mit Screenshots, auf Deutsch und gut verständlich: kurze Sätze, jeder Befehl in einem eigenen Kasten, Fachbegriffe erklärt. |
+
+## Seiten im Browser (1280 px und 390 px, deviceScaleFactor 1)
+
+Geprüft wurden: Startseite, `/leistungen/bad-fliesen/`, `/kontakt/`, `/raumplaner/` (Start, 2D mit Vorlage, 3D per SwiftShader, mobil ohne WebGL), `/impressum/`, 404 (`/gibtsnicht/`), dazu mobiles Menü, Footer und `/ueber-uns/` ohne Foto.
+- Alle Seiten antworten mit dem erwarteten Status (404 mit Status 404). Es gibt genau eine h1, keinen horizontalen Überlauf und 0 Skriptfehler. Die einzige Konsolenmeldung ist die 404-Antwort der 404-Seite selbst.
+- `noindex` steht auf Impressum (Entwurf) und 404. Auf `/impressum/` zeigt das Staging das Entwurfsbanner und 23 sichtbare Platzhalter. Der Produktions-Modus-Build zeigt stattdessen „Dieser Text wird derzeit erstellt …" mit `noindex`, die Entwurfsregel greift also.
+- Produktions-Modus-Build: Die Sitemap hat 20 URLs, ohne Regionen, Ratgeber und Styleguide. `robots.txt` enthält `Allow: /`, `Disallow: /api/` und die Sitemap. Die Links „Orte im Einzugsgebiet" erscheinen nur im Staging, solange kein Ort bestätigt ist. Interne Links und Ressourcen in beiden Builds: 38 bzw. 54 Pfade geprüft, alle liefern 200.
+- Optisch habe ich keine Mängel gefunden. Leere Flächen in den Ganzseiten-Screenshots (gepinnte Journey, Footer mit `content-visibility`, eingeblendeter Skip-Link bzw. Header mitten auf der Seite) entstehen nur bei der Ganzseiten-Aufnahme. Gezielte Aufnahmen am Viewport zeigen Footer, Hero und Skip-Link korrekt.
+- Hinweis: Das Datei-Feld im Kontaktformular zeigt in Headless-Chromium „Choose Files". Das ist die native Beschriftung des Browsers und richtet sich nach dessen Sprache, nicht nach der Seite. Kein Befund.
+
+Screenshots (nur Scratchpad): `/tmp/claude-0/-home-user-raumstrom-website/4537112c-a81e-57a9-97dc-973ad97aa92e/scratchpad/qa9/shots/` (Viewport- und Ganzseiten-Aufnahmen, `desktop-planer-3d.png`, `mobil-planer-ohne-webgl.png`, `desktop-team-ohne-foto.png`) und `…/qa9/tiles/` (Ganzseiten-Aufnahmen in Stücken).
+
+## Befunde
+
+Schwere: mittel = Betreiber kann falsch handeln oder hängt fest; niedrig = Unstimmigkeit in der Doku; Info = Hinweis.
+
+| ID | Schwere | Ort | Befund | Status | Zuständig |
+|---|---|---|---|---|---|
+| N-1 | mittel | `docs/DEPLOYMENT.md:182`, `.env.example:10`, `Dockerfile:60` | Der Einzelbefehl `docker run … --env-file .env …` übernimmt `HOST=127.0.0.1` aus der `.env`, die nach Vorlage `.env.example` angelegt wurde. Laufzeit-Variablen überschreiben das `ENV HOST=0.0.0.0` des Images. Der Server hört dann nur auf dem Loopback im Container. Der Healthcheck im Container meldet `healthy`, über `-p 127.0.0.1:8080:8080` ist er aber nicht erreichbar. `compose.prod.yml:11` setzt `HOST: 0.0.0.0` ausdrücklich und ist nicht betroffen. Fix: im `docker run` `-e HOST=0.0.0.0 -e PORT=8080` ergänzen oder in `.env.example` und `DEPLOYMENT.md` darauf hinweisen. | belegt per Konfiguration (Docker-Vorrangregel), nicht mit Docker ausgeführt | backend-api (Docker-Doku), docs-writer |
+| N-2 | mittel | `scripts/lib/launch-check.mjs:119-123`, `docs/ANLEITUNG-BEARBEITEN.md:136`, `docs/LAUNCH-CHECKLISTE.md:38` | Jeder Ort mit `bestaetigt: false` ist ein offener Launch-Punkt, auch wenn RAUMSTROM ihn gar nicht bedient. Die Meldung lautet nur „bestätigen, dass der Ort bedient wird". Keine Doku sagt, dass nicht bediente Orte aus der Liste zu entfernen sind. Folge: Der Betreiber kommt nicht auf 0, oder er bestätigt Orte gegen die Wahrheit. Bestätigte Orte erscheinen dann im Footer, in `areaServed` und als Regionsseite, also eine irreführende Angabe. Fix: Meldung „bestätigen oder aus der Liste entfernen" und einen Satz in Anleitung und Checkliste. | belegt (Code + Launch-Check-Ausgabe) | architect (Meldung), docs-writer |
+| N-3 | niedrig | `docs/DEPLOYMENT.md:24-36` | Reihenfolge in „Vor dem ersten Start": `check:launch` (Schritt 2) und `npm run build` (Schritt 3) kommen vor dem Anlegen der `.env` (Schritt 4). Der Launch-Check verlangt aber die Secrets aus `.env` (Ausgabe „Technik (7) … ALTCHA_HMAC_KEY: fehlt (.env)"), also scheitern Schritt 2 und 3 zwangsläufig. Fix: `.env` als Schritt 2. | belegt | docs-writer |
+| N-4 | niedrig | `docs/ANLEITUNG-BEARBEITEN.md:203`, `src/content/team/*.yaml:4` | Team ohne Foto: Der Platzhalter in `foto_alt` blockiert den Launch-Check (Gruppe „Fotos"), obwohl kein Foto da ist. Die Anleitung sagt nicht, dass das Feld ohne Foto leer bleiben darf. Getestet: `foto_alt: ""` wird angenommen, ein offener Punkt weniger, die Seite zeigt die Illustration. Fix: Satz in der Anleitung, oder der Launch-Check zählt `foto_alt` nur, wenn `foto` gesetzt ist. | belegt (Experiment) | docs-writer oder architect |
+| N-5 | niedrig | `docs/ANLEITUNG-BEARBEITEN.md:329`, `:341`, `:343`, `:353` | Unstimmigkeiten in Abschnitt 12 und 13: „Der Befehl hinter der Zeile nennt die Datei" (gemeint ist die Dateiangabe). Abhaken mit `[x]` steht neben „Ändern Sie diese Datei nie von Hand"; der nächste Lauf überschreibt die Häkchen. „Die Liste enthält keine Einträge zum Server (`.env`)" widerspricht `PLATZHALTER.md:12`. Laut Abschnitt 13 hat `check:launch` „dieselben Gruppen", tatsächlich kommt „Technik" dazu und „Zu bestätigende Annahmen" fehlt. | belegt | docs-writer |
+| N-6 | niedrig | `docs/DEPLOYMENT.md:311` | `docker logs raumstrom-website`: Einen Container dieses Namens gibt es nicht. Compose nennt ihn `raumstrom-web-1`, `docker run` ohne `--name` vergibt einen Zufallsnamen. Fix: `docker compose -f compose.prod.yml logs` bzw. `--name raumstrom-website` im `docker run`. | belegt per Konfiguration | docs-writer |
+| N-7 | niedrig | `docs/DEPLOYMENT.md:78-84` gegen `:108-110` | Das nginx-Beispiel enthält weder `client_max_body_size 26m;` noch `proxy_read_timeout`/`proxy_send_timeout` ≥ 60 s, obwohl der Text beides verlangt. Der nginx-Standard von 1 MB würde Foto- und Planer-Uploads mit 413 abweisen, wenn jemand das Beispiel kopiert. | belegt (Doku), nginx-Standard laut Doku | docs-writer |
+| I-1 | Info | `docs/SKILL-AUDIT.md:3` | Die Kopfzeile sagt noch „Offen: Zeile 6–8 (SEO, Anpassung in Phase 1)". Erledigt ist das im Abschnitt „Phase 7" desselben Dokuments. | belegt | docs-writer |
+| I-2 | Info | Projektstamm | Es gibt keine `README.md` im Stamm, die Startseite des Repos bleibt leer. Ein Verweis auf `docs/README.md` und die Anleitung würde dem Betreiber helfen. | belegt | docs-writer |
+| I-3 | Info, bekannt | Header/Footer | Auch mit `ratgeber_anzeigen: true` gibt es keinen Link auf `/ratgeber/` in Navigation oder Footer (Phase 7, in `SEO-START.md` erwähnt). | belegt (Experiment) | design-system / page-builder |
+| I-4 | Info, bekannt | `scripts/astro.mjs` | `node scripts/astro.mjs build` erzeugt einen Produktions-Build ohne Launch-Check. So habe ich `qa9-prod` gebaut. Der Weg ist nicht dokumentiert, `npm run build` und das Dockerfile prüfen korrekt. Bereits als Info aus Phase 8 bekannt. | belegt | architect |
+
+## Nicht geprüft / Grenzen
+
+- ZAP-Baseline, `docker build` und Container unter Last: kein Docker. Das gehört in die Launch-Checkliste beim Betreiber.
+- Produktions-Build mit echten Daten: Der Launch-Check ist absichtlich rot. Mein Produktions-Modus-Build umgeht ihn und enthält Platzhalter. Er diente nur zur Prüfung von Keystatic-404, Sitemap, robots und Lighthouse-SEO.
+- Lighthouse habe ich nur für 5 Seiten im Produktions-Modus nachgemessen. Die Vollmessung über alle Seiten stammt aus `9-a11y-perf.md` (vor den zwei Kleinfixes; diese Stellen sind per axe und Lighthouse nachgeprüft).
+- Echte GPU, Firefox/Safari, Screenreader, Touch-Gesten: nicht geprüft.
+- `npm run check` habe ich nicht lokal wiederholt, belegt ist es über den CI-Lauf auf `5b7a767` mit `0 errors`.
