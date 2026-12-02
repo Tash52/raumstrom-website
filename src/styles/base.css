@@ -281,13 +281,21 @@ a.textlink:hover {
   color-scheme: dark;
 }
 
+/*
+ * Reduced motion. Animations keep a 0.01ms duration so animationend still fires for scripts.
+ * Transitions get a combined duration of 0s: per spec no transition starts at all. A tiny
+ * non-zero duration would, together with the initial transition-property `all`, start a
+ * transition from the initial value (e.g. color #000) when a content-visibility:auto subtree
+ * (footer) renders its first frame; axe then measured #000 on Graphit (Phase 9, a11y-perf report).
+ */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 }
