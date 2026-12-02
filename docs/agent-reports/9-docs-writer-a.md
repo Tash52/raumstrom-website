@@ -25,3 +25,27 @@ Stand: 2026-12-02. Branch: `worktree-agent-a7e7f57822316ffc1` (Basis `646acb5`).
 ## Hinweise
 - Der Dev-Server des Worktrees ist beendet (`npx astro dev stop`).
 - Der temporäre Konfigurationsweg aus Punkt 2 ist nur lokal und nicht committet (`.cache/`).
+
+## Nachtrag (Phase 9, docs-writer A)
+
+Stand: 02.12.2026. Auftrag des Orchestrators, Änderungen nur in `docs/ANLEITUNG-BEARBEITEN.md`, `docs/DEPLOYMENT.md`, `docs/README.md`.
+
+1. **Repository-Adresse eingetragen.** Der Platzhalter in Abschnitt 1 und 2.1 ist ersetzt durch `https://github.com/Tash52/raumstrom-website` (privat). Abschnitt 2.1 erklärt die Anmeldung per Zugangstoken und alternativ GitHub Desktop (File > Clone repository).
+2. **Abschnitt „Neuen Stand ausrollen“ in `docs/DEPLOYMENT.md`** (vor „Probleme und erste Hilfe“). Zwei Varianten, alle Befehle geprüft:
+   - Mit Docker: `git pull`, `docker compose -f compose.prod.yml build`, `up -d`, `curl -s http://127.0.0.1:8080/healthz` (erwartet `ok`), `ps`, `logs`.
+   - Ohne Docker: `git pull`, `npm ci`, `npm run build`, Server stoppen und `npm start`, Healthcheck.
+   - Ein Push auf `main` löst keinen Versand aus. Es gibt keinen Deploy-Workflow in `.github/workflows/ci.yml`.
+   - Die Anleitung (Abschnitt 14.3) verweist jetzt ausdrücklich auf diesen Abschnitt.
+3. **Verweise in `docs/README.md` geprüft.** Alle Ziele existieren (auch `../PLATZHALTER.md`, `../THIRD-PARTY-LICENSES.md`, `../CLAUDE.md`). Bei DEPLOYMENT steht jetzt der Hinweis „Neuen Stand ausrollen“. Die Bild-Links der Anleitung zeigen auf vorhandene Dateien.
+
+Korrektur beim Gegenprüfen: `npx astro dev stop` beendet nur Dev-Server, die mit `--background` gestartet wurden. `npm run dev` läuft im Vordergrund. Die Anleitung nennt deshalb jetzt Strg + C (Abschnitt 2.3 und Tabelle Abschnitt 15). Der Befehl stand in den Zeilen zum Beenden und bei „Port 4321 belegt“.
+
+Geprüft:
+- `npm run build:staging`: grün (206 vorkomprimierte Dateien).
+- `npm start` mit Test-Umgebung auf Port 8091: `/healthz` antwortet `200 OK`, Body `ok`.
+- `npm run build` (ohne Staging): bricht mit 141 offenen Punkten ab. Das ist das erwartete Verhalten.
+- `docker compose -f compose.prod.yml config`: scheitert ohne `.env` im Projektordner. Das ist im Abschnitt „Neuen Stand ausrollen“ als Voraussetzung vermerkt.
+- `npm run scan:wording`: keine verbotenen Begriffe.
+- Im Docker-Pfad nicht ausgeführt: `docker compose build` und `up -d` (kein laufender Docker-Daemon in dieser Umgebung geprüft; der Befehl ist syntaktisch aus `compose.prod.yml` abgeleitet).
+
+Offen: Den Docker-Ablauf (Build, Up, Healthcheck `(healthy)`) einmal auf dem Zielserver mit echter `.env` durchspielen. Der Betreiber sollte den Ablauf mit der technischen Person absprechen. Der Systemdienst-Name für Variante B fehlt in der Doku, weil das Projekt keinen Dienst mitliefert.

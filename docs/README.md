@@ -17,7 +17,7 @@ Stand: 02.12.2026. Hier finden Sie alle Anleitungen für den Betrieb der Website
 
 | Datei | Wofür |
 |---|---|
-| [DEPLOYMENT.md](DEPLOYMENT.md) | Server, Speicher, Reverse-Proxy, Mail-DNS, Geheimnisse und Docker-Image |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | Server, Speicher, Reverse-Proxy, Mail-DNS, Geheimnisse, Docker-Image und „Neuen Stand ausrollen“ |
 | [SECURITY-REPORT.md](SECURITY-REPORT.md) | Bericht der Sicherheitsprüfungen, Befunde und offene Punkte |
 | [SKILL-AUDIT.md](SKILL-AUDIT.md) | Prüfung der externen Vorlagen für die Entwicklungs-Agenten (vom Betreiber freigegeben) |
 | [../THIRD-PARTY-LICENSES.md](../THIRD-PARTY-LICENSES.md) | Lizenzen der Fremdbausteine (wird automatisch erzeugt, nicht von Hand ändern) |
