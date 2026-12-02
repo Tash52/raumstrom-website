@@ -25,7 +25,9 @@ export function EntwurfStart() {
 
   return (
     <section className="planer-entwurf-start" aria-labelledby="planer-entwurf-start-titel">
-      <h3 id="planer-entwurf-start-titel">Weiterplanen</h3>
+      <h2 id="planer-entwurf-start-titel" className="planer-entwurf-start-titel">
+        Weiterplanen
+      </h2>
       <div className="planer-knopfreihe">
         {datum && (
           <button type="button" className="planer-knopf planer-knopf-primaer" onClick={oeffneEntwurf} data-planer-entwurf="oeffnen">
