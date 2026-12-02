@@ -1,7 +1,7 @@
 ---
 titel: Trockenbau
-meta_title: Trockenbau in Schweinfurt | RAUMSTROM
-meta_description: "Trockenbau für Wohnung und Gewerbe: Ständerwände, abgehängte Decken und Verkleidungen, ausgeführt von RAUMSTROM in Schweinfurt und Umland."
+meta_title: Trockenbau in Mainfranken | RAUMSTROM
+meta_description: "Trockenbau für Wohnung und Gewerbe: Ständerwände, abgehängte Decken und Verkleidungen, ausgeführt von RAUMSTROM in Mainfranken."
 kurzbeschreibung: Ständerwände, Decken und Verkleidungen, geplant und ausgeführt von RAUMSTROM.
 saeule: modernisieren
 zielgruppen:

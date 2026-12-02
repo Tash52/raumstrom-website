@@ -27,12 +27,12 @@ faq:
 entwurf: false
 ---
 
-Wer Ladepunkte betreibt, trägt Verantwortung für deren Zustand. Wir prüfen Ladesäulen, Wallboxen und Ladekabel wiederkehrend nach DGUV V3 und dokumentieren das Ergebnis. Den Prüfservice führen wir selbst aus. [[PLATZHALTER: Nachweis der Prüfbefugnis des Prüfenden (Ausbildung, Prüfschein) benennen, Formulierung vom Betreiber und der Handwerkskammer bestätigen lassen]]
+Wer Ladepunkte betreibt, trägt Verantwortung für deren Zustand. Wir prüfen Ladesäulen, Wallboxen und Ladekabel wiederkehrend nach DGUV V3 und dokumentieren das Ergebnis. Den Prüfservice führen wir selbst aus: Es prüft Jernar Kassimov, staatlich geprüfter Techniker der Elektrotechnik, mit einem zusätzlichen Prüfschein vom TÜV. [[PLATZHALTER: genaue Bezeichnung des TÜV-Prüfscheins]]
 
 ## Prüffristen
-Für ortsfeste elektrische Anlagen nennen die Durchführungshinweise zur DGUV Vorschrift 3 als Richtwert vier Jahre, für ortsveränderliche Betriebsmittel (zum Beispiel Ladekabel) kürzere Intervalle. Verbindlich legt der Unternehmer die Fristen anhand einer Gefährdungsbeurteilung fest. Wir beraten dazu.
+Wie oft Ladesäulen, Wallboxen und Ladekabel zu prüfen sind, legt der Unternehmer anhand einer Gefährdungsbeurteilung fest. Ortsveränderliche Betriebsmittel wie Ladekabel werden in der Regel häufiger geprüft als ortsfeste Anlagen. Wir beraten Sie dazu.
 
 ## Wartungsvertrag
-Mit einem Wartungsvertrag legen wir Prüfintervalle fest und erinnern Sie rechtzeitig. [[PLATZHALTER: Vertragsinhalt und Konditionen vom Betreiber]]
+Mit einem Wartungsvertrag legen wir Prüfintervalle fest und erinnern Sie rechtzeitig. Konditionen nennen wir auf Anfrage.
 
-<!-- Quellen (Recherche 2026-11-18, vor Veröffentlichung zu prüfen): DGUV Vorschrift 3 §5 mit Durchführungsanweisung; DGUV Information 203-071; Überblicksartikel zu Prüffristen (forum-verlag.com, abgerufen über Websuche). Primärquelle publikationen.dguv.de vom Betreiber/legal-compliance gegenlesen lassen. -->
+<!-- Konkrete Fristen bewusst entfernt (Betreiber-Entscheidung 02.12.2026, keine geprüfte Primärquelle). -->

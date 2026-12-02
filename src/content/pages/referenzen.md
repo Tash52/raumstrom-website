@@ -10,7 +10,7 @@ abschnitte:
   - id: leer
     label: Leerzustand
     titel: Noch keine veröffentlichten Projekte
-    text: "Wir veröffentlichen nur echte Projekte. Sprechen Sie uns an, wenn Sie ein Vorhaben vergleichen möchten. [[PLATZHALTER: Hinweis ersetzen, sobald erste echte Referenzen mit Einverständnis vorliegen]]"
+    text: "Wir veröffentlichen nur echte Projekte. Sprechen Sie uns an, wenn Sie ein Vorhaben vergleichen möchten."
 entwurf: false
 ---
 

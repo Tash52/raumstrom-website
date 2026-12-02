@@ -26,10 +26,10 @@ faq:
 entwurf: false
 ---
 
-Gut vorbereitete Wände entscheiden, wie lange ein Anstrich oder eine Tapete hält. Wir koordinieren Putz, Spachtelung und Malerarbeiten und stimmen sie mit Elektro und Boden ab. **Putz, Stuck und Malerarbeiten führen unsere Meister-Partnerbetriebe aus.**
+Gut vorbereitete Wände entscheiden, wie lange ein Anstrich oder eine Tapete hält. Wir koordinieren Putz, Spachtelung und Malerarbeiten und stimmen sie mit Elektro und Boden ab. **Putz, Stuck und Malerarbeiten führen unsere Meister-Partnerbetriebe aus.** Bei Partner-Gewerken schließen Sie den Vertrag direkt mit dem Meister-Partnerbetrieb; RAUMSTROM koordiniert und erhält dafür eine Provision vom Partnerbetrieb.
 
 ## Reihenfolge
 Elektro vor Putz, Putz vor Anstrich, Anstrich vor Boden. So bleiben Flächen sauber.
 
 ## Farbe und Material
-Wir beraten zu Farbtönen und Oberflächen. [[PLATZHALTER: Hinweis auf Trendpakete (Farbwelten), sobald trends/ befüllt ist]]
+Wir beraten zu Farbtönen und Oberflächen. Im 3D-Raumplaner können Sie Farbwelten vorab ausprobieren.

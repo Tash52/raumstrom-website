@@ -2,7 +2,6 @@
 titel: DGUV V3, wie oft müssen Ladepunkte geprüft werden?
 meta_title: "DGUV V3 Ladepunkte: Wie oft prüfen?"
 meta_description: "DGUV V3 für Wallbox und Ladesäule im Betrieb: Richtwert vier Jahre für ortsfeste Anlagen, kürzere Fristen für Ladekabel, Prüfprotokoll."
-autor: jernar-kassimov
 leistungen:
   - pruefservice-ladesaeulen
   - ladepunkte-unternehmen
@@ -36,7 +35,7 @@ Die Vorschrift richtet sich an Unternehmer, die Beschäftigte haben. Sie müssen
 Eine Prüfung umfasst typischerweise Sichtprüfung, Messungen der Schutzmaßnahmen und eine Funktionsprüfung, außerdem die Dokumentation. Umfang und Messverfahren legt die prüfende Person nach den geltenden Regeln fest. Sie erhalten ein Prüfprotokoll für Ihre Unterlagen. Das Protokoll hilft bei Nachfragen von Versicherung oder Berufsgenossenschaft.
 
 ## Wer darf prüfen?
-Die Prüfung führen Elektrofachkräfte oder zur Prüfung befähigte Personen durch. Den Prüfservice für Ladesäulen, Wallboxen und Ladekabel bieten wir selbst an. [[PLATZHALTER: Nachweis der Prüfbefugnis (Ausbildung, Prüfschein, Aussteller) benennen, Formulierung vom Betreiber und der Handwerkskammer bestätigen lassen]]
+Die Prüfung führen Elektrofachkräfte oder zur Prüfung befähigte Personen durch. Den Prüfservice für Ladesäulen, Wallboxen und Ladekabel bieten wir selbst an: Es prüft Jernar Kassimov, staatlich geprüfter Techniker der Elektrotechnik, mit einem zusätzlichen Prüfschein vom TÜV. [[PLATZHALTER: genaue Bezeichnung des TÜV-Prüfscheins]]
 
 ## So gehen Sie vor
 1. Ladepunkte, Ladekabel und vorhandene Prüfnachweise auflisten.
