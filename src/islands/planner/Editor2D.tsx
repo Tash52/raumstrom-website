@@ -38,7 +38,9 @@ import {
   wandKoerper,
   waendeAnKnoten,
   projiziere,
+  kiVorschau,
 } from '../../lib/geometry/index.ts';
+import { useKi } from './ki/store.ts';
 import { type Werkzeug, knotenVon, planerStore, usePlaner } from './store.ts';
 
 interface Ansicht {
@@ -164,6 +166,8 @@ export function Editor2D({ erweiterung }: { erweiterung?: EditorErweiterung } = 
   const hintergrundSichtbar = usePlaner((s) => s.hintergrundSichtbar);
   const kalibrierPunkte = usePlaner((s) => s.kalibrierPunkte);
   const einpassen = usePlaner((s) => s.einpassen);
+  // Modus B: suggestion of the floor plan AI, drawn over the plan until taken over or discarded
+  const kiVorschlag = useKi((s) => (s.phase === 'vorschlag' ? s.vorschlag : null));
 
   const huelle = useRef<HTMLDivElement>(null);
   const leinwand = useRef<HTMLCanvasElement>(null);
@@ -201,6 +205,7 @@ export function Editor2D({ erweiterung }: { erweiterung?: EditorErweiterung } = 
 
   const km = knotenVon(projekt);
   const koerper = useMemo(() => wandKoerper(projekt), [projekt]);
+  const kiPlan = useMemo(() => (kiVorschlag && projekt.grundriss ? kiVorschau(kiVorschlag, projekt.grundriss).projekt : null), [kiVorschlag, projekt.grundriss]);
   const radius = FANG_PX / ansicht.zoom;
 
   // ---------- size and fit ----------
@@ -837,6 +842,7 @@ export function Editor2D({ erweiterung }: { erweiterung?: EditorErweiterung } = 
               </g>
             ),
           )}
+          {kiPlan && <KiEbene p={kiPlan} px={px} />}
           {erweiterung?.ebene?.({ px, zoom: ansicht.zoom, zeiger, tastatur: tastaturZeiger.current })}
           {/* nodes */}
           {zeigeKnoten &&
@@ -926,6 +932,39 @@ export function Editor2D({ erweiterung }: { erweiterung?: EditorErweiterung } = 
         </button>
       </div>
     </div>
+  );
+}
+
+/** Suggestion of the floor plan AI (Modus B): dashed wall bodies, openings and room names, not clickable. */
+function KiEbene({ p, px }: { p: Projekt; px: (n: number) => number }) {
+  const km = knotenVon(p);
+  return (
+    <g className="ki-vorschau" data-planer-ki-vorschau="">
+      {p.waende.map((w) => {
+        const a = km.get(w.von)!;
+        const b = km.get(w.bis)!;
+        return (
+          <g key={w.id} className={`ki-wand ki-wand-${w.art}`}>
+            <line className="ki-wand-koerper" x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={w.dicke} />
+            <line className="ki-wand-achse" x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
+          </g>
+        );
+      })}
+      {p.oeffnungen.map((o) => {
+        const lage = oeffnungsLage(p, o, km);
+        const w = findeWand(p, o.wandId);
+        if (!lage || !w) return null;
+        return <line key={o.id} className={`ki-oeffnung ki-${o.art}`} x1={lage.a.x} y1={lage.a.y} x2={lage.b.x} y2={lage.b.y} strokeWidth={w.dicke + px(4)} />;
+      })}
+      {p.raeume.map((r) => {
+        const lp = beschriftungsPunkt(raumPolygon(p, r.knoten, km));
+        return (
+          <text key={r.id} className="ki-raum" x={lp.x} y={lp.y} fontSize={px(13)} textAnchor="middle" dominantBaseline="middle">
+            {r.name}
+          </text>
+        );
+      })}
+    </g>
   );
 }
 

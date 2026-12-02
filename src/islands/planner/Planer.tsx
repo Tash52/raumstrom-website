@@ -10,6 +10,7 @@ import { Absenden } from './absenden/Absenden.tsx';
 import { EntwurfStart } from './absenden/EntwurfStart.tsx';
 import { Projektleiste } from './absenden/Projektleiste.tsx';
 import { Seitenleiste } from './Seitenleiste.tsx';
+import { kiStore } from './ki/store.ts';
 import { Startbildschirm } from './Startbildschirm.tsx';
 import { type Werkzeug, planerStore, usePlaner } from './store.ts';
 import { type AnsichtBefehl, tasteZuBefehl } from './szene/befehle.ts';
@@ -274,10 +275,12 @@ const GESTALT_HILFE: Partial<Record<GestaltModus, string>> = {
 
 const istEingabe = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
-export function Planer({ webgl, leicht, stilpakete = [] }: { webgl: boolean; leicht: boolean; stilpakete?: Stilpaket[] }) {
+export function Planer({ webgl, leicht, stilpakete = [], ki = false }: { webgl: boolean; leicht: boolean; stilpakete?: Stilpaket[]; ki?: boolean }) {
   const modus = usePlaner((s) => s.modus);
   const gestaltModus = useGestalt((s) => s.modus);
   useEffect(() => gestaltStore.getState().setze({ stilpakete }), [stilpakete]);
+  // Modus B (Grundriss-KI) only if the page passed features.floorplan_ai
+  useEffect(() => kiStore.getState().setze({ verfuegbar: ki }), [ki]);
   const erweiterung = useMemo<EditorErweiterung | undefined>(
     () =>
       gestaltModus === 'bauen'

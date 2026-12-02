@@ -7,10 +7,12 @@ import Abschnitte from '../../components/sections/Abschnitte.astro';
 import Entwurfsbanner from '../../components/sections/Entwurfsbanner.astro';
 import Seitenkopf from '../../components/sections/Seitenkopf.astro';
 import { getSeite } from '../../components/sections/seiten.ts';
+import { getFeatures } from '../../lib/content/index.ts';
 import { getCollection } from 'astro:content';
 import '../../islands/planner/planer.css';
 import '../../islands/planner/gestalten/gestalten.css';
 import '../../islands/planner/absenden/absenden.css';
+import '../../islands/planner/ki/ki.css';
 
 // insertScriptResource replaces Astro's default source list, so 'self' is added again explicitly.
 Astro.csp?.insertScriptResource("'self'");
@@ -26,13 +28,17 @@ const stilpakete = (await getCollection('trends'))
   .filter((t) => t.data.aktiv && t.data.gueltig_ab <= heute)
   .sort((a, b) => a.data.name.localeCompare(b.data.name, 'de'))
   .map(({ id, data: { trend_quelle_notiz: _notiz, aktiv: _aktiv, gueltig_ab: _ab, ...rest } }) => ({ id, ...rest }));
+
+// Modus B (Grundriss-KI, planner-geometry Phase 10): the attribute exists only with features.floorplan_ai,
+// otherwise the planner shows no trace of it and sends nothing. The server checks flag and key again (404).
+const { floorplan_ai } = await getFeatures();
 ---
 <BaseLayout title={seite.data.meta_title} description={seite.data.meta_description}>
   <Entwurfsbanner entwurf={seite.data.entwurf} />
   <Seitenkopf titel={seite.data.titel} lead={seite.body?.trim()} pfad={[{ text: seite.data.titel }]} />
   <section class="planer-bereich" aria-label="Raumplaner">
     <div class="planer-container">
-      <div class="planer-host" data-planer-host data-planer-zustand="laedt" data-planer-stilpakete={JSON.stringify(stilpakete)}>
+      <div class="planer-host" data-planer-host data-planer-zustand="laedt" data-planer-stilpakete={JSON.stringify(stilpakete)} data-planer-ki={floorplan_ai ? 'an' : undefined}>
         <div class="planer-laden" data-planer-laden hidden>
           <p data-planer-laden-text>Raumplaner wird geladen …</p>
           <progress max="100" value="5" aria-label="Ladefortschritt Raumplaner"></progress>

@@ -19,6 +19,7 @@ import {
 import { knotenVon, planerStore, usePlaner } from './store.ts';
 import { GestaltPanel } from './gestalten/Panel.tsx';
 import { useGestalt } from './gestalten/store.ts';
+import { GrundrissKi } from './ki/GrundrissKi.tsx';
 
 const cm = (m: number) => inZentimeter(m).toLocaleString('de-DE');
 const dickeText = (d: number) => `${cm(d)} cm`;
@@ -393,6 +394,7 @@ export function Seitenleiste({ webgl = true }: { webgl?: boolean }) {
   return (
     <aside className="planer-seite" aria-label="Eigenschaften">
       {ansicht === '2d' && <GrundrissEinstellungen />}
+      {ansicht === '2d' && <GrundrissKi />}
       <AuswahlDetails />
       {ansicht === '2d' && (werkzeug === 'wand' || werkzeug === 'auswahl') && <Wandeinstellungen />}
       <Raumliste />
