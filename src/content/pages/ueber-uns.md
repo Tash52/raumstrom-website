@@ -14,7 +14,7 @@ abschnitte:
   - id: arbeitsweise
     label: Arbeitsweise
     titel: Was wir selbst tun und was Partner übernehmen
-    text: "Wir führen Demontage, Trockenbau, Bodenbeläge und den Prüfservice DGUV V3 selbst aus. Meisterpflichtige Gewerke wie Elektroinstallation, Fliesen oder Malerarbeiten übernehmen unsere festen Meister-Partnerbetriebe. Wir sagen Ihnen bei jeder Leistung, wer ausführt. [[PLATZHALTER: Partnerbetriebe namentlich nennen, sofern gewünscht und abgestimmt]]"
+    text: "Wir führen Demontage, Trockenbau, Bodenbeläge und den Prüfservice DGUV V3 selbst aus. Meisterpflichtige Gewerke wie Elektroinstallation, Sanitär und Heizung, Parkett, Fliesen oder Malerarbeiten übernehmen unsere festen Meister-Partnerbetriebe. Wir sagen Ihnen bei jeder Leistung, wer ausführt. [[PLATZHALTER: Partnerbetriebe namentlich nennen, sofern gewünscht und abgestimmt]]"
   - id: qualifikation
     label: Qualifikation
     titel: Qualifikationen

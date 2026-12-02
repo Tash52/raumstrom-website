@@ -28,7 +28,7 @@ abschnitte:
   - id: partner-hinweis
     label: Wer führt aus?
     titel: Eigene Leistungen und Partnerleistungen
-    text: Demontage und Entkernung, Trockenbau und Bodenbeläge führen wir selbst aus. Für Elektroinstallation, Wallbox, Zählerschrank, Fliesen, Putz und Malerarbeiten setzen wir feste Meister-Partnerbetriebe ein, die wir planen und koordinieren.
+    text: Demontage und Entkernung, Trockenbau und Bodenbeläge (Vinyl, Laminat, Teppich) führen wir selbst aus. Für Elektroinstallation, Wallbox, Zählerschrank, Sanitär und Heizung, Parkett, Fliesen, Putz und Malerarbeiten setzen wir feste Meister-Partnerbetriebe ein, die wir planen und koordinieren.
 entwurf: false
 ---
 

@@ -27,7 +27,7 @@ Lassen Sie sich Zählerschrank, Leitungen, Wandaufbau und Feuchtestellen ansehen
 ## Schritt 2: Rückbau und Rohinstallation
 - **Demontage und Entkernung:** alte Beläge, Wandbekleidungen und nicht mehr benötigte Einbauten entfernen. Das führen wir selbst aus.
 - **Elektrik:** Leitungen, Unterverteilung und gegebenenfalls Zählerschrank erneuern, solange Wände und Decken offen sind. Das führt unser Meister-Partnerbetrieb aus.
-- **Weitere Rohinstallation** wie Wasser und Heizung gehört ebenfalls in diese Phase. [[PLATZHALTER: Klären, ob RAUMSTROM Sanitär und Heizung koordiniert oder ausdrücklich ausschließt, Betreiber]]
+- **Weitere Rohinstallation** wie Wasser und Heizung gehört ebenfalls in diese Phase. Sanitär- und Heizungsinstallation führt unser Meister-Partnerbetrieb aus, wir koordinieren sie mit Elektrik und Trockenbau.
 
 ## Schritt 3: Trockenbau und Putz
 Danach werden Wände und Decken geschlossen: Trockenbau (führen wir selbst aus), Putz- und Stuckarbeiten (Meister-Partnerbetrieb). Putz und Estrich brauchen Trocknungszeit. Feuchte Untergründe sind die häufigste Ursache für Folgeschäden wie Risse oder Schimmel, deshalb darf der Zeitplan hier nicht gedrückt werden.
@@ -36,7 +36,7 @@ Danach werden Wände und Decken geschlossen: Trockenbau (führen wir selbst aus)
 Fliesen- und Badarbeiten folgen auf Putz und Rohinstallation und kommen vor dem Bodenbelag in den übrigen Räumen. Sie führt unser Meister-Partnerbetrieb aus.
 
 ## Schritt 5: Bodenbelag und Malerarbeiten
-Bei der Reihenfolge von Boden und Anstrich gehen die Meinungen auseinander. Wird der Boden zuerst verlegt, muss er für die Malerarbeiten sorgfältig abgedeckt werden. Wird zuerst gestrichen, entsteht beim Verlegen Staub und die Wände können an den Sockelleisten leiden. Wir stimmen das nach Material und Raum mit Ihnen ab. Bodenbeläge (Vinyl, Laminat, Teppich) führen wir selbst aus, Malerarbeiten der Meister-Partnerbetrieb. Zum Abschluss werden Steckdosen, Schalter und Leuchten montiert.
+Bei der Reihenfolge von Boden und Anstrich gehen die Meinungen auseinander. Wird der Boden zuerst verlegt, muss er für die Malerarbeiten sorgfältig abgedeckt werden. Wird zuerst gestrichen, entsteht beim Verlegen Staub und die Wände können an den Sockelleisten leiden. Wir stimmen das nach Material und Raum mit Ihnen ab. Vinyl, Laminat und Teppich führen wir selbst aus, Parkett und Malerarbeiten der Meister-Partnerbetrieb. Zum Abschluss werden Steckdosen, Schalter und Leuchten montiert.
 
 ## Warum eine Koordination Zeit spart
 Jedes Gewerk wartet auf das vorige. Wenn Termine nicht ineinandergreifen, stehen Handwerker still oder arbeiten sich gegenseitig in die Quere. Deshalb haben Sie bei uns einen festen Ansprechpartner: Wir planen, koordinieren und führen aus. Meisterpflichtige Gewerke übernehmen unsere festen Meister-Partnerbetriebe. Wie das für Ihre Wohnung aussieht, besprechen wir nach der Besichtigung. Eine Anfrage stellen Sie über das [Kontaktformular](/kontakt/).

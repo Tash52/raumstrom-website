@@ -22,7 +22,7 @@ abschnitte:
   - id: partner-hinweis
     label: Wer führt aus?
     titel: Ausführung transparent benannt
-    text: Den Prüfservice DGUV V3, Trockenbau, Boden sowie Demontage führen wir selbst aus. Elektroinstallation, Wallbox-Installation, Zählerschrank, Fliesen, Putz und Malerarbeiten übernehmen unsere Meister-Partnerbetriebe unter unserer Koordination.
+    text: Den Prüfservice DGUV V3, Trockenbau, Boden sowie Demontage führen wir selbst aus. Elektroinstallation, Wallbox-Installation, Zählerschrank, Sanitär und Heizung, Parkett, Fliesen, Putz und Malerarbeiten übernehmen unsere Meister-Partnerbetriebe unter unserer Koordination.
 entwurf: false
 ---
 

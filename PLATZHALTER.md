@@ -11,7 +11,7 @@ Automatisch erzeugt mit `npm run platzhalter` am 2026-12-02. Nicht von Hand bear
 - [ ] Gewerke-Matrix: Ausführung eigen/partner je Gewerk (`src/content/settings/gewerke.yaml`)
 - [ ] Server-Secrets auf dem Server in `.env` gesetzt (Vorlage `.env.example`; `npm run check:launch` prüft sie)
 
-## Rechtliches (48)
+## Rechtliches (50)
 
 - [ ] Vertragsmodell festlegen: RAUMSTROM als Vertragspartner mit Meister-Partnerbetrieben als Nachunternehmer (dieser Entwurf) oder Direktvertrag zwischen Kunde und Partnerbetrieb; danach Abschnitt „Ausführung durch Meister-Partnerbetriebe“ anpassen · `src/content/legal/agb.md:11`
 - [ ] Bindefrist für Angebote, z. B. 30 Tage · `src/content/legal/agb.md:27`
@@ -54,6 +54,8 @@ Automatisch erzeugt mit `npm run platzhalter` am 2026-12-02. Nicht von Hand bear
 - [ ] Demontage und Entkernung: Formulierung von der HWK Unterfranken prüfen lassen · `src/content/settings/gewerke.yaml`
 - [ ] Trockenbau: Formulierung von der HWK Unterfranken prüfen lassen · `src/content/settings/gewerke.yaml`
 - [ ] Bodenbelag (Vinyl, Laminat, Teppich): Formulierung von der HWK Unterfranken prüfen lassen · `src/content/settings/gewerke.yaml`
+- [ ] Parkett: Formulierung von der HWK Unterfranken prüfen lassen · `src/content/settings/gewerke.yaml`
+- [ ] Sanitär und Heizung: Formulierung von der HWK Unterfranken prüfen lassen · `src/content/settings/gewerke.yaml`
 - [ ] Elektroinstallation: Formulierung von der HWK Unterfranken prüfen lassen · `src/content/settings/gewerke.yaml`
 - [ ] Wallbox-Installation: Formulierung von der HWK Unterfranken prüfen lassen · `src/content/settings/gewerke.yaml`
 - [ ] Zählerschrank und Unterverteilung: Formulierung von der HWK Unterfranken prüfen lassen · `src/content/settings/gewerke.yaml`
@@ -90,16 +92,13 @@ Automatisch erzeugt mit `npm run platzhalter` am 2026-12-02. Nicht von Hand bear
 - [ ] Alternativtext zum Foto, sobald ein Foto vorliegt · `src/content/team/christian-maul.yaml:4`
 - [ ] Alternativtext zum Foto, sobald ein Foto vorliegt · `src/content/team/jernar-kassimov.yaml:4`
 
-## Texte (62)
+## Texte (57)
 
 - [ ] Einzugsgebiet vom Betreiber bestätigen lassen · `src/content/faq/einzugsgebiet.yaml:2`
 - [ ] Maße gegen den Normtext prüfen, siehe Ratgeber Installationszonen · `src/content/faq/elektro-bohren.yaml:2`
 - [ ] Angebotsform und Preisbindung laut AGB, von legal-compliance zu bestätigen · `src/content/faq/komplett-angebot.yaml:2`
 - [ ] Fristen gegen DGUV-Primärquelle prüfen · `src/content/faq/pruef-frist.yaml:2`
 - [ ] aktuelle Förderlage recherchieren · `src/content/faq/wallbox-foerderung.yaml:2`
-- [ ] Sanitärinstallation – ausführendes Gewerk (Partner) in gewerke.yaml noch nicht enthalten, vom Betreiber festlegen · `src/content/leistungen/bad-fliesen.md:22`
-- [ ] Umgang mit Sanitär- und Heizungsinstallation klären, ob Leistung angeboten wird und von wem sie ausgeführt wird · `src/content/leistungen/bad-fliesen.md:39`
-- [ ] Parkettverlegung im Leistungsumfang ja/nein, vom Betreiber festzulegen · `src/content/leistungen/boden.md:34`
 - [ ] technische Mindestanforderungen laut TAB des örtlichen Netzbetreibers prüfen · `src/content/leistungen/elektro-modernisierung.md:41`
 - [ ] Hinweis zu rechtlichen Rahmenbedingungen für Wohnungseigentümergemeinschaften nur nach Recherche · `src/content/leistungen/ladepunkte-unternehmen.md:37`
 - [ ] Vertragsinhalt und Konditionen vom Betreiber · `src/content/leistungen/pruefservice-ladesaeulen.md:36`
@@ -118,8 +117,6 @@ Automatisch erzeugt mit `npm run platzhalter` am 2026-12-02. Nicht von Hand bear
 - [ ] Partnerbetriebe namentlich nennen, sofern gewünscht und abgestimmt · `src/content/pages/ueber-uns.md:17`
 - [ ] Qualifikationsnachweise der Gründer (Abschlüsse, Prüfscheine) mit genauer Bezeichnung, geprüft durch legal-compliance und Betreiber · `src/content/pages/ueber-uns.md:21`
 - [ ] Vorgehen von RAUMSTROM bei Asbestverdacht (Gutachter, Entsorgung, Zuständigkeit) vom Betreiber festlegen und rechtlich prüfen lassen · `src/content/ratgeber/hinter-der-wand-altbau.md:39`
-- [ ] Klären, ob RAUMSTROM Sanitär und Heizung koordiniert oder ausdrücklich ausschließt, Betreiber · `src/content/ratgeber/renovierungsreihenfolge-wohnungskauf.md:30`
-- [ ] Parkett ist in der Gewerke-Matrix kein eigenes Gewerk. Betreiber klärt, ob Parkett verlegt, an eine Partnerfirma vermittelt oder nicht angeboten wird; Text danach anpassen · `src/content/ratgeber/vinyl-laminat-parkett.md:40`
 - [ ] zuständige Netzbetreiber für Schweinfurt und die Orte des Einzugsgebiets recherchieren und Anmeldeverfahren (Portal, Formular) je Netzbetreiber eintragen · `src/content/ratgeber/wallbox-anmelden-netzbetreiber.md:33`
 - [ ] Leistungsgrenze, Pflichten und Entgeltvorteile nach aktueller Festlegung der Bundesnetzagentur am Primärdokument prüfen · `src/content/ratgeber/wallbox-anmelden-netzbetreiber.md:38`
 - [ ] aktuelle Fördermöglichkeiten recherchieren, siehe Leistungsseite Wallbox · `src/content/ratgeber/wallbox-anmelden-netzbetreiber.md:44`

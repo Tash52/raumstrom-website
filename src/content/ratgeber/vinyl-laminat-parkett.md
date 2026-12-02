@@ -37,7 +37,7 @@ Ebenheit und Trockenheit des Untergrunds entscheiden über die Haltbarkeit. Estr
 - **Mit Fußbodenheizung:** nur mit Herstellerfreigabe und niedrigem Wärmedurchlasswiderstand.
 
 ## Was wir verlegen
-Vinyl, Laminat und Teppich verlegen wir selbst. [[PLATZHALTER: Parkett ist in der Gewerke-Matrix kein eigenes Gewerk. Betreiber klärt, ob Parkett verlegt, an eine Partnerfirma vermittelt oder nicht angeboten wird; Text danach anpassen]] Bei einer Komplettrenovierung kommt der Bodenbelag nach Trockenbau, Putz und Fliesen, aber meist vor oder nach den Malerarbeiten, je nach Material. Mehr dazu in unserem Beitrag zur [Renovierungsreihenfolge](/ratgeber/renovierungsreihenfolge-wohnungskauf/).
+Vinyl, Laminat und Teppich verlegen wir selbst. Parkett verlegt unser Meister-Partnerbetrieb; wir koordinieren Untergrund und Termin. Bei einer Komplettrenovierung kommt der Bodenbelag nach Trockenbau, Putz und Fliesen, aber meist vor oder nach den Malerarbeiten, je nach Material. Mehr dazu in unserem Beitrag zur [Renovierungsreihenfolge](/ratgeber/renovierungsreihenfolge-wohnungskauf/).
 
 Auf der Seite [Bodenbeläge](/leistungen/boden/) finden Sie den Ablauf. Eine Anfrage stellen Sie über das [Kontaktformular](/kontakt/).
 

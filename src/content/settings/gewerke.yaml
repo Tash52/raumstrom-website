@@ -19,6 +19,14 @@ gewerke:
     name: Bodenbelag (Vinyl, Laminat, Teppich)
     ausfuehrung: eigen
     hinweis_hwk_geprueft: false
+  - id: parkett
+    name: Parkett
+    ausfuehrung: partner
+    hinweis_hwk_geprueft: false
+  - id: sanitaer-heizung
+    name: Sanitär und Heizung
+    ausfuehrung: partner
+    hinweis_hwk_geprueft: false
   - id: elektroinstallation
     name: Elektroinstallation
     ausfuehrung: partner

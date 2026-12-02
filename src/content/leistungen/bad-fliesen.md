@@ -1,8 +1,8 @@
 ---
 titel: Bad und Fliesen
 meta_title: "Badrenovierung Schweinfurt: Bad und Fliesen"
-meta_description: "Badrenovierung in Schweinfurt: RAUMSTROM koordiniert Rückbau, Elektro, Fliesen und Ausbau. Fliesen und Elektro durch unsere Meister-Partnerbetriebe."
-kurzbeschreibung: "Bad erneuern: Rückbau durch RAUMSTROM, Fliesen und Elektro durch Meister-Partnerbetriebe, alles koordiniert."
+meta_description: "Badrenovierung in Schweinfurt: RAUMSTROM koordiniert Rückbau, Sanitär, Elektro und Fliesen. Ausführung durch unsere Meister-Partnerbetriebe."
+kurzbeschreibung: "Bad erneuern: Rückbau durch RAUMSTROM, Sanitär, Elektro und Fliesen durch Meister-Partnerbetriebe, alles koordiniert."
 saeule: modernisieren
 zielgruppen:
   - zuhause
@@ -11,6 +11,7 @@ gewerke:
   - koordination
   - demontage-entkernung
   - fliesen-bad
+  - sanitaer-heizung
   - elektroinstallation
   - malerarbeiten
 ablauf:
@@ -19,7 +20,7 @@ ablauf:
   - titel: Rückbau
     text: Wir bauen Fliesen, Sanitärobjekte und Verkleidungen zurück.
   - titel: Installation und Fliesen
-    text: "Elektro und Fliesen führen unsere Meister-Partnerbetriebe aus. [[PLATZHALTER: Sanitärinstallation – ausführendes Gewerk (Partner) in gewerke.yaml noch nicht enthalten, vom Betreiber festlegen]]"
+    text: "Sanitär- und Heizungsinstallation, Elektro und Fliesen führen unsere Meister-Partnerbetriebe aus. Wir stimmen die Reihenfolge so ab, dass Leitungen vor den Fliesen liegen."
   - titel: Abschluss
     text: Malerarbeiten führt unser Meister-Partnerbetrieb aus. Danach folgen Ausstattung und Abnahme.
 reihenfolge: 8
@@ -30,10 +31,10 @@ faq:
 entwurf: false
 ---
 
-Im Bad treffen mehrere Gewerke aufeinander: Rückbau, Elektro, Wasser, Fliesen, Anstrich. Die Reihenfolge entscheidet über das Ergebnis. Wir planen und koordinieren sie. **Fliesen, Elektro und Malerarbeiten führen unsere Meister-Partnerbetriebe aus**, den Rückbau führen wir selbst aus.
+Im Bad treffen mehrere Gewerke aufeinander: Rückbau, Sanitär, Elektro, Fliesen, Anstrich. Die Reihenfolge entscheidet über das Ergebnis. Wir planen und koordinieren sie. **Sanitär und Heizung, Fliesen, Elektro und Malerarbeiten führen unsere Meister-Partnerbetriebe aus**, den Rückbau führen wir selbst aus.
 
 ## Elektro im Bad
 Steckdosen, Spiegelbeleuchtung und Lüftung planen wir vor den Fliesen. Die Ausführung übernimmt der Meister-Partnerbetrieb.
 
-## Sanitär
-[[PLATZHALTER: Umgang mit Sanitär- und Heizungsinstallation klären, ob Leistung angeboten wird und von wem sie ausgeführt wird]]
+## Sanitär und Heizung
+Wasser- und Abwasseranschlüsse, Sanitärobjekte und gegebenenfalls Heizkörper oder Anbindung einer Fußbodenheizung gehören zur Sanitär- und Heizungsinstallation. Sie führt unser Meister-Partnerbetrieb aus. Wir legen mit Ihnen vorab die Lage von Dusche, Waschtisch, WC und Heizkörper fest, damit Leitungen vor dem Fliesen verlegt werden und die Wand nicht ein zweites Mal geöffnet wird.

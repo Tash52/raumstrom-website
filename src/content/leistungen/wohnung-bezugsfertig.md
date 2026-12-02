@@ -10,6 +10,8 @@ gewerke:
   - koordination
   - demontage-entkernung
   - bodenbelag
+  - parkett
+  - sanitaer-heizung
   - elektroinstallation
   - zaehlerschrank
   - putz-stuck
@@ -20,7 +22,7 @@ ablauf:
   - titel: Reihenfolge festlegen
     text: Wir ordnen die Arbeiten so, dass nichts doppelt gemacht wird, und planen auf Ihren Einzugstermin hin.
   - titel: Ausführung
-    text: Rückbau und Bodenbeläge führen wir selbst aus. Elektro, Putz und Malerarbeiten übernehmen Meister-Partnerbetriebe.
+    text: Rückbau und Bodenbeläge führen wir selbst aus. Elektro, Sanitär und Heizung, Parkett, Putz und Malerarbeiten übernehmen Meister-Partnerbetriebe.
   - titel: Übergabe
     text: Wir übergeben die Wohnung gemeinsam mit Ihnen und nehmen offene Punkte auf.
 reihenfolge: 2
@@ -37,6 +39,6 @@ Nach dem Kauf ist der Wunsch meist derselbe: einziehen, ohne wochenlang zwischen
 Alte Böden, nicht mehr zeitgemäße Steckdosenanzahl, ein veralteter Zählerschrank oder Wände, die neu gespachtelt werden sollen. Welche Arbeiten bei Ihrer Wohnung nötig sind, klären wir bei der Besichtigung.
 
 ## Wer führt aus
-Rückbau und Bodenbeläge führen wir selbst aus. Elektroinstallation (einschließlich Zählerschrank), Putz und Malerarbeiten übernehmen unsere Meister-Partnerbetriebe. Wir koordinieren alle Gewerke.
+Rückbau sowie Vinyl, Laminat und Teppich führen wir selbst aus. Elektroinstallation (einschließlich Zählerschrank), Sanitär und Heizung, Parkett, Putz und Malerarbeiten übernehmen unsere Meister-Partnerbetriebe. Wir koordinieren alle Gewerke.
 
 <!-- Quelle: eigene Konzeption, keine externen Fachfakten. -->

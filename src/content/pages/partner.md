@@ -6,7 +6,7 @@ abschnitte:
   - id: antwort
     label: Kurz gesagt
     titel: Drei Wege der Zusammenarbeit
-    text: Makler und Hausverwaltungen erhalten einen festen Ansprechpartner für Renovierungen. Handwerksbetriebe mit Eintragung in die Handwerksrolle können sich als Meister-Partnerbetrieb für Gewerke wie Elektro, Fliesen oder Maler bewerben.
+    text: Makler und Hausverwaltungen erhalten einen festen Ansprechpartner für Renovierungen. Handwerksbetriebe mit Eintragung in die Handwerksrolle können sich als Meister-Partnerbetrieb für Gewerke wie Elektro, Sanitär und Heizung, Parkett, Fliesen oder Maler bewerben.
   - id: makler
     label: Makler
     titel: Für Makler und Verkäufer
@@ -18,7 +18,7 @@ abschnitte:
   - id: betriebe
     label: Handwerksbetriebe
     titel: Für Meister-Partnerbetriebe
-    text: "Wir suchen Betriebe für Elektroinstallation, Fliesen und Bad, Putz und Stuck sowie Malerarbeiten in Schweinfurt und Umland. Voraussetzung ist die Eintragung in die Handwerksrolle. Schreiben Sie uns mit einer kurzen Vorstellung. [[PLATZHALTER: Anforderungen und Ablauf der Partneraufnahme, vom Betreiber festzulegen]]"
+    text: "Wir suchen Betriebe für Elektroinstallation, Sanitär und Heizung, Parkett, Fliesen und Bad, Putz und Stuck sowie Malerarbeiten in Schweinfurt und Umland. Voraussetzung ist die Eintragung in die Handwerksrolle. Schreiben Sie uns mit einer kurzen Vorstellung. [[PLATZHALTER: Anforderungen und Ablauf der Partneraufnahme, vom Betreiber festzulegen]]"
 entwurf: false
 ---
 

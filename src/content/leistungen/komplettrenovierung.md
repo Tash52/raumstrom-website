@@ -12,6 +12,8 @@ gewerke:
   - demontage-entkernung
   - trockenbau
   - bodenbelag
+  - parkett
+  - sanitaer-heizung
   - elektroinstallation
   - fliesen-bad
   - putz-stuck
@@ -24,7 +26,7 @@ ablauf:
   - titel: Demontage und Rohbau
     text: Wir bauen Altes zurück und erstellen Trockenbauwände. Danach folgt die Elektroinstallation durch den Meister-Partnerbetrieb.
   - titel: Ausbau
-    text: Putz, Fliesen und Böden folgen, danach Malerarbeiten. Wir stimmen die Termine der Gewerke aufeinander ab.
+    text: Sanitär- und Heizungsinstallation, Putz, Fliesen und Böden folgen, danach Malerarbeiten. Wir stimmen die Termine der Gewerke aufeinander ab.
   - titel: Abnahme und Übergabe
     text: Wir gehen die Räume gemeinsam mit Ihnen durch und dokumentieren Mängel und deren Behebung.
 reihenfolge: 1
@@ -45,4 +47,4 @@ Leitungen und Unterverteilung liegen hinter Putz und Wand. Wer sie nach dem Anst
 Demontage und Entkernung, Trockenbau und Bodenbeläge (Vinyl, Laminat, Teppich) sowie die Koordination aller Gewerke.
 
 ## Was Meister-Partnerbetriebe übernehmen
-Elektroinstallation, Fliesen und Bad, Putz und Stuck sowie Malerarbeiten.
+Elektroinstallation, Sanitär und Heizung, Fliesen und Bad, Parkett, Putz und Stuck sowie Malerarbeiten.
