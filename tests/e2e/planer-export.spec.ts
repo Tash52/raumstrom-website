@@ -9,6 +9,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { expect, test, type APIRequestContext, type Page, type Request } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { MAILPIT_API, TEST_EMPFAENGER } from './mailpit/umgebung.ts';
 
 const SCREENSHOTS = process.env.E2E_SCREENSHOTS === '1';
@@ -121,6 +122,19 @@ test.describe('Raumplaner: Export und Absenden', () => {
     await page.click('[data-planer-entwurf="loeschen"]');
     await expect(page.locator('[data-planer-entwurf-info]')).toHaveCount(0);
     expect(await page.evaluate((k) => localStorage.getItem(k), ENTWURF)).toBeNull();
+    await pruefen();
+  });
+
+  test('Startbildschirm: Überschriften ohne Sprung (h1 → h2 → h3), axe heading-order ohne Befund (P9)', async ({ page, baseURL }) => {
+    const pruefen = await beobachten(page, baseURL!);
+    await page.goto('/raumplaner/');
+    await expect(page.locator('[data-planer-host]')).toHaveAttribute('data-planer-zustand', 'bereit');
+    await expect(page.getByRole('heading', { level: 2, name: 'Weiterplanen' })).toBeVisible();
+    const ebenen = await page.locator('main :is(h1, h2, h3, h4, h5, h6)').evaluateAll((hs) => hs.map((h) => Number(h.tagName[1])));
+    expect(ebenen[0]).toBe(1);
+    for (let i = 1; i < ebenen.length; i++) expect(ebenen[i] - ebenen[i - 1], `Sprung bei Überschrift ${i}: ${ebenen.join(',')}`).toBeLessThanOrEqual(1);
+    const axe = await new AxeBuilder({ page }).withRules(['heading-order']).analyze();
+    expect(axe.violations).toEqual([]);
     await pruefen();
   });
 
