@@ -2,7 +2,6 @@
 titel: Wallbox anmelden, was Netzbetreiber verlangen
 meta_title: "Wallbox anmelden: Das verlangt der Netzbetreiber"
 meta_description: "Wallbox anmelden oder genehmigen lassen: Meldepflicht, 12-kVA-Grenze, Unterlagen und steuerbare Verbrauchseinrichtungen nach § 14a EnWG."
-autor: jernar-kassimov
 leistungen:
   - wallbox
   - ladepunkte-unternehmen
@@ -30,9 +29,9 @@ Jede Wallbox ist dem Netzbetreiber vor der Inbetriebnahme mitzuteilen. Überschr
 - **Gedrosselte Geräte:** Ob eine auf 11 kW begrenzte 22-kW-Wallbox als Anmeldefall behandelt wird, entscheidet der Netzbetreiber nach seinen technischen Anschlussbedingungen. Fragen Sie vorher nach.
 
 ## Wer meldet an, und was wird verlangt
-Zuständig ist der Netzbetreiber am Standort, nicht Ihr Stromlieferant. Er ist über die Adresse zu ermitteln. Im Stadtgebiet Schweinfurt betreiben nach eigenen Angaben die Stadtwerke Schweinfurt das Stromnetz. [[PLATZHALTER: zuständige Netzbetreiber für Schweinfurt und die Orte des Einzugsgebiets recherchieren und Anmeldeverfahren (Portal, Formular) je Netzbetreiber eintragen]]
+Zuständig ist der Netzbetreiber am Standort, nicht Ihr Stromlieferant. Er ist über die Adresse zu ermitteln. Welcher Netzbetreiber zuständig ist und wie er die Anmeldung entgegennimmt, erfahren Sie auf dessen Internetseite.
 
-Netzbetreiber fragen üblicherweise Angaben zu Standort, Leistung, Typ der Ladeeinrichtung und zum ausführenden Installationsbetrieb ab. Welche Unterlagen genau verlangt werden und ob der Betrieb im Installateurverzeichnis des Netzbetreibers eingetragen sein muss, ist unterschiedlich geregelt. Die Elektroinstallation einschließlich Zählerschrank-Arbeiten führt bei RAUMSTROM der Meister-Partnerbetrieb aus. Wir koordinieren und bereiten die Anmeldung mit Ihnen vor.
+Netzbetreiber fragen üblicherweise Angaben zu Standort, Leistung, Typ der Ladeeinrichtung und zum ausführenden Installationsbetrieb ab. Welche Unterlagen genau verlangt werden und ob der Betrieb im Installateurverzeichnis des Netzbetreibers eingetragen sein muss, ist unterschiedlich geregelt. Die Elektroinstallation einschließlich Zählerschrank-Arbeiten führen wir bei RAUMSTROM selbst aus. Wir bereiten die Anmeldung mit Ihnen vor.
 
 ## Steuerbare Verbrauchseinrichtungen nach § 14a EnWG
 Seit 2024 gelten für neu in Betrieb genommene Wallboxen mit größerer Leistung besondere Regeln zur netzorientierten Steuerung nach § 14a Energiewirtschaftsgesetz. Der Netzbetreiber darf dabei die Leistung bei drohender Überlastung zeitweise begrenzen, im Gegenzug dürfen Netzbetreiber den Anschluss nicht mehr mit Verweis auf mögliche Netzüberlastung verzögern. [[PLATZHALTER: Leistungsgrenze, Pflichten und Entgeltvorteile nach aktueller Festlegung der Bundesnetzagentur am Primärdokument prüfen]]

@@ -1,12 +1,12 @@
 ---
 titel: Über uns
-meta_title: "Über uns: Das Team von RAUMSTROM"
-meta_description: "RAUMSTROM wurde von Christian Maul und Jernar Kassimov gegründet: Koordination, Ausbau und Elektrotechnik für Renovierungen in Schweinfurt."
+meta_title: "Über uns: RAUMSTROM, gegründet 2027"
+meta_description: "RAUMSTROM wurde 2027 von Christian Maul und Jernar Kassimov gegründet: Koordination, Ausbau und Elektrotechnik für Renovierungen in Mainfranken."
 abschnitte:
   - id: antwort
     label: Kurz gesagt
-    titel: Zwei Gründer, ein Ansprechpartner für Ihr Projekt
-    text: "RAUMSTROM wird von Christian Maul und Jernar Kassimov geführt. Christian Maul organisiert und koordiniert die Gewerke, Jernar Kassimov bringt die elektrotechnische Perspektive ein. [[PLATZHALTER: Gründungsjahr und Gründungsgeschichte vom Betreiber]]"
+    titel: Zwei Gründer, ein koordinierender Ansprechpartner für Ihr Projekt
+    text: "RAUMSTROM wurde 2027 von Christian Maul und Jernar Kassimov gegründet. Christian Maul organisiert und koordiniert die Gewerke, Jernar Kassimov verantwortet die Elektrotechnik."
   - id: haltung
     label: Haltung
     titel: Warum Strom unser roter Faden ist
@@ -14,12 +14,12 @@ abschnitte:
   - id: arbeitsweise
     label: Arbeitsweise
     titel: Was wir selbst tun und was Partner übernehmen
-    text: "Wir führen Demontage, Trockenbau, Bodenbeläge (Vinyl, Laminat, Teppich) und den Prüfservice DGUV V3 selbst aus. Meisterpflichtige Gewerke wie Elektroinstallation, Sanitär und Heizung, Parkett, Fliesen oder Malerarbeiten übernehmen unsere festen Meister-Partnerbetriebe. Wir sagen Ihnen bei jeder Leistung, wer ausführt. [[PLATZHALTER: Partnerbetriebe namentlich nennen, sofern gewünscht und abgestimmt]]"
+    text: "Wir führen Demontage, Elektroinstallation, Trockenbau, Bodenbeläge (Vinyl, Laminat, Teppich) und den Prüfservice DGUV V3 selbst aus. Sanitär und Heizung, Parkett, Fliesen, Putz und Malerarbeiten übernehmen Meister-Partnerbetriebe. Bei diesen Gewerken schließen Sie den Vertrag direkt mit dem Partnerbetrieb, wir koordinieren und erhalten dafür eine Provision vom Partnerbetrieb. Die Partnerbetriebe nennen wir Ihnen im Angebot."
   - id: qualifikation
     label: Qualifikation
-    titel: Qualifikationen
-    text: "[[PLATZHALTER: Qualifikationsnachweise der Gründer (Abschlüsse, Prüfscheine) mit genauer Bezeichnung, geprüft durch legal-compliance und Betreiber]]"
+    titel: Qualifikation
+    text: "Jernar Kassimov ist staatlich geprüfter Techniker der Elektrotechnik. RAUMSTROM ist mit dem Elektrotechniker-Handwerk in die Handwerksrolle eingetragen."
 entwurf: false
 ---
 
-Das Team hinter RAUMSTROM.
+RAUMSTROM, gegründet 2027.

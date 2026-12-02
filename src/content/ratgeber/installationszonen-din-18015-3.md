@@ -2,7 +2,6 @@
 titel: Installationszonen nach DIN 18015-3 einfach erklärt
 meta_title: Installationszonen DIN 18015-3 einfach erklärt
 meta_description: "Wo Leitungen in Wohnungen üblicherweise liegen: waagerechte und senkrechte Installationszonen nach DIN 18015-3 mit Maßen und Bohrhinweisen."
-autor: jernar-kassimov
 leistungen:
   - elektro-modernisierung
   - wohnung-bezugsfertig
@@ -39,7 +38,7 @@ Senkrecht laufen Leitungen neben Türen (ZS-t), Fenstern (ZS-f) und Wandecken (Z
 - **Außenwände und weitere Zonen.** Die Fassung von 2016 führt nach der Fachliteratur auch Zonen an Außenwänden ein. Die Maße dazu geben wir hier nicht wieder, solange wir sie nicht am Normtext geprüft haben.
 
 ## Was das für Ihre Renovierung bedeutet
-Bei einer Elektro-Modernisierung legen wir Steckdosen, Schalter und Lichtpunkte mit Ihnen fest, bevor Wände geöffnet werden. Im [Raumplaner](/raumplaner/) können Sie Elektro-Punkte setzen und sehen, ob sie in einer Installationszone liegen. Das ist eine Orientierung für das Gespräch, keine Elektroplanung. Die Elektroinstallation selbst führt unser Meister-Partnerbetrieb aus.
+Bei einer Elektro-Modernisierung legen wir Steckdosen, Schalter und Lichtpunkte mit Ihnen fest, bevor Wände geöffnet werden. Im [Raumplaner](/raumplaner/) können Sie Elektro-Punkte setzen und sehen, ob sie in einer Installationszone liegen. Das ist eine Orientierung für das Gespräch, keine Elektroplanung. Die Elektroinstallation selbst führen wir aus.
 
 <!-- Quellen (Websuche 2026-12-01):
 - mls2.de Info Installationszonen (ZW-o 15 bis 45 cm unter Deckenbekleidung, ZW-u 15 bis 45 cm über Fußboden, ZW-m 100 bis 130 cm, Breite 30 cm; senkrecht ZS-t/f/e 10 bis 30 cm neben Rohbaukanten).

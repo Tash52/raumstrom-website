@@ -6,7 +6,7 @@ abschnitte:
   - id: antwort
     label: Kurz gesagt
     titel: Drei Säulen, elf Leistungen
-    text: RAUMSTROM bündelt Renovierung, Elektrifizierung und wiederkehrende Prüfung unter einer Koordination. Wir planen, koordinieren und führen aus. Meisterpflichtige Gewerke übernehmen unsere festen Meister-Partnerbetriebe.
+    text: RAUMSTROM bündelt Renovierung, Elektrifizierung und wiederkehrende Prüfung mit einem koordinierenden Ansprechpartner. Wir planen, koordinieren und führen aus. Meisterpflichtige Gewerke übernehmen unsere festen Meister-Partnerbetriebe.
   - id: modernisieren
     label: Säule 1
     titel: Modernisieren
@@ -14,7 +14,7 @@ abschnitte:
   - id: elektrifizieren
     label: Säule 2
     titel: Elektrifizieren
-    text: Elektro-Modernisierung mit Zählerschrank und Unterverteilung, Wallbox für Zuhause und Ladepunkte für Unternehmen.
+    text: Elektro-Modernisierung mit Zählerschrank und Unterverteilung, Wallbox für Zuhause und Ladepunkte für Unternehmen, ausgeführt von RAUMSTROM.
   - id: sicher-betreiben
     label: Säule 3
     titel: Sicher betreiben
@@ -22,7 +22,7 @@ abschnitte:
   - id: kennzeichnung
     label: Kennzeichnung
     titel: Eigene Leistung oder Partnerleistung
-    text: An jeder Leistung steht, was wir selbst ausführen und was unsere Meister-Partnerbetriebe übernehmen. Die Gewerke-Übersicht wird vom Betreiber gepflegt und ist die Grundlage dieser Angaben.
+    text: An jeder Leistung steht, was wir selbst ausführen und was unsere Meister-Partnerbetriebe übernehmen. Bei Partner-Gewerken schließen Sie den Vertrag direkt mit dem Meister-Partnerbetrieb; RAUMSTROM koordiniert und erhält dafür eine Provision vom Partnerbetrieb.
 entwurf: false
 ---
 

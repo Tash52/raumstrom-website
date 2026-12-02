@@ -1,0 +1,31 @@
+# Phase 10 · content-writer (Betreiber-Antworten in Inhalten)
+
+Grundlage: `docs/BETREIBER-ANTWORTEN.md` (02.12.2026). Bereich: `src/content/*` ohne `settings/` und `legal/`.
+
+## Geändert
+- **Direktvertrag und Provision** (Standardsatz: Bei Partner-Gewerken schließt der Kunde den Vertrag direkt mit dem Meister-Partnerbetrieb, RAUMSTROM koordiniert und erhält dafür eine Provision vom Partnerbetrieb): Start, Für Zuhause, Für Unternehmen, Leistungen (Kennzeichnung), Über uns, Komplettrenovierung, Wände und Decken, Mieterwechsel, Bezugsfertig, Boden, FAQ `komplett-angebot`, `komplett-ansprechpartner`, `was-bedeutet-koordination`, `wer-fuehrt-aus`, `waende-wer`, `bad-wer`, `bad-sanitaer`, `anfrage-ablauf`. „aus einer Hand“ und „ein Ansprechpartner für alles“ ersetzt durch „koordinierender Ansprechpartner“.
+- **Elektro eigen**: Elektro-Modernisierung, Wallbox, Ladepunkte, Bad, Mieterwechsel, Bezugsfertig, Komplettrenovierung, Raumplaner-Hinweis und FAQ (`elektro-*`, `wallbox-*`, `bezugsfertig-elektrik`, `trockenbau-leitungen`, `bad-elektro`) sprechen von Ausführung durch RAUMSTROM. Qualifikation nur sachlich (Jernar Kassimov, staatlich geprüfter Techniker der Elektrotechnik).
+- **Vorarbeiten**: Rückbau alter Sanitärobjekte und Untergrundvorbereitung unter Parkett bei RAUMSTROM (bad-fliesen, boden, komplettrenovierung, FAQ `boden-untergrund`, `bad-sanitaer`).
+- **Fristen**: Start „in der Regel innerhalb von fünf Werktagen“, Kontakt „in der Regel innerhalb von zwei Werktagen“. Unternehmen, Mieterwechsel, Prüfservice, Partner: Konditionen „auf Anfrage“, keine Zahlen.
+- **Mainfranken**: Start, Kontakt, FAQ `einzugsgebiet`, einzelne Metas. Platzhalter dort entfernt.
+- **Prüfservice**: Jernar Kassimov mit zusätzlichem TÜV-Prüfschein; Platzhalter nur noch für die Bezeichnung des Scheins (auch im Ratgeber-Entwurf DGUV).
+- **Asbest** (Ratgeber `hinter-der-wand-altbau`, `renovierungsreihenfolge-wohnungskauf`): Arbeiten stoppen, Gutachter-Probe, Sanierung nur durch zugelassene Fachfirma nach TRGS 519, RAUMSTROM koordiniert.
+- **Fachangaben gekürzt**: keine DIN-18015-3-Maße (FAQ `elektro-bohren`), keine DGUV-Fristen (FAQ `pruef-frist`, Leistung Prüfservice), keine 12-kVA-Grenze (Wallbox, Ladepunkte, FAQ `wallbox-anmeldung`), keine TAB-, WEG- und Förderaussage. FAQ `wallbox-foerderung` und Förder-Abschnitt in `wallbox.md` gelöscht. Prüfvermerk-Platzhalter dadurch aufgelöst.
+- **Ratgeber**: `autor` aus allen 6 Dateien entfernt; Elektro-Aussagen auf „eigen“ umgestellt, Netzbetreiber-Platzhalter ersetzt. Bleiben `entwurf: true`.
+- **Regionen**: alle 9 Orte neu gefasst (nur belegte Fakten, Quellen im HTML-Kommentar, keine Anfahrt, keine Denkmal-Details, keine Erfahrungswerte, Netzbetreiber nur „örtlicher“), Querlinks auf `/region/<slug>/`. Neu: `wuerzburg.md`, `kitzingen.md` (eigener Inhalt, Umland). Alle 11 mit `entwurf: false`. Ratgeber-Inline-Links entfernt (Ratgeber ausgeblendet).
+- **Über uns**: Gründung 2027, Partner nicht namentlich, Qualifikation (staatlich geprüfter Techniker der Elektrotechnik; Eintrag Handwerksrolle als Elektrotechniker), keine Arbeitgeber. **Team-yaml**: Foto-Platzhalter entfernt, Kurztexte ohne Platzhalter. **Partner-Seite**: nur Kontaktaufforderung. **Referenzen-Seite**: Platzhalter im Leerzustand entfernt.
+
+## Geprüft
+`npm run scan:wording` sauber, `npm run check` 0 Fehler, `npm test` 731/731 grün, `npm run build:staging` grün; `/region/wuerzburg/`, `/region/kitzingen/`, `/ueber-uns/`, `/partner/`, Start und Kontakt im Build gelesen (kein Platzhalter sichtbar, Team nicht angezeigt). `npm run platzhalter` ausgeführt (`PLATZHALTER.md` geändert).
+
+## Verbleibende Platzhalter in meinem Bereich
+- `leistungen/pruefservice-ladesaeulen.md`: genaue Bezeichnung des TÜV-Prüfscheins (offen beim Betreiber).
+- Ausgeblendet, nicht blockierend: `ratgeber/dguv-v3-ladepunkte-pruefen.md` (Schein-Bezeichnung), `ratgeber/wallbox-anmelden-netzbetreiber.md` (Förderung, § 14a), `referenzen/beispiel-*.md` (Ort, 2 Stück).
+
+## Offen / Hinweise an andere
+- **architect/Orchestrator**: Im Worktree-Stand steht `bestaetigt: false` und Würzburg/Kitzingen fehlen in `firma.yaml` (Architect-Änderungen sind im Hauptcheckout nicht committet). Beim Zusammenführen müssen alle 11 Orte `bestaetigt: true` haben, sonst bricht der Produktionsbuild bei `entwurf: false`.
+- **Betreiber vor Launch**: Der Satz „RAUMSTROM ist mit dem Elektrotechniker-Handwerk in die Handwerksrolle eingetragen“ (Über uns) muss zum Launch stimmen; Installateurverzeichnis-Eintrag ist als Launch-Check-Punkt (A) erfasst, auf der Website steht dazu nichts.
+- **Betreiber**: Provisionsmodell steht jetzt in vielen Texten, abgestimmt mit den AGB (legal-compliance).
+- **Würzburg/Kitzingen** nur über Websuche (Sekundärquellen), Quellen im Kommentar; vor Launch kurz gegenlesen.
+- `fuer-zuhause`/`leistungen` Metas nennen teils noch „Schweinfurt“ als Schwerpunkt (bewusst, SEO).
+- Keystatic-Schema: `team.foto_alt` ist optional, kein Konflikt.

@@ -2,7 +2,6 @@
 titel: Was hinter der Wand im Altbau steckt
 meta_title: "Altbau sanieren: Was hinter der Wand steckt"
 meta_description: "Alte Leitungen, fehlender Schutzleiter, möglicher Asbest in Putz und Spachtel: Was im Altbau hinter der Wand liegt und was das für die Sanierung heißt."
-autor: jernar-kassimov
 leistungen:
   - elektro-modernisierung
   - trockenbau
@@ -31,12 +30,12 @@ In älteren Gebäuden finden sich häufig stoff- oder gummiummantelte Leitungen,
 Was davon in Ihrer Wohnung zutrifft, lässt sich nur vor Ort feststellen: am Zählerschrank, an den Verteilern und an geöffneten Dosen. Eine Einschätzung aus der Ferne ist nicht möglich.
 
 ## Warum Schutzleiter und Schutzeinrichtungen zählen
-Der Schutzleiter und eine Fehlerstrom-Schutzeinrichtung (FI, RCD) begrenzen die Gefahr bei einem Isolationsfehler. Bei neu errichteten oder wesentlich erneuerten Stromkreisen sehen die geltenden Normen solche Schutzeinrichtungen heute vor. Eine bestehende Anlage genießt in der Regel nur so lange Bestandsschutz, wie sie nicht wesentlich verändert wird. Welche Maßnahmen im Einzelfall nötig oder sinnvoll sind, beurteilt die Elektrofachkraft nach Aufnahme des Bestands. Die Elektroinstallation führt bei RAUMSTROM der Meister-Partnerbetrieb aus, wir planen und koordinieren sie.
+Der Schutzleiter und eine Fehlerstrom-Schutzeinrichtung (FI, RCD) begrenzen die Gefahr bei einem Isolationsfehler. Bei neu errichteten oder wesentlich erneuerten Stromkreisen sehen die geltenden Normen solche Schutzeinrichtungen heute vor. Eine bestehende Anlage genießt in der Regel nur so lange Bestandsschutz, wie sie nicht wesentlich verändert wird. Welche Maßnahmen im Einzelfall nötig oder sinnvoll sind, beurteilt die Elektrofachkraft nach Aufnahme des Bestands. Die Elektroinstallation führen wir bei RAUMSTROM selbst aus.
 
 ## Asbest in Putz, Spachtel und Fliesenkleber
 Asbest ist in Deutschland seit Oktober 1993 weitgehend verboten (Herstellung, Inverkehrbringen, Verwendung). Gebäude, die davor gebaut oder umgebaut wurden, können Asbest in Bauprodukten enthalten, auch in Putzen, Spachtelmassen und Fliesenklebern. Diese Produkte lassen sich optisch kaum von asbestfreien unterscheiden. Kritisch sind Arbeiten, bei denen Fasern freigesetzt werden können, etwa Schleifen, Abschlagen alter Fliesen oder das Fräsen von Leitungsschlitzen.
 
-Bei Verdacht gilt: Fläche zunächst nicht bearbeiten und Probenahme sowie Analyse durch eine fachkundige Stelle klären lassen. Bei Gebäuden aus der Zeit vor 1993 sprechen wir das vor Beginn der Demontage mit Ihnen an. [[PLATZHALTER: Vorgehen von RAUMSTROM bei Asbestverdacht (Gutachter, Entsorgung, Zuständigkeit) vom Betreiber festlegen und rechtlich prüfen lassen]]
+Bei Verdacht gilt: Die Arbeiten an der Stelle werden gestoppt. Eine Probe nimmt und analysiert ein Gutachter. Bestätigt sich der Verdacht, darf die Sanierung nur eine zugelassene Fachfirma nach TRGS 519 ausführen. RAUMSTROM koordiniert das und stimmt den Ablauf mit Ihnen ab. Bei Gebäuden aus der Zeit vor 1993 sprechen wir das vor Beginn der Demontage mit Ihnen an.
 
 ## Was das für Ihre Renovierung bedeutet
 - **Erst den Bestand ansehen, dann planen.** Zählerschrank, Verteiler, Leitungstypen und Wandaufbau werden bei der Besichtigung aufgenommen.
