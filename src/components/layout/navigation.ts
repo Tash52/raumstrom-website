@@ -2,6 +2,8 @@
 // Only links to pages that exist in src/pages are rendered, so the build never links to a 404
 // (the E2E crawl fails on broken links). New pages appear automatically.
 
+import { ratgeberErzeugt, type RatgeberEintrag } from '../../lib/seo/seiten.ts';
+
 export interface NavEintrag {
   href: string;
   text: string;
@@ -21,6 +23,17 @@ export const ANFRAGE: NavEintrag = { href: '/kontakt/', text: 'Anfrage stellen' 
 
 /** Additional footer-only entries (kept out of the header to keep it short). */
 export const FUSS_ZUSATZ: NavEintrag[] = [{ href: '/partner/', text: 'Partner werden' }];
+
+export const RATGEBER: NavEintrag = { href: '/ratgeber/', text: 'Ratgeber' };
+
+/**
+ * Footer link to /ratgeber/ only if the index page is generated in this build: the page exists when at
+ * least one article passes the rule in lib/seo/seiten.ts (production: flag on and not a draft; staging:
+ * every article). Otherwise null, so the production build never links to a 404.
+ */
+export function ratgeberLink(artikel: RatgeberEintrag[], flag: boolean, staging: boolean): NavEintrag | null {
+  return artikel.some((a) => ratgeberErzeugt(a, flag, staging)) ? RATGEBER : null;
+}
 
 export const RECHTLICHES: NavEintrag[] = [
   { href: '/impressum/', text: 'Impressum' },
