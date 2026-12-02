@@ -29,8 +29,10 @@ const SECRET = 'unit-test-secret-0123456789abcdef0123456789';
 const firma = parse(readFileSync(new URL('../../src/content/settings/firma.yaml', import.meta.url), 'utf8')) as Firma;
 const KOSTEN_TEST = { cost: 10, counterMin: 50, counterMax: 200 } as const;
 
-function kontext(): ApiKontext {
+/** staging: like the E2E build (MAIL_TO_STAGING wins); false = production build. */
+function kontext(staging = true): ApiKontext {
   return {
+    staging,
     env: {
       TRUST_PROXY: false,
       ALTCHA_HMAC_KEY: SECRET,
@@ -82,9 +84,9 @@ let ip = 0;
 async function senden(
   felder: Record<string, string> = {},
   teile: Teile = {},
-  opts: { headers?: Record<string, string>; ohneAltcha?: boolean; sende?: (m: SendMailOptions) => Promise<void>; projekt?: unknown } = {},
+  opts: { headers?: Record<string, string>; ohneAltcha?: boolean; sende?: (m: SendMailOptions) => Promise<void>; projekt?: unknown; staging?: boolean; firma?: Firma } = {},
 ) {
-  const k = kontext();
+  const k = kontext(opts.staging);
   const f = new FormData();
   const basis: Record<string, string> = {
     name: 'Erika Muster',
@@ -107,7 +109,7 @@ async function senden(
   });
   const mails: SendMailOptions[] = [];
   ip += 1;
-  const e = await verarbeitePlaner(req, { kontext: k, firma, sende: opts.sende ?? (async (m) => void mails.push(m)), socketAdresse: `192.0.2.${ip}` });
+  const e = await verarbeitePlaner(req, { kontext: k, firma: opts.firma ?? firma, sende: opts.sende ?? (async (m) => void mails.push(m)), socketAdresse: `192.0.2.${ip}` });
   return { e, mails };
 }
 
@@ -154,6 +156,20 @@ describe('POST /api/planner/submit (Ablauf mit Test-Mailer)', () => {
     expect(pdfKlartext(pdfAn)).toContain(hex('Ihre Nachricht'));
   });
 
+  it('recipient per build (P10): staging to MAIL_TO_STAGING despite a real address, production only firma.yaml', async () => {
+    const echt = { ...firma, kontakt: { ...firma.kontakt, anfragen_empfaenger: 'anfragen@raumstrom.de' } };
+    const platzhalter = { ...firma, kontakt: { ...firma.kontakt, anfragen_empfaenger: '[[PLATZHALTER: Empfänger]]' } };
+    const staging = await senden({ email: 'p10-staging@beispiel.de' }, {}, { firma: echt });
+    expect(staging.e).toEqual({ status: 200, ok: true });
+    expect(staging.mails[0]!.to).toBe('eingang@raumstrom.test');
+    const prod = await senden({ email: 'p10-prod@beispiel.de' }, {}, { firma: echt, staging: false });
+    expect(prod.e).toEqual({ status: 200, ok: true });
+    expect(prod.mails[0]!.to).toBe('anfragen@raumstrom.de');
+    expect(prod.mails.map((m) => m.to)).not.toContain('eingang@raumstrom.test');
+    const ohne = await senden({ email: 'p10-ohne@beispiel.de' }, {}, { firma: platzhalter, staging: false });
+    expect(ohne.e).toMatchObject({ status: 503, ok: false });
+    expect(ohne.mails).toHaveLength(0);
+  });
   it('a client PDF part (former contract field zusammenfassung) is rejected with 400', async () => {
     const { e, mails } = await senden({}, { zusammenfassung: [datei(minimalesPdf(), 'z.pdf', 'application/pdf')] });
     expect(e.status).toBe(400);

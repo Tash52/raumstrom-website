@@ -29,7 +29,7 @@ function portAus(name: string, standard: number): number {
 export const MAILPIT_SMTP_PORT = portAus('E2E_MAILPIT_SMTP', 1025);
 export const MAILPIT_API_PORT = portAus('E2E_MAILPIT_API', 8025);
 export const MAILPIT_API = `http://127.0.0.1:${MAILPIT_API_PORT}`;
-/** Recipient while firma.kontakt.anfragen_empfaenger is a placeholder (MAIL_TO_STAGING). */
+/** MAIL_TO_STAGING of the E2E server: in staging builds it always wins over firma.kontakt.anfragen_empfaenger. */
 export const TEST_EMPFAENGER = 'eingang@raumstrom.test';
 export const COMPOSE_DATEI = path.join(ROOT, 'compose.test.yml');
 export const CERT_DIR = path.join(ROOT, 'node_modules', '.cache', 'raumstrom-mailpit');

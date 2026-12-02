@@ -28,8 +28,10 @@ const firma = parse(readFileSync(new URL('../../src/content/settings/firma.yaml'
 const HEIC = readFileSync(new URL('../fixtures/backend-api/testbild.heic', import.meta.url));
 const KOSTEN_TEST = { cost: 10, counterMin: 50, counterMax: 200 } as const;
 
-function kontext(): ApiKontext {
+/** staging: like the E2E build (MAIL_TO_STAGING wins); false = production build. */
+function kontext(staging = true): ApiKontext {
   return {
+    staging,
     env: {
       TRUST_PROXY: false,
       ALTCHA_HMAC_KEY: SECRET,
@@ -371,18 +373,32 @@ describe('Mails', () => {
     const o = (t as unknown as { options: Record<string, unknown> }).options;
     expect(o).toMatchObject({ secure: false, requireTLS: true, disableFileAccess: true, disableUrlAccess: true, tls: { rejectUnauthorized: true, minVersion: 'TLSv1.2' } });
   });
-  it('Empfänger aus firma.yaml, Staging-Adresse nur solange Platzhalter', () => {
-    expect(empfaenger(firma, 'staging@raumstrom.test')).toBe('staging@raumstrom.test');
-    expect(empfaenger(firma, undefined)).toBeNull();
+  it('Empfänger: Staging-Build immer MAIL_TO_STAGING (falls gesetzt), Produktion nur firma.yaml', () => {
+    // Fixtures independent of the current firma.yaml (P10: real address there).
     const echt = { ...firma, kontakt: { ...firma.kontakt, anfragen_empfaenger: 'anfragen@raumstrom.de' } };
-    expect(empfaenger(echt, 'staging@raumstrom.test')).toBe('anfragen@raumstrom.de');
+    const platzhalter = { ...firma, kontakt: { ...firma.kontakt, anfragen_empfaenger: '[[PLATZHALTER: Empfänger]]' } };
+    const leer = { ...firma, kontakt: { ...firma.kontakt, anfragen_empfaenger: '' } };
+    const mitStaging = { MAIL_TO_STAGING: 'staging@raumstrom.test' };
+    // staging build
+    expect(empfaenger(echt, { staging: true, env: mitStaging })).toBe('staging@raumstrom.test');
+    expect(empfaenger(platzhalter, { staging: true, env: mitStaging })).toBe('staging@raumstrom.test');
+    expect(empfaenger(echt, { staging: true, env: {} })).toBe('anfragen@raumstrom.de');
+    expect(empfaenger(platzhalter, { staging: true, env: {} })).toBeNull();
+    // production build: MAIL_TO_STAGING never counts
+    expect(empfaenger(echt, { staging: false, env: mitStaging })).toBe('anfragen@raumstrom.de');
+    expect(empfaenger(platzhalter, { staging: false, env: mitStaging })).toBeNull();
+    expect(empfaenger(leer, { staging: false, env: mitStaging })).toBeNull();
+    expect(empfaenger(echt, { staging: false, env: {} })).toBe('anfragen@raumstrom.de');
   });
 });
 
 describe('POST /api/contact (Ablauf mit Test-Mailer)', () => {
   let ip = 0;
-  async function anfrage(felder: Record<string, string>, opts: { dateien?: File[]; headers?: Record<string, string>; ohneCsrf?: boolean; ohneAltcha?: boolean } = {}) {
-    const k = kontext();
+  async function anfrage(
+    felder: Record<string, string>,
+    opts: { dateien?: File[]; headers?: Record<string, string>; ohneCsrf?: boolean; ohneAltcha?: boolean; staging?: boolean; firma?: Firma } = {},
+  ) {
+    const k = kontext(opts.staging);
     const f = new FormData();
     const basis: Record<string, string> = {
       name: 'Erika Muster',
@@ -399,7 +415,7 @@ describe('POST /api/contact (Ablauf mit Test-Mailer)', () => {
     const req = new Request('http://localhost/api/contact', { method: 'POST', body: f, headers: { origin: 'http://127.0.0.1:4399', host: '127.0.0.1:4399', 'sec-fetch-site': 'same-origin', ...opts.headers } });
     const mails: SendMailOptions[] = [];
     ip += 1;
-    const e = await verarbeiteKontakt(req, { kontext: k, firma, anliegen: new Map([['badsanierung', 'Badsanierung']]), sende: async (m) => void mails.push(m), socketAdresse: `192.0.2.${ip}` });
+    const e = await verarbeiteKontakt(req, { kontext: k, firma: opts.firma ?? firma, anliegen: new Map([['badsanierung', 'Badsanierung']]), sende: async (m) => void mails.push(m), socketAdresse: `192.0.2.${ip}` });
     return { e, mails };
   }
 
@@ -415,6 +431,21 @@ describe('POST /api/contact (Ablauf mit Test-Mailer)', () => {
     expect(anhang.filename).toBe('foto-1.jpg');
     expect((await sharp(anhang.content).metadata()).exif).toBeUndefined();
     expect(best.to).toBe('erika@beispiel.de');
+  });
+  it('Empfänger je Build (P10): Staging an MAIL_TO_STAGING trotz echter Adresse, Produktion an firma.yaml', async () => {
+    const echt = { ...firma, kontakt: { ...firma.kontakt, anfragen_empfaenger: 'anfragen@raumstrom.de' } };
+    const platzhalter = { ...firma, kontakt: { ...firma.kontakt, anfragen_empfaenger: '[[PLATZHALTER: Empfänger]]' } };
+    const staging = await anfrage({ email: 'p10-staging@beispiel.de' }, { firma: echt });
+    expect(staging.e).toEqual({ status: 200, ok: true });
+    expect(staging.mails[0]!.to).toBe('eingang@raumstrom.test');
+    const prod = await anfrage({ email: 'p10-prod@beispiel.de' }, { firma: echt, staging: false });
+    expect(prod.e).toEqual({ status: 200, ok: true });
+    expect(prod.mails[0]!.to).toBe('anfragen@raumstrom.de');
+    expect(prod.mails.map((m) => m.to)).not.toContain('eingang@raumstrom.test');
+    // Production with a placeholder: no fallback to MAIL_TO_STAGING, nothing is sent.
+    const ohne = await anfrage({ email: 'p10-ohne@beispiel.de' }, { firma: platzhalter, staging: false });
+    expect(ohne.e).toMatchObject({ status: 503, ok: false });
+    expect(ohne.mails).toHaveLength(0);
   });
   it('Honeypot: Antwort wie Erfolg, aber kein Versand', async () => {
     const { e, mails } = await anfrage({ website: 'http://spam.example' });

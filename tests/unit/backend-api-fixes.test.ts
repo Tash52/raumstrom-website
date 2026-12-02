@@ -42,6 +42,8 @@ function kontext(trustProxy = false): ApiKontext {
     csrfKey: ableiten(SECRET, 'csrf'),
     clientKey: ableiten(SECRET, 'client'),
     mailKey: ableiten(SECRET, 'mail'),
+    // Staging build (like E2E): MAIL_TO_STAGING is the recipient.
+    staging: true,
     altcha: altchaSchluessel(SECRET),
   };
 }

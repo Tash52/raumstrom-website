@@ -261,7 +261,7 @@ export async function verarbeitePlaner(request: Request, d: PlanerAbhaengigkeite
     freiArbeit();
     freiArbeit = null;
 
-    const an = empfaenger(d.firma, k.env.MAIL_TO_STAGING);
+    const an = empfaenger(d.firma, k);
     if (!an) {
       protokolliere('planer: konfiguration anfragen_empfaenger fehlt');
       return fehler(503, TEXT.versand);

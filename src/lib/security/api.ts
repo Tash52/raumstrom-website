@@ -5,6 +5,7 @@ import { FELD as FORM_FELD, LIMITS as FORM_LIMITS } from '../../components/forms
 import { LIMITS as PLANER_LIMITS } from '../../components/forms/planer-schnittstelle.ts';
 import { altchaSchluessel, type AltchaSchluessel } from './altcha.ts';
 import { BODY_GRENZEN } from './body.ts';
+import { STAGING_BUILD } from './build-modus.ts';
 import { ableiten, clientAdresse, clientSchluessel, netzSchluessel48 } from './schluessel.ts';
 import { Annahme, ByteBudget, EinmalSpeicher, Parallelitaet, RateLimiter, SchluesselParallelitaet, SpeicherBudget, type LimitErgebnis } from './speicher.ts';
 
@@ -24,6 +25,8 @@ export interface ApiEnv {
 
 export interface ApiKontext {
   env: ApiEnv;
+  /** Staging build (fixed at build time, build-modus.ts): MAIL_TO_STAGING wins over firma.yaml. */
+  staging: boolean;
   csrfKey: Buffer;
   clientKey: Buffer;
   mailKey: Buffer;
@@ -35,8 +38,11 @@ let kontext: ApiKontext | undefined;
 export function apiKontext(): ApiKontext {
   if (kontext) return kontext;
   const env = getServerEnv() as ApiEnv;
+  // Visible once in the log, without the address: a production build never sends to MAIL_TO_STAGING.
+  if (!STAGING_BUILD && env.MAIL_TO_STAGING) protokolliere('konfiguration: MAIL_TO_STAGING im Produktions-Build ignoriert');
   kontext = {
     env,
+    staging: STAGING_BUILD,
     csrfKey: ableiten(env.CSRF_SECRET, 'csrf'),
     clientKey: ableiten(env.CSRF_SECRET, 'client'),
     mailKey: ableiten(env.CSRF_SECRET, 'mail'),

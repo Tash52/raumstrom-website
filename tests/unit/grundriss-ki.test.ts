@@ -30,6 +30,7 @@ function kontext(mitKey = true): ApiKontext {
     csrfKey: ableiten(SECRET, 'csrf'),
     clientKey: ableiten(SECRET, 'client'),
     mailKey: ableiten(SECRET, 'mail'),
+    staging: false,
     altcha: altchaSchluessel(SECRET),
   };
 }

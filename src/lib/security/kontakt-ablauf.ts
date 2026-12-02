@@ -69,11 +69,17 @@ const fehler = (status: Exclude<KontaktErgebnis['status'], 200>, nachricht: stri
   ...extra,
 });
 
-/** Recipient from firma.yaml; while it is a placeholder (staging) the optional MAIL_TO_STAGING. */
-export function empfaenger(firma: Firma, staging: string | undefined): string | null {
+/**
+ * Recipient of inquiries (contact form and planner, one rule for both).
+ * - Staging build (`npm run build:staging`, dev server): a set MAIL_TO_STAGING always wins, so test and
+ *   acceptance inquiries never reach the real inbox; without it firma.kontakt.anfragen_empfaenger.
+ * - Production build: only firma.kontakt.anfragen_empfaenger, MAIL_TO_STAGING is ignored. A placeholder
+ *   there means no recipient (503); the launch check blocks such a production build anyway.
+ */
+export function empfaenger(firma: Firma, k: { staging: boolean; env: { MAIL_TO_STAGING?: string } }): string | null {
+  if (k.staging && k.env.MAIL_TO_STAGING) return k.env.MAIL_TO_STAGING;
   const wert = firma.kontakt.anfragen_empfaenger;
-  if (wert && !isPlaceholder(wert)) return wert;
-  return staging ?? null;
+  return wert && !isPlaceholder(wert) ? wert : null;
 }
 
 export async function verarbeiteKontakt(request: Request, d: KontaktAbhaengigkeiten): Promise<KontaktErgebnis> {
@@ -225,7 +231,7 @@ export async function verarbeiteKontakt(request: Request, d: KontaktAbhaengigkei
       freiArbeit();
     }
 
-    const an = empfaenger(d.firma, k.env.MAIL_TO_STAGING);
+    const an = empfaenger(d.firma, k);
     if (!an) {
       protokolliere('kontakt: konfiguration anfragen_empfaenger fehlt');
       return fehler(503, TEXT.versand);
