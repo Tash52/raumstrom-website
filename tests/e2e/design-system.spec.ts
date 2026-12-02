@@ -90,6 +90,20 @@ test('Reduzierte Bewegung setzt die Bewegungs-Tokens auf 0', async ({ page }) =>
   expect(parseFloat(t.dur)).toBeLessThanOrEqual(0.01);
 });
 
+// Phase 9: under reduced motion, transitions must not start at all (combined duration 0s). With a
+// 0.01ms duration the footer (content-visibility: auto) briefly painted #000 on Graphit and axe
+// reported color-contrast directly after load.
+for (const pfad of ['/', '/leistungen/', '/impressum/']) {
+  test(`Reduzierte Bewegung: axe direkt nach dem Laden ohne Verstöße auf ${pfad}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(pfad, { waitUntil: 'networkidle' });
+    const dauer = await page.evaluate(() => getComputedStyle(document.querySelector('footer')!).transitionDuration);
+    expect(dauer.split(',').every((d) => parseFloat(d) === 0)).toBe(true);
+    const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  });
+}
+
 test('Mobiles Menü öffnet und schließt (Popover, Escape)', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'nur mobil');
   await page.goto('/styleguide/');
