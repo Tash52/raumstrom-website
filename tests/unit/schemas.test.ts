@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import {
+  ELEKTRO_GEWERKE_NAV,
+  VERSICHERUNG_LEER,
   featuresSchema,
   firmaSchema,
   gewerkeSchema,
@@ -9,6 +11,7 @@ import {
   leistungSchema,
   legalSchema,
   orPlaceholder,
+  ratgeberSchema,
   trendSchema,
 } from '../../src/lib/schemas/index.ts';
 import { z } from 'zod';
@@ -22,19 +25,86 @@ describe('Einstellungen im Repo', () => {
     expect(gewerkeSchema.safeParse(load('gewerke')).success).toBe(true);
   });
 
-  it('Gewerke-Startwerte entsprechen Briefing Abschnitt 2', () => {
-    const { gewerke } = gewerkeSchema.parse(load('gewerke'));
+  it('Gewerke-Matrix nach Betreiber-Entscheidungen (Briefing Abschnitt 2, 02.12.2026)', () => {
+    const { gewerke, hwk_pruefung_verzicht } = gewerkeSchema.parse(load('gewerke'));
     const by = Object.fromEntries(gewerke.map((g) => [g.id, g.ausfuehrung]));
-    for (const id of ['demontage-entkernung', 'trockenbau', 'bodenbelag', 'koordination', 'pruefservice-dguv-v3']) expect(by[id], id).toBe('eigen');
-    for (const id of ['elektroinstallation', 'wallbox-installation', 'zaehlerschrank', 'fliesen-bad', 'putz-stuck', 'malerarbeiten']) expect(by[id], id).toBe('partner');
+    const eigen = ['demontage-entkernung', 'trockenbau', 'bodenbelag', 'koordination', 'pruefservice-dguv-v3', ...ELEKTRO_GEWERKE_NAV];
+    for (const id of eigen) expect(by[id], id).toBe('eigen');
+    for (const id of ['parkett', 'sanitaer-heizung', 'fliesen-bad', 'putz-stuck', 'malerarbeiten']) expect(by[id], id).toBe('partner');
+    // Waiver is recorded honestly: nothing is marked as checked by the HWK.
+    expect(hwk_pruefung_verzicht).toBe(true);
+    expect(gewerke.every((g) => !g.hinweis_hwk_geprueft)).toBe(true);
   });
 
-  it('Domain raumstrom.de, Rechtsform GbR, neun Orte als unbestätigte Entwürfe', () => {
+  it('Firmendaten nach Betreiber-Antworten vom 02.12.2026', () => {
     const firma = firmaSchema.parse(load('firma'));
     expect(firma.domain).toBe('raumstrom.de');
     expect(firma.rechtsform).toBe('GbR');
-    expect(firma.einzugsgebiet.orte).toHaveLength(9);
-    expect(firma.einzugsgebiet.orte.every((o) => !o.bestaetigt)).toBe(true);
+    expect(firma.gesellschafter).toEqual([
+      { name: 'Christian Maul', vertretungsberechtigt: true },
+      { name: 'Jernar Kassimov', vertretungsberechtigt: true },
+    ]);
+    expect(firma.register).toEqual({ art: '', gericht: '', nummer: '' });
+    expect(firma.kontakt.email).toBe('info@raumstrom.de');
+    expect(firma.kontakt.anfragen_empfaenger).toBe('info@raumstrom.de');
+    expect(firma.versicherung).toEqual(VERSICHERUNG_LEER);
+    expect(firma.handwerk.installateurverzeichnis_bestaetigt).toBe(false);
+    expect(firma.einzugsgebiet.orte.map((o) => o.slug)).toEqual(
+      expect.arrayContaining(['schweinfurt', 'bad-kissingen', 'wuerzburg', 'kitzingen']),
+    );
+    expect(firma.einzugsgebiet.orte).toHaveLength(11);
+    expect(firma.einzugsgebiet.orte.every((o) => o.bestaetigt)).toBe(true);
+  });
+
+  it('Team ist zum Launch ausgeblendet', () => {
+    expect(featuresSchema.parse(load('features')).team_anzeigen).toBe(false);
+    const { team_anzeigen, ...ohne } = load('features');
+    expect(team_anzeigen).toBe(false);
+    expect(featuresSchema.parse(ohne).team_anzeigen).toBe(false);
+  });
+});
+
+describe('Leere Angaben (Keystatic lässt leere Textfelder beim Speichern weg)', () => {
+  const firma = () => structuredClone(load('firma'));
+
+  it('fehlende Schlüssel für Register, Steuer, Eintragung, Berufsbezeichnung und Versicherung gelten als leer', () => {
+    const f = firma();
+    f.register = {};
+    f.steuer = {};
+    delete f.handwerk.eintragung;
+    delete f.handwerk.berufsbezeichnung;
+    delete f.handwerk.installateurverzeichnis_bestaetigt;
+    f.versicherung = {};
+    const r = firmaSchema.parse(f);
+    expect(r.register).toEqual({ art: '', gericht: '', nummer: '' });
+    expect(r.steuer).toEqual({ ust_idnr: '', w_idnr: '' });
+    expect([r.handwerk.eintragung, r.handwerk.berufsbezeichnung, r.handwerk.installateurverzeichnis_bestaetigt]).toEqual(['', '', false]);
+    expect(r.versicherung).toEqual(VERSICHERUNG_LEER);
+    const g = firma();
+    delete g.versicherung;
+    expect(firmaSchema.parse(g).versicherung).toEqual(VERSICHERUNG_LEER);
+  });
+
+  it('Versicherung: ganz oder gar nicht', () => {
+    const voll = { art: 'Betriebshaftpflichtversicherung', versicherer: 'X AG', anschrift: 'Weg 1, 12345 Ort', geltungsraum: 'Deutschland' };
+    const f = firma();
+    f.versicherung = voll;
+    expect(firmaSchema.parse(f).versicherung).toEqual(voll);
+    f.versicherung = { ...voll, versicherer: '[[PLATZHALTER: Versicherer]]' };
+    expect(firmaSchema.safeParse(f).success).toBe(true);
+    f.versicherung = { ...voll, versicherer: '' };
+    expect(firmaSchema.safeParse(f).success).toBe(false);
+    f.versicherung = { art: 'Betriebshaftpflichtversicherung' };
+    expect(firmaSchema.safeParse(f).success).toBe(false);
+  });
+
+  it('Ratgeber ohne Autor: Feld fehlt, null oder leer', () => {
+    const base = { titel: 'T', meta_title: 'T', meta_description: 'D' };
+    expect(ratgeberSchema.parse(base).autor).toBeUndefined();
+    expect(ratgeberSchema.parse({ ...base, autor: null }).autor).toBeNull();
+    expect(ratgeberSchema.parse({ ...base, autor: '' }).autor).toBe('');
+    expect(ratgeberSchema.parse({ ...base, autor: 'jernar-kassimov' }).autor).toBe('jernar-kassimov');
+    expect(ratgeberSchema.safeParse({ ...base, autor: 'Jernar Kassimov' }).success).toBe(false);
   });
 });
 

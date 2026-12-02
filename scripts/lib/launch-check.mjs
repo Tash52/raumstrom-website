@@ -4,12 +4,13 @@ import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { parseEnv, readDotEnv } from '../../server/env.mjs';
 import {
+  ELEKTRO_GEWERKE_NAV,
   LEGAL_SEITEN,
   featuresSchema,
   firmaSchema,
   gewerkeSchema,
 } from '../../src/lib/schemas/index.ts';
-import { BLOCK_RE, bedingungErfuellt, renderMitFirma, wendeBloeckeAn } from '../../src/lib/content/rechtstext.ts';
+import { BLOCK_RE, VALUE_RE, bedingungErfuellt, renderMitFirma, resolvePfad, wendeBloeckeAn } from '../../src/lib/content/rechtstext.ts';
 import { siteConfig } from '../../server/site.mjs';
 import { listFiles, rel } from './files.mjs';
 import { absenderDomain, pruefeMailDns } from './mail-dns.mjs';
@@ -35,7 +36,35 @@ export const HINWEIS_SECRETS_LAUFZEIT =
 const FIRMA_RECHTLICH = ['firmierung', 'gesellschafter', 'rechtsform', 'register', 'steuer', 'handwerk', 'versicherung', 'redaktion'];
 
 /**
- * @typedef {{ kategorie: string, art: string, datei: string, zeile?: number, text: string, fatal?: boolean }} Finding
+ * Content that is only published with a feature flag. While the flag is off, open items in these folders do
+ * not block the launch (finding.ausgeblendet = flag); PLATZHALTER.md lists them under "Bei Aktivierung offen".
+ * Switching the flag on makes them blocking again. The pages must really hide the content (page-builder).
+ */
+export const AUSBLENDBAR = [
+  { flag: 'ratgeber_anzeigen', ordner: 'src/content/ratgeber/', name: 'Ratgeber' },
+  { flag: 'referenzen_anzeigen', ordner: 'src/content/referenzen/', name: 'Referenzen' },
+  { flag: 'team_anzeigen', ordner: 'src/content/team/', name: 'Team' },
+];
+
+/**
+ * Flag that currently hides this file, or undefined (also when features.yaml is invalid: fail-secure).
+ * @param {string} relFile
+ * @param {Record<string, unknown> | undefined} features
+ * @returns {string | undefined}
+ */
+export function ausgeblendetDurch(relFile, features) {
+  if (!features) return undefined;
+  return AUSBLENDBAR.find((a) => relFile.startsWith(a.ordner) && features[a.flag] === false)?.flag;
+}
+
+/**
+ * Blocks the launch: everything except fatal errors (reported separately) and hidden content.
+ * @param {Finding} f
+ */
+export const blockiert = (f) => !f.fatal && !f.ausgeblendet;
+
+/**
+ * @typedef {{ kategorie: string, art: string, datei: string, zeile?: number, text: string, fatal?: boolean, ausgeblendet?: string }} Finding
  * @param {{ root: string, env?: Record<string, string | undefined> }} opts
  * @returns {Finding[]}
  */
@@ -71,6 +100,7 @@ export function runLaunchCheck({ root, env = process.env }) {
       const content = readFileSync(file, 'utf8');
       const lines = content.split(/\r?\n/);
       const firmaKeys = relFile === 'src/content/settings/firma.yaml' ? topLevelKeys(lines) : null;
+      const ausgeblendet = ausgeblendetDurch(relFile, data.features);
       const hidden = markerChecks(content, relFile, data, findings);
       let offset = 0;
       lines.forEach((line, i) => {
@@ -86,6 +116,7 @@ export function runLaunchCheck({ root, env = process.env }) {
             datei: relFile,
             zeile: i + 1,
             text: m[1],
+            ...(ausgeblendet ? { ausgeblendet } : {}),
           });
         }
       });
@@ -109,11 +140,24 @@ export function runLaunchCheck({ root, env = process.env }) {
     }
   }
 
-  // 4. Gewerke matrix not yet checked by the Handwerkskammer.
-  for (const g of data.gewerke?.gewerke ?? []) {
-    if (!g.hinweis_hwk_geprueft) {
-      findings.push({ kategorie: 'Rechtliches', art: 'HWK-Prüfung', datei: 'src/content/settings/gewerke.yaml', text: `${g.name}: Formulierung von der HWK Unterfranken prüfen lassen` });
+  // 4. Gewerke matrix not yet checked by the Handwerkskammer. With hwk_pruefung_verzicht the operator has
+  // waived the check (hint only, see runLaunchHinweise).
+  if (!data.gewerke?.hwk_pruefung_verzicht) {
+    for (const g of data.gewerke?.gewerke ?? []) {
+      if (!g.hinweis_hwk_geprueft) {
+        findings.push({ kategorie: 'Rechtliches', art: 'HWK-Prüfung', datei: 'src/content/settings/gewerke.yaml', text: `${g.name}: Formulierung von der HWK Unterfranken prüfen lassen` });
+      }
     }
+  }
+
+  // 4b. § 13 Abs. 2 NAV: own Elektro work needs an entry in a grid operator's installer register.
+  if (data.gewerke && data.firma && installateurverzeichnisNoetig(data.gewerke.gewerke) && !data.firma.handwerk.installateurverzeichnis_bestaetigt) {
+    findings.push({
+      kategorie: 'Rechtliches',
+      art: 'Installateurverzeichnis',
+      datei: 'src/content/settings/firma.yaml',
+      text: 'Eintrag ins Installateurverzeichnis eines Netzbetreibers bestätigen (§ 13 Abs. 2 NAV, Elektro-Gewerke sind „eigen“), dann handwerk.installateurverzeichnis_bestaetigt: true',
+    });
   }
 
   // 5. Places not yet confirmed as served.
@@ -151,6 +195,16 @@ export function runLaunchCheck({ root, env = process.env }) {
   return findings;
 }
 
+/**
+ * True while one of the Elektro Gewerke (ELEKTRO_GEWERKE_NAV) is `eigen`, or none of them is in the matrix
+ * (renamed IDs must not silently drop the check).
+ * @param {{ id: string, ausfuehrung: string }[]} gewerke
+ */
+export function installateurverzeichnisNoetig(gewerke) {
+  const elektro = gewerke.filter((g) => ELEKTRO_GEWERKE_NAV.includes(g.id));
+  return elektro.length === 0 || elektro.some((g) => g.ausfuehrung === 'eigen');
+}
+
 /** Minimum key length; same rule as kiAktiv() in src/lib/security/grundriss-ablauf.ts. */
 export const MISTRAL_KEY_MIN = 16;
 
@@ -181,15 +235,33 @@ export function pruefeGrundrissKi({ floorplanAi, apiKey }) {
  * @returns {string[]}
  */
 export function runLaunchHinweise({ root, env = process.env }) {
+  const hinweise = [...hwkVerzichtHinweise(root)];
   const merged = { ...readDotEnv(path.join(root, '.env')), ...env };
   let features;
   try {
     features = parseYaml(readFileSync(path.join(root, 'src/content/settings/features.yaml'), 'utf8'));
   } catch {
-    return [];
+    return hinweise;
   }
-  if (secretsZurLaufzeit(env)) return [];
-  return pruefeGrundrissKi({ floorplanAi: features?.floorplan_ai === true, apiKey: merged.MISTRAL_API_KEY }).warnungen;
+  if (secretsZurLaufzeit(env)) return hinweise;
+  return [...hinweise, ...pruefeGrundrissKi({ floorplanAi: features?.floorplan_ai === true, apiKey: merged.MISTRAL_API_KEY }).warnungen];
+}
+
+/** Hint (non-blocking) while the operator has waived the HWK check and Gewerke are unchecked. */
+function hwkVerzichtHinweise(root) {
+  const r = gewerkeSchema.safeParse(readYaml(path.join(root, 'src/content/settings/gewerke.yaml')));
+  if (!r.success || !r.data.hwk_pruefung_verzicht) return [];
+  const offen = r.data.gewerke.filter((g) => !g.hinweis_hwk_geprueft);
+  if (offen.length === 0) return [];
+  return [`HWK-Prüfung der Gewerke-Formulierungen: Der Betreiber verzichtet und trägt das Risiko (gewerke.yaml hwk_pruefung_verzicht: true); ${offen.length} Gewerk(e) ungeprüft.`];
+}
+
+function readYaml(file) {
+  try {
+    return parseYaml(readFileSync(file, 'utf8'));
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -235,7 +307,18 @@ function markerChecks(content, relFile, data, findings) {
         }
       }
     }
-    return wendeBloeckeAn(content, ctx).entfernt;
+    const entfernt = wendeBloeckeAn(content, ctx).entfernt;
+    // A value that is empty (e.g. firma.versicherung after the operator dropped it) must sit inside a
+    // <!-- wenn … --> block, otherwise the page shows a label without a value.
+    for (const m of content.matchAll(VALUE_RE)) {
+      const at = m.index ?? 0;
+      if (entfernt.some(([a, b]) => at >= a && at < b)) continue;
+      const v = resolvePfad(m[1], ctx);
+      if ((Array.isArray(v) ? v.join('') : v).trim() !== '') continue;
+      const zeile = content.slice(0, at).split('\n').length;
+      findings.push({ kategorie: 'Rechtliches', art: 'Leerer Wert', datei: relFile, zeile, text: `Marker {{${m[1]}}} ist leer: in einen Bedingungsblock (wenn … /wenn) setzen oder den Wert eintragen` });
+    }
+    return entfernt;
   } catch (e) {
     findings.push({ kategorie: 'Technik', art: 'Marker', datei: relFile, text: e.message, fatal: true });
     return [];
@@ -265,11 +348,11 @@ export function renderChecklist(findings, date = new Date()) {
     '',
     `Automatisch erzeugt mit \`npm run platzhalter\` am ${date.toISOString().slice(0, 10)}. Nicht von Hand bearbeiten, sondern die genannte Datei ändern (am einfachsten per Keystatic: \`npm run dev\`, dann http://localhost:4321/keystatic) und den Befehl erneut ausführen.`,
     '',
-    '`npm run check:launch` schlägt fehl, solange hier etwas offen ist.',
+    '`npm run check:launch` schlägt fehl, solange hier etwas offen ist (ausgenommen „Bei Aktivierung offen“).',
     '',
     '## Zu bestätigende Annahmen',
     '',
-    '- [ ] Rechtsform GbR (`src/content/settings/firma.yaml`, Feld `rechtsform`)',
+    '- [ ] Rechtsform GbR (`src/content/settings/firma.yaml`, Feld `rechtsform`; offen bis zur Gewerbeanmeldung: Einzelunternehmen oder GbR)',
     '- [ ] Domain `raumstrom.de` (Feld `domain`)',
     '- [ ] Gewerke-Matrix: Ausführung eigen/partner je Gewerk (`src/content/settings/gewerke.yaml`)',
     '- [ ] Server-Secrets auf dem Server in `.env` gesetzt (Vorlage `.env.example`; `npm run check:launch` prüft sie)',
@@ -277,15 +360,23 @@ export function renderChecklist(findings, date = new Date()) {
   ];
   // Environment variables and DNS differ per machine/time and are not part of this content checklist.
   const content = findings.filter((f) => f.art !== 'Umgebungsvariable' && f.art !== 'Mail-DNS');
+  const item = (f) => `- [ ] ${f.text} · \`${f.zeile ? `${f.datei}:${f.zeile}` : f.datei}\``;
   for (const k of KATEGORIEN) {
-    const items = content.filter((f) => f.kategorie === k);
+    const items = content.filter((f) => f.kategorie === k && !f.ausgeblendet);
     if (items.length === 0) continue;
     lines.push(`## ${k} (${items.length})`, '');
-    for (const f of items) {
-      const where = f.zeile ? `${f.datei}:${f.zeile}` : f.datei;
-      lines.push(`- [ ] ${f.text} · \`${where}\``);
+    lines.push(...items.map(item), '');
+  }
+  const ausgeblendet = content.filter((f) => f.ausgeblendet);
+  if (ausgeblendet.length) {
+    lines.push(`## Bei Aktivierung offen (${ausgeblendet.length})`, '');
+    lines.push('Diese Inhalte sind ausgeblendet und blockieren den Launch nicht. Vor dem Einschalten des Schalters (`src/content/settings/features.yaml`) erledigen.', '');
+    for (const a of AUSBLENDBAR) {
+      const items = ausgeblendet.filter((f) => f.ausgeblendet === a.flag);
+      if (items.length === 0) continue;
+      lines.push(`### ${a.name} (\`${a.flag}\`, ${items.length})`, '');
+      lines.push(...items.map(item), '');
     }
-    lines.push('');
   }
   return lines.join('\n');
 }

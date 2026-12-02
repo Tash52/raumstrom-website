@@ -10,7 +10,7 @@ import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stagingVariableFehler } from './lib/staging.mjs';
-import { HINWEIS_SECRETS_LAUFZEIT, KATEGORIEN, renderChecklist, secretsZurLaufzeit, runLaunchCheck, runLaunchHinweise, runMailDnsCheck } from './lib/launch-check.mjs';
+import { AUSBLENDBAR, HINWEIS_SECRETS_LAUFZEIT, KATEGORIEN, blockiert, renderChecklist, secretsZurLaufzeit, runLaunchCheck, runLaunchHinweise, runMailDnsCheck } from './lib/launch-check.mjs';
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const allow = process.argv.includes('--allow-placeholders');
@@ -41,13 +41,18 @@ if (process.argv.includes('--write-platzhalter')) {
 }
 
 const fatal = findings.filter((f) => f.fatal);
-const open = findings.filter((f) => !f.fatal);
+const open = findings.filter(blockiert);
+const ausgeblendet = findings.filter((f) => !f.fatal && f.ausgeblendet);
 
 for (const k of KATEGORIEN) {
   const items = open.filter((f) => f.kategorie === k);
   if (items.length === 0) continue;
   console.log(`\n${k} (${items.length})`);
   for (const f of items) console.log(`  - [${f.art}] ${f.text}  (${f.zeile ? `${f.datei}:${f.zeile}` : f.datei})`);
+}
+if (ausgeblendet.length) {
+  const je = AUSBLENDBAR.map((a) => [a, ausgeblendet.filter((f) => f.ausgeblendet === a.flag).length]).filter(([, n]) => n > 0);
+  console.log(`\nBei Aktivierung offen (blockiert nicht, Liste in PLATZHALTER.md): ${je.map(([a, n]) => `${a.name} ${n} (${a.flag}: false)`).join(', ')}`);
 }
 if (fatal.length) {
   console.error('\nUngültige Einstellungen (immer ein Fehler):');
@@ -63,7 +68,7 @@ if (secretsZurLaufzeit()) {
   console.warn(`\n!!! ${HINWEIS_SECRETS_LAUFZEIT}`);
 }
 
-console.log(`\nLaunch-Check: ${open.length} offene(r) Punkt(e), ${fatal.length} Fehler.`);
+console.log(`\nLaunch-Check: ${open.length} offene(r) Punkt(e), ${fatal.length} Fehler${ausgeblendet.length ? `, ${ausgeblendet.length} ausgeblendet` : ''}.`);
 if (fatal.length) process.exit(1);
 if (open.length && !allow) {
   console.error('Produktions-Build abgebrochen. Für Staging: npm run build:staging (--allow-placeholders).');

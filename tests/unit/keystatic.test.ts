@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import keystatic from '../../keystatic.config.ts';
 import {
-  faqSchema, featuresSchema, firmaSchema, gewerkSchema, leistungSchema, legalSchema, ratgeberSchema,
+  faqSchema, featuresSchema, firmaSchema, gewerkSchema, gewerkeSchema, leistungSchema, legalSchema, ratgeberSchema,
   referenzSchema, regionSchema, seiteSchema, teamSchema, trendSchema,
 } from '../../src/lib/schemas/index.ts';
 import type { z } from 'zod';
@@ -48,7 +48,9 @@ describe('Keystatic-Formulare entsprechen den zod-Schemas', () => {
   });
 
   it('Singleton gewerke', () => {
-    expect(sort(keystaticKeys(singletons.gewerke!.schema))).toEqual(sort(['gewerke', ...zodKeys(gewerkSchema, 'gewerke.')]));
+    const keys = sort(zodKeys(gewerkeSchema));
+    expect(keys).toEqual(expect.arrayContaining(['hwk_pruefung_verzicht', ...zodKeys(gewerkSchema, 'gewerke.')]));
+    expect(sort(keystaticKeys(singletons.gewerke!.schema))).toEqual(keys);
   });
 
   it.each([

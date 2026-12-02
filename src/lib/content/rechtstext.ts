@@ -4,7 +4,9 @@
 //   {{firma.<pfad>}}                 value from firma.yaml, e.g. {{firma.kontakt.email}}
 //   {{firma.gesellschafter.*.name}}  list: "A, B und C"
 //   {{firma.vertretungsberechtigte}} names of all gesellschafter with vertretungsberechtigt: true
-//   <!-- wenn firma.<pfad> --> … <!-- /wenn -->      kept if non-empty string (also placeholder) or true
+//   <!-- wenn firma.<pfad> --> … <!-- /wenn -->      kept if non-empty string (also placeholder), true, a
+//                                                   non-empty list or a section with any such value
+//                                                   (e.g. firma.versicherung: all fields empty = removed)
 //   <!-- wenn features.<flag> --> … <!-- /wenn -->   no nesting
 // All other HTML comments are removed from the output. Unknown paths throw (= build fails).
 import type { Features, Firma } from '../schemas/index.ts';
@@ -21,7 +23,7 @@ export interface RenderOptionen {
 }
 
 export const BLOCK_RE = /<!-- wenn ([\w.]+) -->([\s\S]*?)<!-- \/wenn -->/g;
-const VALUE_RE = /\{\{\s*([\w.*]+)\s*\}\}/g;
+export const VALUE_RE = /\{\{\s*([\w.*]+)\s*\}\}/g;
 const COMMENT_RE = /<!--[\s\S]*?-->/g;
 
 export class MarkerFehler extends Error {
@@ -74,13 +76,22 @@ export function resolvePfad(pfad: string, ctx: MarkerKontext): unknown {
   throw new MarkerFehler(`Unbekannter Marker-Bereich in "${pfad}" (erlaubt: firma.…, features.<flag>)`);
 }
 
-/** Condition of a `<!-- wenn … -->` block. */
-export function bedingungErfuellt(pfad: string, ctx: MarkerKontext): boolean {
-  const v = resolvePfad(pfad, ctx);
+/**
+ * Set = non-empty text (also a placeholder), true, a non-empty list, or a section (object) with at least
+ * one set value; null/undefined = not set. Sections allow optional groups such as `firma.versicherung`.
+ */
+function gesetzt(v: unknown, pfad: string): boolean {
+  if (v === null || v === undefined) return false;
   if (typeof v === 'boolean') return v;
   if (typeof v === 'string') return v.trim() !== '';
   if (Array.isArray(v)) return v.length > 0;
-  throw new MarkerFehler(`Bedingung "${pfad}" ist weder Text noch Ja/Nein`);
+  if (typeof v === 'object') return Object.values(v).some((x) => gesetzt(x, pfad));
+  throw new MarkerFehler(`Bedingung "${pfad}" ist weder Text, Ja/Nein, Liste noch Abschnitt`);
+}
+
+/** Condition of a `<!-- wenn … -->` block. */
+export function bedingungErfuellt(pfad: string, ctx: MarkerKontext): boolean {
+  return gesetzt(resolvePfad(pfad, ctx), pfad);
 }
 
 /**

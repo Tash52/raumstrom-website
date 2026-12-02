@@ -1,0 +1,108 @@
+# Phase 10 · architect (Vorab: Betreiber-Antworten in Daten und Verträge)
+
+Grundlage: `docs/BETREIBER-ANTWORTEN.md` (02.12.2026). Nicht committet (Hauptcheckout).
+
+## 1. Firmendaten (`src/content/settings/firma.yaml`)
+- Gesellschafter Christian Maul und Jernar Kassimov, beide vertretungsberechtigt. `register` alle drei leer.
+- `kontakt.email` und `kontakt.anfragen_empfaenger` = `info@raumstrom.de`.
+- `erreichbarkeit`: Montag bis Freitag, `7:00–18:00 Uhr` (Gedankenstrich).
+- `handwerk.kammer_anschrift`: Rennweg 3, 97070 Würzburg.
+- Vorschläge, die legal-compliance abstimmt (ohne „Meister“):
+  - `handwerk.eintragung`: „Handwerksrolle der Handwerkskammer für Unterfranken, Elektrotechniker-Handwerk (zulassungspflichtig, Anlage A HwO)“
+  - `handwerk.berufsbezeichnung`: „Staatlich geprüfter Techniker, Fachrichtung Elektrotechnik“
+  - `berufsbezeichnung` darf jetzt auch leer sein; dann entfällt die Zeile im Impressum (Block `wenn firma.handwerk.berufsbezeichnung`).
+- `einzugsgebiet.beschreibung`: „Wir arbeiten in ganz Mainfranken – von Bad Kissingen bis Würzburg.“
+- Orte: alle 11 mit `bestaetigt: true`.
+  - Neu: Würzburg (`wuerzburg`, `landkreis: kreisfreie Stadt`) und Kitzingen (`kitzingen`, Landkreis Kitzingen).
+  - Schweinfurt korrigiert auf `kreisfreie Stadt`; vorher stand dort „Schweinfurt“ als Landkreis, obwohl die Stadt kreisfrei ist. `landkreis` wird nirgends ausgegeben.
+- Offen (Platzhalter bleiben): Firmierung, Rechtsform (Annahme GbR, Kommentar ergänzt), Anschrift, Telefon, Steuer, Redaktion.
+
+## 2. Versicherung optional
+- Schema: `versicherung` ist ein Objekt aus vier Texten, Standard leer (`VERSICHERUNG_LEER`). Fehlt der Schlüssel oder sind alle vier leer, gibt es keine Angabe. Sonst müssen alle vier gefüllt sein (Platzhalter zählen als gefüllt); halb gefüllt ist ein Schemafehler.
+- `firma.yaml`: alle vier leer.
+- Keystatic: Label nennt die Regel.
+- `renderMitFirma`: Eine Bedingung darf jetzt auch ein Abschnitt sein. Sie ist erfüllt, wenn darin mindestens ein Wert gesetzt ist (nicht leerer Text, true oder nicht leere Liste). `null` gilt als nicht gesetzt. Unbekannte Pfade brechen weiter ab.
+- Syntax für legal-compliance (Impressum, Zeilen 79–85):
+  ```
+  <!-- wenn firma.versicherung -->
+
+  ## Betriebshaftpflichtversicherung
+  …{{firma.versicherung.art}} … {{firma.versicherung.versicherer}} …
+
+  <!-- /wenn -->
+  ```
+- Neue Prüfung im Launch-Check, Art „Leerer Wert“ (blockiert, nicht fatal): Ergibt ein Marker `{{…}}` außerhalb eines Bedingungsblocks leeren Text, ist das ein offener Punkt. Zurzeit meldet er die vier Versicherungs-Marker in `impressum.md:83–85`; sie verschwinden, sobald legal-compliance den Block einfügt. Bis dahin zeigt das Staging-Impressum die Überschrift ohne Werte.
+
+## 3. Gewerke
+- `elektroinstallation`, `wallbox-installation` und `zaehlerschrank` stehen auf `eigen`.
+- Neu auf oberster Ebene: `hwk_pruefung_verzicht: true` (Schema, Standard false; Keystatic-Checkbox; Kommentar in `gewerke.yaml`). `hinweis_hwk_geprueft` bleibt überall false.
+- Launch-Check bei Verzicht: keine HWK-Punkte mehr, nur der Hinweis „Betreiber verzichtet …; 13 Gewerk(e) ungeprüft“. Fehlt das Feld, gilt das als kein Verzicht.
+
+## 4. Installateurverzeichnis (§ 13 Abs. 2 NAV)
+- Feld `firma.handwerk.installateurverzeichnis_bestaetigt` (Standard false; Keystatic-Checkbox).
+- Neue Konstante `ELEKTRO_GEWERKE_NAV` in `src/lib/schemas/gewerke.ts`.
+- Launch-Check (Art „Installateurverzeichnis“, Kategorie Rechtliches) meldet einen offenen Punkt, solange eines dieser Gewerke `eigen` ist und das Feld nicht true ist.
+- Fehlen alle drei IDs in der Matrix, gilt der Punkt ebenfalls als nötig, damit eine Umbenennung ihn nicht still abschaltet.
+- Der Punkt steht in PLATZHALTER.md unter Rechtliches.
+
+## 5. Ausgeblendete Inhalte
+- Neues Flag `features.team_anzeigen` (Standard false), in Schema, Keystatic, `features.yaml` und CLAUDE.md.
+- `scripts/lib/launch-check.mjs` definiert `AUSBLENDBAR`:
+  - `ratgeber_anzeigen` → `src/content/ratgeber/`
+  - `referenzen_anzeigen` → `src/content/referenzen/`
+  - `team_anzeigen` → `src/content/team/`
+- Steht ein Schalter auf false, bekommen Platzhalter in diesem Ordner `ausgeblendet: <flag>`.
+  - `blockiert(f)` zählt sie nicht.
+  - `check:launch` nennt nur die Anzahl.
+  - PLATZHALTER.md listet sie unter „## Bei Aktivierung offen“, je Schalter, zurzeit Ratgeber 5, Referenzen 2, Team 4.
+- Schalter an = blockierend. Bei ungültiger `features.yaml` ist nichts ausgeblendet (fail-secure).
+- Vorher zählten diese Platzhalter immer. Nur Platzhalter in Rechtstext-Blöcken mit abgeschaltetem `features.x` zählten nicht.
+- Nicht ausgeblendet ist `src/content/pages/referenzen.md`: `/referenzen/` wird bei abgeschaltetem Schalter mit Leerzustand erzeugt, und der Platzhalter im Abschnitt `leer` ist dort sichtbar.
+- Ratgeber ohne Autor:
+  - Läuft überall, wenn `autor` fehlt: `autorName(null)` gibt null zurück, die Seite zeigt kein „Von …“, Article-JSON-LD nimmt die Organisation als Autor.
+  - Das Schema nimmt zusätzlich `''` an.
+  - Bitte das Feld weglassen statt `autor:` (null) zu schreiben: Keystatic liest null bei Relationship-Feldern nicht.
+
+## 6. Nebenbefund behoben: Keystatic und leere Felder
+- Keystatic speichert leere Textfelder nicht (`serialize`: `'' → undefined`). Wer zum Beispiel `ust_idnr` in Keystatic leert und speichert, hätte bisher einen Schemafehler und damit einen Build-Abbruch ausgelöst.
+- Betroffen waren `register.*`, `steuer.*`, `handwerk.eintragung`, `handwerk.berufsbezeichnung` und `versicherung.*`. Fehlende Schlüssel gelten jetzt als `''` (`leerErlaubt` in `firma.ts`).
+
+## 7. Sonstiges
+- `public/.well-known/security.txt`: `Contact: mailto:info@raumstrom.de`.
+- PLATZHALTER.md neu erzeugt.
+- CLAUDE.md aktualisiert (79 Zeilen): firma, features, gewerke, ratgeber.autor, Bedingungs-Semantik, Verweis auf `docs/BETREIBER-ANTWORTEN.md`.
+
+## Geprüft
+- `npm run check`: 0 Fehler, 0 Warnungen.
+- `npm run scan:wording`: grün.
+- `npm run build:staging`: grün.
+- Hook-Test: 7/7.
+- `npm test`: 744 von 747 grün. Die 3 roten Tests gehören backend-api (siehe Offen).
+- Neue oder angepasste Tests:
+  - `launch-check.test.ts`: Verzicht, Installateurverzeichnis, Versicherung, leerer Wert, ausgeblendete Inhalte, fail-secure.
+  - `schemas.test.ts`: Betreiberdaten, Keystatic-Leerfelder, Versicherung ganz oder gar nicht, Autor.
+  - `rechtstext.test.ts`: Abschnitt als Bedingung.
+  - `gewerke.test.ts`: Beispiele auf Partner-Gewerke umgestellt, die Partner bleiben.
+  - `keystatic.test.ts`: Gewerke-Singleton gegen `gewerkeSchema`.
+- `npm run check:launch`: rot, wie erwartet (94 offen, 11 ausgeblendet). Es meldet Installateurverzeichnis, die 4 leeren Versicherungs-Marker, SPF/DMARC und den HWK-Verzicht als Hinweis.
+- Staging-HTML angesehen:
+  - Impressum: Gesellschafter, E-Mail-Link, Kammer-Anschrift, Eintragung, Berufsbezeichnung.
+  - Footer: Mainfranken-Satz und 11 Orte.
+  - Kontakt: E-Mail und 7:00–18:00 Uhr.
+
+## Offen
+- **backend-api (rot):** Mit echtem `anfragen_empfaenger` greift `MAIL_TO_STAGING` nicht mehr (`empfaenger()` in `src/lib/security/kontakt-ablauf.ts:73`). Damit gehen Staging- und Testanfragen an `info@raumstrom.de`.
+  - Rot in Unit-Tests: `backend-api.test.ts:375` und `:412`, `planer-api.test.ts:122`.
+  - Rot in E2E: belegt `kontakt-api.spec.ts` (2 Tests, Mailpit-Suche nach `TEST_EMPFAENGER`). Vermutet gleich: `planer-api.spec.ts:108` und `planer-export.spec.ts:413`.
+  - Vorschlag: Im Staging-Build gewinnt ein gesetztes `MAIL_TO_STAGING`, im Produktions-Build wird es ignoriert. Tests nutzen eine Fixture-Firma.
+- **legal-compliance:**
+  - Versicherungs-Block in `impressum.md` mit `<!-- wenn firma.versicherung -->` einschließen.
+  - Absatz „Ausführung von Leistungen“ (`impressum.md:77`): nennt Elektroinstallation noch als Partner-Leistung.
+  - Endgültige Formulierung von `handwerk.eintragung` und `berufsbezeichnung` an architect melden (`firma.yaml` gehört architect); leer ist zulässig.
+  - Optional: `<!-- wenn firma.handwerk.installateurverzeichnis_bestaetigt -->` für einen Satz zum Installateurverzeichnis.
+- **page-builder:**
+  - Team auf `/ueber-uns/` hinter `features.team_anzeigen` ausblenden. Der Launch-Check behandelt Team-Platzhalter schon jetzt als nicht blockierend.
+  - Entscheiden, ob `/referenzen/` bei abgeschaltetem Schalter ganz entfällt.
+  - Styleguide-Beispiele mit `elektroinstallation`/`zaehlerschrank` zeigen jetzt keinen Partner-Hinweis mehr.
+- **content-writer:** Platzhalter „Einzugsgebiet vom Betreiber bestätigen“ in `faq/einzugsgebiet.yaml`, `pages/kontakt.md` und `pages/start.md` sind jetzt erledigt. Regionalseiten für Würzburg und Kitzingen anlegen.
+- **seo-specialist / page-builder (optional):** Ratgeber ohne Autor zeigen keine Zeile „Redaktion RAUMSTROM“. Die Daten funktionieren, sichtbar ist nur nichts.

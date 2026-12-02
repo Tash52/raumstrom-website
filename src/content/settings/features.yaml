@@ -1,6 +1,9 @@
 # Feature-Flags. true = aktiv. Umstellen per Keystatic oder hier.
+# Ausgeblendete Inhalte (ratgeber_anzeigen, referenzen_anzeigen, team_anzeigen: false) blockieren den Launch-Check nicht;
+# ihre Platzhalter stehen in PLATZHALTER.md unter „Bei Aktivierung offen“.
 floorplan_ai: false
 bewertungen_anzeigen: false
 referenzen_anzeigen: false
 ratgeber_anzeigen: false
+team_anzeigen: false
 consent_manager: false

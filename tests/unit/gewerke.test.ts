@@ -14,19 +14,21 @@ describe('Gewerke-Kennzeichnung (partnerHinweis)', () => {
   });
 
   it('genau ein Partner-Gewerk: Singular', () => {
-    expect(kennzeichnung(gewerke, ['elektroinstallation'])).toBe(PARTNER_HINWEIS);
+    expect(kennzeichnung(gewerke, ['fliesen-bad'])).toBe(PARTNER_HINWEIS);
     expect(kennzeichnung(gewerke, ['trockenbau', 'malerarbeiten'])).toBe(PARTNER_HINWEIS);
-    expect(kennzeichnung(gewerke, ['elektroinstallation', 'elektroinstallation'])).toBe(PARTNER_HINWEIS);
+    expect(kennzeichnung(gewerke, ['fliesen-bad', 'fliesen-bad'])).toBe(PARTNER_HINWEIS);
   });
 
   it('mehrere Partner-Gewerke: Plural', () => {
-    expect(kennzeichnung(gewerke, ['wallbox-installation', 'zaehlerschrank'])).toBe(PARTNER_HINWEIS_PLURAL);
+    expect(kennzeichnung(gewerke, ['sanitaer-heizung', 'parkett'])).toBe(PARTNER_HINWEIS_PLURAL);
     expect(kennzeichnung(gewerke, ['koordination', 'elektroinstallation', 'fliesen-bad', 'putz-stuck', 'malerarbeiten'])).toBe(PARTNER_HINWEIS_PLURAL);
   });
 
   it('nur eigene Gewerke: kein Hinweis', () => {
     expect(kennzeichnung(gewerke, ['trockenbau', 'bodenbelag', 'demontage-entkernung'])).toBeNull();
     expect(kennzeichnung(gewerke, ['pruefservice-dguv-v3'])).toBeNull();
+    // Elektro is eigen since 02.12.2026 (Betreiber): no notice on Wallbox or Zählerschrank.
+    expect(kennzeichnung(gewerke, ['koordination', 'elektroinstallation', 'wallbox-installation', 'zaehlerschrank'])).toBeNull();
     expect(kennzeichnung(gewerke, [])).toBeNull();
   });
 
@@ -35,8 +37,10 @@ describe('Gewerke-Kennzeichnung (partnerHinweis)', () => {
   });
 
   it('Umstellen in der Matrix wirkt ohne Codeänderung', () => {
-    const umgestellt: Gewerk[] = gewerke.map((g) => (g.id === 'elektroinstallation' ? { ...g, ausfuehrung: 'eigen' } : g));
-    expect(kennzeichnung(umgestellt, ['elektroinstallation'])).toBeNull();
+    const umgestellt: Gewerk[] = gewerke.map((g) => (g.id === 'malerarbeiten' ? { ...g, ausfuehrung: 'eigen' } : g));
+    expect(kennzeichnung(umgestellt, ['malerarbeiten'])).toBeNull();
+    const zurueck: Gewerk[] = gewerke.map((g) => (g.id === 'elektroinstallation' ? { ...g, ausfuehrung: 'partner' } : g));
+    expect(kennzeichnung(zurueck, ['elektroinstallation'])).toBe(PARTNER_HINWEIS);
   });
 
   it('unbekannte IDs brechen ab (Tippfehler fallen im Build auf)', () => {

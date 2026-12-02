@@ -2,6 +2,11 @@
 # ausfuehrung: eigen | partner. Bei "partner" zeigt die Website direkt an der Leistung:
 # "Ausführung durch unseren Meister-Partnerbetrieb".
 # hinweis_hwk_geprueft: true erst, wenn die Handwerkskammer für Unterfranken die Formulierung geprüft hat.
+# Elektro (Elektroinstallation, Wallbox, Zählerschrank) ist eigen (Betreiber 02.12.2026); Voraussetzung ist der
+# Eintrag ins Installateurverzeichnis eines Netzbetreibers (§ 13 Abs. 2 NAV, firma.yaml handwerk.installateurverzeichnis_bestaetigt).
+# hwk_pruefung_verzicht: true = der Betreiber verzichtet bewusst auf die HWK-Prüfung und trägt das Risiko
+# (Betreiber 02.12.2026). Geprüft ist damit nichts; hinweis_hwk_geprueft bleibt false.
+hwk_pruefung_verzicht: true
 gewerke:
   - id: koordination
     name: Koordination aller Gewerke
@@ -29,15 +34,15 @@ gewerke:
     hinweis_hwk_geprueft: false
   - id: elektroinstallation
     name: Elektroinstallation
-    ausfuehrung: partner
+    ausfuehrung: eigen
     hinweis_hwk_geprueft: false
   - id: wallbox-installation
     name: Wallbox-Installation
-    ausfuehrung: partner
+    ausfuehrung: eigen
     hinweis_hwk_geprueft: false
   - id: zaehlerschrank
     name: Zählerschrank und Unterverteilung
-    ausfuehrung: partner
+    ausfuehrung: eigen
     hinweis_hwk_geprueft: false
   - id: fliesen-bad
     name: Fliesen und Bad

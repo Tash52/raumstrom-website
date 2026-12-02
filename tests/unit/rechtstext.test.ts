@@ -58,6 +58,28 @@ describe('renderMitFirma', () => {
     expect(renderMitFirma(text, ctx((f) => (f.steuer.w_idnr = '[[PLATZHALTER: W-IdNr.]]')))).toContain('W [[PLATZHALTER: W-IdNr.]]');
   });
 
+  it('Abschnitt als Bedingung: firma.versicherung leer blendet aus, gefüllt zeigt an', () => {
+    const text = '<p>A</p><!-- wenn firma.versicherung --><h2>Versicherung</h2><p>{{firma.versicherung.versicherer}}</p><!-- /wenn -->';
+    const leer = ctx((f) => (f.versicherung = { art: '', versicherer: '', anschrift: '', geltungsraum: '' }));
+    expect(renderMitFirma(text, leer)).toBe('<p>A</p>');
+    const voll = ctx((f) => (f.versicherung = { art: 'Betriebshaftpflichtversicherung', versicherer: 'X AG', anschrift: 'Weg 1', geltungsraum: 'Deutschland' }));
+    expect(renderMitFirma(text, voll)).toBe('<p>A</p><h2>Versicherung</h2><p>X AG</p>');
+    // Placeholders count as set (staging shows them).
+    const ph = ctx((f) => (f.versicherung = { art: 'B', versicherer: '[[PLATZHALTER: V]]', anschrift: 'W', geltungsraum: 'D' }));
+    expect(renderMitFirma(text, ph)).toContain('[[PLATZHALTER: V]]');
+    // Booleans inside a section count only when true.
+    expect(renderMitFirma('<!-- wenn firma.handwerk.installateurverzeichnis_bestaetigt -->NAV<!-- /wenn -->', ctx())).toBe('');
+    expect(renderMitFirma('<!-- wenn firma.handwerk.installateurverzeichnis_bestaetigt -->NAV<!-- /wenn -->', ctx((f) => (f.handwerk.installateurverzeichnis_bestaetigt = true)))).toBe('NAV');
+  });
+
+  it('echte Daten: keine Versicherungsangabe', () => {
+    expect(renderMitFirma('<!-- wenn firma.versicherung -->V<!-- /wenn -->', { firma: realFirma, features: realFeatures })).toBe('');
+  });
+
+  it('Bedingung auf einen Wert ohne Text/Ja-Nein bricht ab', () => {
+    expect(() => renderMitFirma('<!-- wenn firma.claim -->x<!-- /wenn -->', ctx((f) => ((f as unknown as { claim: number }).claim = 5)))).toThrow(/weder Text/);
+  });
+
   it('entfernt alle übrigen Kommentare', () => {
     expect(renderMitFirma('<!-- ENTWURF – prüfen -->\n<p>x</p><!-- Quelle: … -->', ctx())).toBe('\n<p>x</p>');
   });
@@ -69,7 +91,6 @@ describe('renderMitFirma', () => {
     ['{{firma.adresse}}', /keinen Text/],
     ['{{seite.titel}}', /Marker-Bereich/],
     ['<!-- wenn features.gibtsnicht -->x<!-- /wenn -->', /Unbekannter Pfad/],
-    ['<!-- wenn firma.adresse -->x<!-- /wenn -->', /weder Text/],
     ['<!-- wenn features.floorplan_ai -->a<!-- wenn features.consent_manager -->b<!-- /wenn --><!-- /wenn -->', /Verschachtelt|Gegenstück/],
     ['<!-- wenn features.floorplan_ai -->offen', /Gegenstück/],
     ['{{firma.name', /Unvollständiger Marker/],

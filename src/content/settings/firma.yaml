@@ -1,14 +1,14 @@
 # Zentrale Firmendaten. Impressum, Footer, Kontakt, Schema.org und Mails lesen NUR hier.
 # Fehlende Werte stehen als Platzhalter in doppelten eckigen Klammern (PLATZHALTER: …). Bearbeitung per Keystatic (npm run dev -> /keystatic).
 name: RAUMSTROM
-# Annahme bis zur Bestätigung durch den Betreiber
+# Annahme bis zur Gewerbeanmeldung (2027) offen: Einzelunternehmen eines Gründers oder GbR beider (Betreiber 02.12.2026)
 rechtsform: GbR
 firmierung: "[[PLATZHALTER: vollständiger Name der Gesellschaft laut Gesellschaftsvertrag]]"
 claim: Renoviert bis in die Leitung.
 gesellschafter:
-  - name: "[[PLATZHALTER: vollständiger Name Gesellschafter 1 (Christian Maul?)]]"
+  - name: Christian Maul
     vertretungsberechtigt: true
-  - name: "[[PLATZHALTER: vollständiger Name Gesellschafter 2 (Jernar Kassimov?)]]"
+  - name: Jernar Kassimov
     vertretungsberechtigt: true
 adresse:
   strasse: "[[PLATZHALTER: Straße und Hausnummer, ladungsfähig, kein Postfach]]"
@@ -18,73 +18,85 @@ adresse:
 kontakt:
   telefon: "[[PLATZHALTER: Telefonnummer im Format +49…]]"
   telefon_anzeige: "[[PLATZHALTER: Telefonnummer zur Anzeige, z. B. 09721 …]]"
-  email: "[[PLATZHALTER: allgemeine E-Mail-Adresse, z. B. info@raumstrom.de]]"
-  anfragen_empfaenger: "[[PLATZHALTER: Empfängeradresse für Anfragen aus Kontaktformular und Raumplaner]]"
-# Registereintrag (z. B. eingetragene GbR im Gesellschaftsregister). Alle drei leer lassen, wenn keiner besteht.
+  email: info@raumstrom.de
+  anfragen_empfaenger: info@raumstrom.de
+# Registereintrag (z. B. eingetragene GbR im Gesellschaftsregister). Alle drei leer = nicht eingetragen (Betreiber 02.12.2026).
 register:
-  art: "[[PLATZHALTER: Registerart, z. B. Gesellschaftsregister, oder leer lassen, wenn nicht eingetragen]]"
-  gericht: "[[PLATZHALTER: Registergericht, z. B. Amtsgericht …, oder leer lassen]]"
-  nummer: "[[PLATZHALTER: Registernummer, z. B. GsR …, oder leer lassen]]"
+  art: ""
+  gericht: ""
+  nummer: ""
 steuer:
   ust_idnr: "[[PLATZHALTER: USt-IdNr. (DE + 9 Ziffern) oder leer lassen, falls nicht vorhanden]]"
   w_idnr: "[[PLATZHALTER: Wirtschafts-Identifikationsnummer oder leer lassen, falls noch nicht zugeteilt]]"
 handwerk:
   kammer: Handwerkskammer für Unterfranken
-  kammer_anschrift: "[[PLATZHALTER: Anschrift der Handwerkskammer für Unterfranken]]"
-  eintragung: "[[PLATZHALTER: Eintragung Handwerksrolle bzw. Verzeichnis zulassungsfreier Handwerke, oder leer lassen]]"
-  berufsbezeichnung: "[[PLATZHALTER: Berufsbezeichnung]]"
+  kammer_anschrift: Rennweg 3, 97070 Würzburg
+  # Vorschlag architect, Formulierung stimmt legal-compliance ab
+  eintragung: Handwerksrolle der Handwerkskammer für Unterfranken, Elektrotechniker-Handwerk (zulassungspflichtig, Anlage A HwO)
+  berufsbezeichnung: Staatlich geprüfter Techniker, Fachrichtung Elektrotechnik
   staat_verleihung: Deutschland
   berufsrecht_url: https://www.gesetze-im-internet.de/hwo/
+  # § 13 Abs. 2 NAV: erst true, wenn der Eintrag ins Installateurverzeichnis eines Netzbetreibers vorliegt
+  installateurverzeichnis_bestaetigt: false
+# Keine Angabe im Impressum (Betreiber 02.12.2026). Alle vier leer = Abschnitt entfällt, sonst alle ausfüllen.
 versicherung:
-  art: Betriebshaftpflichtversicherung
-  versicherer: "[[PLATZHALTER: Name des Versicherers]]"
-  anschrift: "[[PLATZHALTER: Anschrift des Versicherers]]"
-  geltungsraum: "[[PLATZHALTER: räumlicher Geltungsbereich, z. B. Deutschland]]"
+  art: ""
+  versicherer: ""
+  anschrift: ""
+  geltungsraum: ""
 redaktion:
   name: "[[PLATZHALTER: Verantwortlich für redaktionelle Inhalte nach § 18 Abs. 2 MStV]]"
   anschrift: "[[PLATZHALTER: Anschrift der verantwortlichen Person]]"
 einzugsgebiet:
-  beschreibung: "[[PLATZHALTER: Einzugsgebiet in einem Satz, z. B. Schweinfurt und Umland]]"
-  # Startliste aus dem Briefing. bestaetigt: false = Entwurf, noch nicht vom Betreiber bestätigt.
+  beschreibung: Wir arbeiten in ganz Mainfranken – von Bad Kissingen bis Würzburg.
+  # bestaetigt: true = vom Betreiber bestätigt, der Ort wird bedient (02.12.2026: alle).
   orte:
     - name: Schweinfurt
       slug: schweinfurt
-      landkreis: Schweinfurt
-      bestaetigt: false
+      landkreis: kreisfreie Stadt
+      bestaetigt: true
     - name: Gochsheim
       slug: gochsheim
       landkreis: Schweinfurt
-      bestaetigt: false
+      bestaetigt: true
     - name: Grafenrheinfeld
       slug: grafenrheinfeld
       landkreis: Schweinfurt
-      bestaetigt: false
+      bestaetigt: true
     - name: Bergrheinfeld
       slug: bergrheinfeld
       landkreis: Schweinfurt
-      bestaetigt: false
+      bestaetigt: true
     - name: Niederwerrn
       slug: niederwerrn
       landkreis: Schweinfurt
-      bestaetigt: false
+      bestaetigt: true
     - name: Werneck
       slug: werneck
       landkreis: Schweinfurt
-      bestaetigt: false
+      bestaetigt: true
     - name: Haßfurt
       slug: hassfurt
       landkreis: Haßberge
-      bestaetigt: false
+      bestaetigt: true
     - name: Gerolzhofen
       slug: gerolzhofen
       landkreis: Schweinfurt
-      bestaetigt: false
+      bestaetigt: true
     - name: Bad Kissingen
       slug: bad-kissingen
       landkreis: Bad Kissingen
-      bestaetigt: false
+      bestaetigt: true
+    - name: Würzburg
+      slug: wuerzburg
+      landkreis: kreisfreie Stadt
+      bestaetigt: true
+    - name: Kitzingen
+      slug: kitzingen
+      landkreis: Kitzingen
+      bestaetigt: true
 erreichbarkeit:
   - tage: Montag bis Freitag
-    zeiten: "[[PLATZHALTER: Erreichbarkeit, z. B. 8:00–17:00 Uhr]]"
+    zeiten: "7:00–18:00 Uhr"
 social: []
 domain: raumstrom.de
