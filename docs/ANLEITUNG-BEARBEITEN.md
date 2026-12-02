@@ -362,9 +362,10 @@ npm run check:launch
 Der Befehl liest den Stand des Projekts und listet alle offenen Punkte auf. Die Gruppen heißen Rechtliches, Kontaktdaten, Fotos, Texte und Technik. Die Gruppe „Zu bestätigende Annahmen“ steht nur in `PLATZHALTER.md`. Zusätzlich prüft der Befehl:
 
 - die Server-Einstellungen in der Datei `.env` (Vorlage: `.env.example`). Sie erscheinen in der Gruppe Technik,
-- die E-Mail-Einträge SPF, DKIM und DMARC im DNS. Diese Hinweise stehen am Ende und blockieren nicht. Ein fehlender Eintrag blockiert aber den Build.
+- die E-Mail-Einträge SPF, DKIM und DMARC im DNS. Ein fehlender Eintrag ist ein offener Punkt in der Gruppe Technik und blockiert den Build. Nur wenn der Befehl die Einträge nicht prüfen kann (zum Beispiel ohne Internet oder ohne `DKIM_SELECTOR`), erscheint am Ende ein Hinweis, der nicht blockiert.
 
 Der Befehl ändert nichts. Am Ende steht die Zeile „Launch-Check: N offene(r) Punkt(e)“. Solange Punkte offen sind, meldet der Befehl einen Fehler. Das ist gewollt: Die Website geht nicht mit offenen Punkten online.
+
 Für eine Vorschau mit offenen Punkten nutzen Sie stattdessen:
 
 ```bash

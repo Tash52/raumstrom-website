@@ -1,8 +1,8 @@
 # Übergabe an die nächste Session
 
-Stand: 01.12.2026. Phase 0–8 abgeschlossen (`docs/agent-reports/8-zusammenfassung.md`). **Nächste Phase: 9 (Betreiber-Dokus, Abschlussprüfung DoD, Betreiber-Fragen klären).** Phase 9 ist die letzte Phase; danach diese Datei auf den Launch-Stand bringen.
+Stand: 02.12.2026. **Phase 0–9 abgeschlossen** (`docs/agent-reports/9-zusammenfassung.md`). Die Website ist technisch launchbereit; es fehlen nur Betreiberdaten, Rechtsprüfung und die Schritte aus `docs/LAUNCH-CHECKLISTE.md`. `npm run build` bricht ab, bis `npm run check:launch` grün ist.
 
-**Wichtig (Sitzungskette):** Die Phase-8-Session hatte die maximale Abstammungstiefe (8) erreicht und konnte weder eine geplante Aufgabe anlegen noch eine neue Session eröffnen. Der Betreiber hat Phase 9 deshalb selbst gestartet. Falls `create_trigger` auch in Phase 9 mit „lineage depth" scheitert: ohne geplante Aufgabe weiterarbeiten und es im Bericht vermerken. Nach Phase 9 ist keine neue Session mehr nötig.
+**Nächster Schritt:** Die gesammelten Betreiber-Fragen (Abschnitt „Offen beim Betreiber“) klären und die Antworten über die zuständigen Agenten einarbeiten (Inhalte: content-writer/legal-compliance; Daten: `firma.yaml` per Keystatic laut `docs/ANLEITUNG-BEARBEITEN.md`). Weitere Arbeit in einer neuen, vom Betreiber gestarteten Session (die Phase-8/9-Session hatte die maximale Kettentiefe).
 
 ## Arbeitsweise (vom Betreiber festgelegt)
 - **Delegieren:** Der Orchestrator gibt die Arbeit an `.claude/agents/`, und wer baut, prüft nicht.
@@ -37,17 +37,10 @@ Stand: 01.12.2026. Phase 0–8 abgeschlossen (`docs/agent-reports/8-zusammenfass
 - **Isolierte Läufe:** E2E isoliert mit `E2E_PORT`/`E2E_DIST`; Mailpit-Ports über `E2E_MAILPIT_SMTP`/`E2E_MAILPIT_API`.
 - **Bewährter Ablauf für Prüfer:** Der Orchestrator baut einmal `build:staging`, kopiert `dist` mit `cp -a` je Prüfer in den Scratchpad, und jeder Prüfer bekommt eigene Ports. Nicht bauen, während Prüfer messen.
 
-## Phase 9: Schritte (Plan Abschnitt 3, Briefing Abschnitte 11–13, `.claude/agents/docs-writer.md`, `qa-verifier.md`)
-Betreiber-Dokus mit Screenshots → Abschlussprüfung gegen die Definition of Done → offene Fragen mit dem Betreiber klären.
-1. **Vorbereitung (Orchestrator):** einmal `npm run build:staging`, `dist` je Agent in den Scratchpad kopieren, eigene Ports.
-2. **docs-writer** (Deutsch, für Nicht-Programmierer):
-   - `docs/ANLEITUNG-BEARBEITEN.md` mit Screenshots (Keystatic lokal, `npm run dev`, Texte/Bilder/FAQ/Team/Referenzen ändern, Entwurf/Freigabe, Rechtstexte nicht über Keystatic),
-   - `PLATZHALTER.md` erklären bzw. verlinken (`npm run platzhalter`), `docs/SEO-START.md` (Stichpunkte in `7-seo-specialist.md`),
-   - `docs/DEPLOYMENT.md` gegenlesen und vereinfachen (Inhalt seit Phase 8 aktuell: Speicher, Proxy-Header, Docker-Digest-Pflege),
-   - `docs/LAUNCH-CHECKLISTE.md` (Briefing Abschnitt 13, inkl. ZAP-Baseline und erstem `docker build` beim Betreiber, Mail-DNS SPF/DKIM/DMARC, Secrets getrennt), `docs/TREND-UPDATE.md` gegenlesen, Analytics-Hinweise (keine Fremd-Hosts).
-3. **qa-verifier:** Abschlussprüfung gegen Briefing Abschnitt 12 (DoD), frischer Build, alle Tests, Seiten im Browser (Desktop/Mobil, Screenshots), Doku-Prüfung; Protokoll `docs/agent-reports/9-qa-dod.md`. Fixes über die bauenden Agenten, Nachprüfung, so oft wie nötig.
-4. **Prüfen:** `npm ci`, `npm test`, `npm run check`, `npm run build:staging`, `licenses -- --check`, `trend-schema -- --check`, `scan:wording`, `npm run audit`, E2E komplett mit `E2E_MAILPIT=emulator` (zuletzt 275 grün, 5 übersprungen).
-5. **Abschluss:** `docs/agent-reports/9-zusammenfassung.md`, Push, dann die **gesammelten Betreiber-Fragen** (unten) mit dem Betreiber klären. Danach ist das Projekt bis zum Launch beim Betreiber.
+## Offen aus Phase 9 (Details in `9-zusammenfassung.md`, `9-qa-dod.md`)
+- Beim Betreiber: ZAP-Baseline, erster `docker build` + Container-Lauf unter Last, Digests gegenprüfen, Proxy-Konfiguration (nginx/Caddy) auf dem Server durchspielen.
+- Optional: Launch-Check-Meldung für unbestätigte Orte deutlicher (architect); `.env.example`-Kommentar zu `HOST` für Docker (backend-api); `foto_alt`-Platzhalter in `src/content/team/*.yaml` (content-writer).
+- Flags `consent_manager` und `bewertungen_anzeigen` ohne Wirkung (dokumentiert, bei Bedarf bauen).
 
 ## Offen aus Phase 8 (Details in `8-zusammenfassung.md`, `docs/SECURITY-REPORT.md`)
 - Keine High/Medium-Befunde. Akzeptiert: P6-I-4 (Slot-Rotation), Cross-Site-403 als `text/plain`, Rest von P8-I-1 (einzelner durchgereichter `X-Forwarded-Host` → Proxy-Konfiguration).
@@ -56,9 +49,7 @@ Betreiber-Dokus mit Screenshots → Abschlussprüfung gegen die Definition of Do
 
 ## Offen aus Phase 7 (Details in `7-zusammenfassung.md`)
 - Fachfakten der Ratgeber und FAQ (DIN 18015-3, NAV § 19 / § 14a EnWG, DGUV-V3-Fristen, Vinyl/Parkett) vor einer Veröffentlichung gegen Primärquellen prüfen. Bis dahin stehen sichtbare Platzhalter-Prüfvermerke (B1, akzeptiert, Launch-Check blockiert).
-- Link auf `/ratgeber/` in Navigation oder Footer, sobald `ratgeber_anzeigen` aktiv ist (page-builder/design-system).
 - `astro sync` in Worktrees: in Phase 8 nicht mehr nachstellbar; Caches liegen jetzt in `.cache/`, `node_modules` per Symlink ist erlaubt.
-- Stichpunkte für `docs/SEO-START.md` in `7-seo-specialist.md` (docs-writer, Phase 9).
 
 ## Offen aus Phase 6 (Details in `6-zusammenfassung.md`)
 - P6-N-3 und P6-I-1/2/3/5/6 in Phase 8 erledigt; P6-I-4 akzeptiert. `DEPLOYMENT.md`-Messwerte aktualisiert.
@@ -79,7 +70,6 @@ Betreiber-Dokus mit Screenshots → Abschlussprüfung gegen die Definition of Do
 - Nicht rechtwinklige Wandecken in 3D ohne Gehrung (planner-geometry, bei Bedarf). Test-PDF mit JPX-Bild für den pdf.js-Worker nachreichen (planner-geometry).
 - `THREE.Clock`-Deprecation-Warnung aus R3F beobachten (motion-3d).
 - Texte von Slider und Journey stehen in den Komponenten, nicht im CMS. Nicht entschieden, bei Bedarf Betreiber fragen.
-- `WandSchnitt.astro` wird nicht mehr verwendet und kann entfernt werden (page-builder, nebenbei).
 - Schritt 3 von „So läuft's ab" zeigt `[[PLATZHALTER: Frist …]]` (Betreiber).
 
 ## Bereits entschieden (nicht erneut fragen)

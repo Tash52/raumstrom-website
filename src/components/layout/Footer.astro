@@ -3,10 +3,9 @@
 // The cable that runs through the page ends here in a point (logo idea).
 import Logo from '../base/Logo.astro';
 import MonoLabel from '../base/MonoLabel.astro';
-import { getFirma, isPlaceholder } from '../../lib/content/index.ts';
+import { getFirma, getFeatures, isPlaceholder } from '../../lib/content/index.ts';
 import { HAUPTNAVIGATION, RECHTLICHES, FUSS_ZUSATZ, ANFRAGE, nurVorhandene, ratgeberLink } from './navigation.ts';
 import { getCollection } from 'astro:content';
-import { getFeatures } from '../../lib/content/index.ts';
 import { STAGING } from '../sections/seiten.ts';
 
 const firma = await getFirma();

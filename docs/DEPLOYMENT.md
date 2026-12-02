@@ -105,7 +105,7 @@ Alle Punkte müssen erledigt sein. Die Launch-Checkliste führt sie auf.
   ```caddyfile
   raumstrom.de, www.raumstrom.de {
     request_body {
-      max_size 26MB
+      max_size 26MiB
     }
     reverse_proxy 127.0.0.1:8080 {
       header_up X-Forwarded-Host {host}
