@@ -132,7 +132,7 @@ test.describe('Raumplaner: Export und Absenden', () => {
     await expect(page.getByRole('heading', { level: 2, name: 'Weiterplanen' })).toBeVisible();
     const ebenen = await page.locator('main :is(h1, h2, h3, h4, h5, h6)').evaluateAll((hs) => hs.map((h) => Number(h.tagName[1])));
     expect(ebenen[0]).toBe(1);
-    for (let i = 1; i < ebenen.length; i++) expect(ebenen[i] - ebenen[i - 1], `Sprung bei Überschrift ${i}: ${ebenen.join(',')}`).toBeLessThanOrEqual(1);
+    for (let i = 1; i < ebenen.length; i++) expect(ebenen[i]! - ebenen[i - 1]!, `Sprung bei Überschrift ${i}: ${ebenen.join(',')}`).toBeLessThanOrEqual(1);
     const axe = await new AxeBuilder({ page }).withRules(['heading-order']).analyze();
     expect(axe.violations).toEqual([]);
     await pruefen();
