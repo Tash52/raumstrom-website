@@ -27,7 +27,7 @@ entwurf: false
 Trockenbau teilt Räume, schafft Nischen, verkleidet Leitungen und gibt Decken ein neues Bild. Wir führen diese Arbeiten selbst aus und stimmen sie mit Elektro und Malerarbeiten ab.
 
 ## Typische Anwendungen
-Neue Wände zur Raumteilung, Vorwandinstallationen im Bad, abgehängte Decken, Verkleidung von Leitungen und Rohren.
+Neue Wände zur Raumteilung, Vorwände im Bad (die Sanitärinstallation darin führt unser Meister-Partnerbetrieb aus), abgehängte Decken, Verkleidung von Leitungen und Rohren.
 
 ## Abstimmung mit anderen Gewerken
 Da Leitungen in Trockenbauwänden verlaufen können, liegt der Zeitpunkt des Elektro-Einbaus vor der Beplankung. Diese Reihenfolge koordinieren wir.

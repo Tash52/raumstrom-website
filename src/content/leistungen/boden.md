@@ -32,7 +32,7 @@ Ein Bodenbelag ist das Letzte, was man sieht, und das Erste, was sich abnutzt. W
 Das hängt von Nutzung, Untergrund und Raum ab. Wir beraten Sie dazu, ohne einen Belag pauschal zu empfehlen. Einen Vergleich finden Sie im Ratgeber [Vinyl, Laminat oder Parkett](/ratgeber/vinyl-laminat-parkett/).
 
 ## Parkett
-Parkett verlegt unser Meister-Partnerbetrieb. Wir klären mit Ihnen Raum, Untergrund und gegebenenfalls Fußbodenheizung, bereiten den Untergrund vor und stimmen den Termin mit den übrigen Gewerken ab. Hinweise zur Wahl des Belags finden Sie im Ratgeber [Vinyl, Laminat oder Parkett](/ratgeber/vinyl-laminat-parkett/).
+Parkett verlegt unser Meister-Partnerbetrieb. Wir klären mit Ihnen Raum, Untergrund und gegebenenfalls Fußbodenheizung und stimmen den Termin mit den übrigen Gewerken ab. Hinweise zur Wahl des Belags finden Sie im Ratgeber [Vinyl, Laminat oder Parkett](/ratgeber/vinyl-laminat-parkett/).
 
 ## Fliesen
 Fliesen sind ein eigenes Gewerk und werden von unserem Meister-Partnerbetrieb ausgeführt, siehe Bad und Fliesen.

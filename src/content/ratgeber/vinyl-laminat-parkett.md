@@ -25,7 +25,7 @@ Welcher Boden passt, hängt vom Raum ab: Vinyl ist die robusteste Wahl für Bad,
 - **Parkett:** Holz mit einer Nutzschicht aus Edelholz von einigen Millimetern, die sich je nach Aufbau abschleifen und aufarbeiten lässt. Holz arbeitet bei Feuchte und Trockenheit, in Feuchträumen wird Parkett nicht empfohlen.
 
 ## Fußbodenheizung
-Auf einer Fußbodenheizung zählt der Wärmedurchlasswiderstand des gesamten Belags einschließlich Unterlage. Als Obergrenze wird in den Quellen 0,15 m²K/W genannt. Nicht jeder Vinyl-, Laminat- oder Parkettboden ist dafür freigegeben. Maßgeblich ist die ausdrückliche Freigabe des Herstellers für Fußbodenheizung. Das klären wir mit Ihnen, bevor wir verlegen.
+Auf einer Fußbodenheizung zählt der Wärmedurchlasswiderstand des gesamten Belags einschließlich Unterlage. Als Obergrenze wird in den Quellen 0,15 m²K/W genannt. Nicht jeder Vinyl-, Laminat- oder Parkettboden ist dafür freigegeben. Maßgeblich ist die ausdrückliche Freigabe des Herstellers für Fußbodenheizung. Das klären wir mit Ihnen, bevor verlegt wird.
 
 ## Untergrund
 Ebenheit und Trockenheit des Untergrunds entscheiden über die Haltbarkeit. Estrich muss belegreif sein, das heißt ausreichend ausgetrocknet. Das wird vor dem Verlegen gemessen (zum Beispiel mit der CM-Messung). Zulässige Werte hängen von Estrichart und Belag ab und stehen in den Herstellerunterlagen. Unebenheiten werden vor dem Verlegen ausgeglichen.

@@ -73,6 +73,7 @@ Stand: 02.12.2026. **Phase 0–9 abgeschlossen** (`docs/agent-reports/9-zusammen
 - Schritt 3 von „So läuft's ab" zeigt `[[PLATZHALTER: Frist …]]` (Betreiber).
 
 ## Bereits entschieden (nicht erneut fragen)
+- **Betreiber 02.12.2026:** Sanitär/Heizung und Parkett sind Partner-Gewerke (umgesetzt; Listen in AGB/Impressum von Hand mit `gewerke.yaml` abgleichen). KI-Crawler in `robots.txt` zulassen (keine Regeln). Bestätigungs-Mail behält das PDF. `firma.erreichbarkeit` = telefonische Erreichbarkeit (nur `contactPoint.hoursAvailable`).
 - **Lizenzen:** freigegeben sind lightningcss, y-provider, GSAP, libheif/heic-to und sharp (LGPL). Audit-Allowlist ist seit Phase 8 leer (picomatch entfernt). `meshoptimizer` (MIT) ist seit Phase 6 dabei. pdf-lib wurde nicht genommen (`pako` „MIT AND Zlib", müsste freigegeben werden).
 - **Partner-Hinweis:** Plural bei mehreren Partner-Gewerken.
 - **Pflicht-Häkchen** in Kontakt- und Planer-Formular: bedeutet Kenntnisnahme (Art. 6 Abs. 1 lit. b/f), keine Einwilligung.
@@ -94,7 +95,7 @@ Stand: 02.12.2026. **Phase 0–9 abgeschlossen** (`docs/agent-reports/9-zusammen
 - **SEO (Phase 7):** Regionen und Ratgeber erscheinen im Staging als Entwurf (Banner, `noindex`), in der Produktion nur freigegeben (Regionen nur mit bestätigtem Ort). Die Staging-`robots.txt` sperrt alles. `erreichbarkeit` ist vorerst nur `contactPoint.hoursAvailable`. `fontkitten` (MIT) und eine statische Archivo-Instanz (OFL) dienen den OG-Bildern. Sichtbare Prüfvermerke in FAQ sind akzeptiert.
 
 ## Offen beim Betreiber (gesammelt, Klärung am Ende von Phase 9; die Arbeit läuft mit Platzhaltern weiter)
-- **Sanitär/Heizung und Parkett:** als Partner-Gewerk aufnehmen oder weglassen?
+- **Sanitär/Heizung und Parkett (neu, 02.12.2026):** Welche Partner führen aus, Eintrag Handwerksrolle (Anlage A Nr. 24 bzw. Nr. 46), Installateurverzeichnis des Wasserversorgers, Haftpflicht für Wasserschäden durch Nachunternehmer, HWK-Prüfung der neuen Formulierungen; gehört Rückbau von Sanitärobjekten zu RAUMSTROM oder zum Partner? (`9-legal-compliance-gewerke.md`)
 - **Rechtliches** (`docs/agent-reports/2-legal-compliance.md`):
   - Vertragsmodell (Generalunternehmer oder Direktvertrag),
   - HWK-Abgrenzung und § 7 Abs. 2 HwO,
@@ -114,10 +115,8 @@ Stand: 02.12.2026. **Phase 0–9 abgeschlossen** (`docs/agent-reports/9-zusammen
   - Rate-Limit und Replay-Schutz wirken nur bei einer Instanz.
   - Container 1,5 GB, bis ein Lauf 1 GB belegt.
 - **Phase 7 (neu):**
-  - Ist `firma.erreichbarkeit` die Öffnungszeit oder nur telefonische Erreichbarkeit? Zurzeit nur `contactPoint.hoursAvailable`.
   - Regionen: welche Orte werden wirklich bedient (`bestaetigt`)? Anfahrt, Erfahrungswerte und Referenzen je Ort, Netzbetreiber je Ort. Werneck, Gochsheim und Bad Kissingen sind noch dünn.
   - Ratgeber: Autoren (`christian-maul`, `jernar-kassimov`) bestätigen; Vorgehen bei Asbestverdacht; Prüfbefugnis für den Prüfservice (DGUV V3).
-  - KI-Crawler in `robots.txt` zulassen oder sperren (zurzeit keine Regeln).
 - **Sicherungs-Branches** löschen: `wip/phase4-planner`, `wip/phase5-planner-design`, `wip/phase6-planner-export`, `wip/phase6-backend-api`, `wip/phase6-architect`, `wip/phase6-fix-planner-export`, `wip/phase6-fix-architect` (Inhalt in `main`).
 
 ## Weiter verschoben

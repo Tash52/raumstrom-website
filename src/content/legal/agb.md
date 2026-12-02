@@ -1,7 +1,7 @@
 ---
 titel: Allgemeine Geschäftsbedingungen
 seite: agb
-stand: 2026-11-18
+stand: 2026-12-02
 entwurf: true
 ---
 <!-- ENTWURF – vor Veröffentlichung durch Rechtstexte-Service mit Abmahnschutz oder Anwalt prüfen lassen -->
@@ -42,7 +42,9 @@ entwurf: true
 
 (1) Wir sind Ihr Vertragspartner und Ihr Ansprechpartner für das gesamte Vorhaben. Wir planen und koordinieren alle Gewerke und führen die Leistungen, die wir selbst erbringen, mit eigenem Personal aus.
 
-(2) Leistungen in zulassungspflichtigen Handwerken nach Anlage A der Handwerksordnung (derzeit insbesondere Elektroinstallation, Wallbox-Installation, Zählerschrank und Unterverteilung, Fliesen und Bad, Putz und Stuck sowie Malerarbeiten) führen unsere Meister-Partnerbetriebe aus, die für das jeweilige Handwerk in der Handwerksrolle eingetragen sind.
+<!-- Pflegehinweis: Die Aufzählung in Abs. 2 ist von Hand mit allen Gewerken mit `ausfuehrung: partner` in src/content/settings/gewerke.yaml abzugleichen (renderMitFirma kennt nur firma./features.-Pfade). Stand 02.12.2026. HwO Anlage A geprüft (gesetze-im-internet.de/hwo/anlage_a.html, 02.12.2026): Nr. 9 Stuckateure, Nr. 10 Maler und Lackierer, Nr. 24 Installateur und Heizungsbauer, Nr. 25 Elektrotechniker, Nr. 42 Fliesen-, Platten- und Mosaikleger, Nr. 46 Parkettleger. -->
+
+(2) Leistungen in zulassungspflichtigen Handwerken nach Anlage A der Handwerksordnung (derzeit insbesondere Elektroinstallation, Wallbox-Installation, Zählerschrank und Unterverteilung, Sanitär und Heizung, Fliesen und Bad, Parkett, Putz und Stuck sowie Malerarbeiten) führen unsere Meister-Partnerbetriebe aus, die für das jeweilige Handwerk in der Handwerksrolle eingetragen sind.
 
 (3) Welche Gewerke ein Partnerbetrieb ausführt, geben wir Ihnen bereits im Angebot an. Auf Wunsch nennen wir Ihnen vor Vertragsschluss den jeweiligen Partnerbetrieb. Ein späterer Wechsel des Partnerbetriebs ist nur zulässig, wenn der neue Betrieb ebenfalls in der Handwerksrolle eingetragen ist; wir informieren Sie darüber vorher.
 

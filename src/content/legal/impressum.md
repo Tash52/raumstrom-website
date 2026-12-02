@@ -1,7 +1,7 @@
 ---
 titel: Impressum
 seite: impressum
-stand: 2026-11-18
+stand: 2026-12-02
 entwurf: true
 ---
 <!-- ENTWURF – vor Veröffentlichung durch Rechtstexte-Service mit Abmahnschutz oder Anwalt prüfen lassen -->
@@ -72,7 +72,9 @@ Berufsrechtliche Regelungen: Gesetz zur Ordnung des Handwerks (Handwerksordnung)
 
 ## Ausführung von Leistungen
 
-Wir sind Ihr Ansprechpartner für die gesamte Renovierung: Wir planen, koordinieren und führen die Gewerke selbst aus, die bei der jeweiligen Leistung nicht anders gekennzeichnet sind. Leistungen in zulassungspflichtigen Handwerken (zum Beispiel Elektroinstallation, Fliesen, Putz und Stuck, Malerarbeiten) führen unsere Meister-Partnerbetriebe aus, die dafür in der Handwerksrolle eingetragen sind. Bei jeder Leistung ist angegeben, welche Gewerke ein Partnerbetrieb übernimmt.
+<!-- Pflegehinweis: Beispiele mit den Partner-Gewerken in src/content/settings/gewerke.yaml abgleichen (Stand 02.12.2026; HwO Anlage A geprüft 02.12.2026, gesetze-im-internet.de/hwo/anlage_a.html). -->
+
+Wir sind Ihr Ansprechpartner für die gesamte Renovierung: Wir planen, koordinieren und führen die Gewerke selbst aus, die bei der jeweiligen Leistung nicht anders gekennzeichnet sind. Leistungen in zulassungspflichtigen Handwerken (zum Beispiel Elektroinstallation, Sanitär und Heizung, Fliesen, Parkett, Putz und Stuck, Malerarbeiten) führen unsere Meister-Partnerbetriebe aus, die dafür in der Handwerksrolle eingetragen sind. Bei jeder Leistung ist angegeben, welche Gewerke ein Partnerbetrieb übernimmt.
 
 ## Betriebshaftpflichtversicherung
 

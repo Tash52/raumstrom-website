@@ -37,7 +37,7 @@ Leerstand kostet Miete. Zwischen Auszug und Einzug soll eine Wohnung zügig, abe
 Böden erneuern, Wände und Decken überarbeiten, Elektrik auf Mängel prüfen und nachrüsten. Was bei Ihrer Wohnung nötig ist, klären wir bei der Begehung.
 
 ## Wer führt aus
-Rückbau und Bodenbeläge führen wir selbst aus, Putz, Malerarbeiten und Elektroinstallation übernehmen Meister-Partnerbetriebe unter unserer Koordination.
+Rückbau und Bodenbeläge (Vinyl, Laminat, Teppich) führen wir selbst aus, Putz, Malerarbeiten und Elektroinstallation übernehmen Meister-Partnerbetriebe unter unserer Koordination.
 
 ## Für Verwaltungen mit mehreren Objekten
 Bei wiederkehrenden Aufträgen stimmen wir Ansprechpartner und Dokumentation einmalig ab. [[PLATZHALTER: Konditionen für Rahmenvereinbarungen]]

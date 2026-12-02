@@ -22,7 +22,7 @@ ablauf:
   - titel: Reihenfolge festlegen
     text: Wir ordnen die Arbeiten so, dass nichts doppelt gemacht wird, und planen auf Ihren Einzugstermin hin.
   - titel: Ausführung
-    text: Rückbau und Bodenbeläge führen wir selbst aus. Elektro, Sanitär und Heizung, Parkett, Putz und Malerarbeiten übernehmen Meister-Partnerbetriebe.
+    text: Rückbau sowie Vinyl, Laminat und Teppich führen wir selbst aus. Elektro, Sanitär und Heizung, Parkett, Putz und Malerarbeiten übernehmen Meister-Partnerbetriebe.
   - titel: Übergabe
     text: Wir übergeben die Wohnung gemeinsam mit Ihnen und nehmen offene Punkte auf.
 reihenfolge: 2

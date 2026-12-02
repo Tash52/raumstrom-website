@@ -23,7 +23,7 @@ abschnitte:
   - id: koordination
     label: So arbeiten wir
     titel: Ein Ansprechpartner, klare Zuständigkeiten
-    text: Bei uns erhalten Sie einen festen Ansprechpartner für Ihre gesamte Renovierung. Demontage, Trockenbau und Bodenbeläge erbringen wir selbst. Elektroinstallation, Wallbox, Zählerschrank, Fliesen, Putz und Malerarbeiten führen unsere Meister-Partnerbetriebe aus. An jeder Leistung steht deshalb sichtbar, wer ausführt.
+    text: Bei uns erhalten Sie einen festen Ansprechpartner für Ihre gesamte Renovierung. Demontage, Trockenbau und Bodenbeläge (Vinyl, Laminat, Teppich) erbringen wir selbst. Elektroinstallation, Wallbox, Zählerschrank, Sanitär und Heizung, Parkett, Fliesen, Putz und Malerarbeiten führen unsere Meister-Partnerbetriebe aus. An jeder Leistung steht deshalb sichtbar, wer ausführt.
   - id: ablauf
     label: Ablauf
     titel: So läuft's ab
