@@ -1,85 +1,224 @@
-# Betrieb und Deployment
+# Betrieb und Veröffentlichung (Deployment)
 
-Pflege: `architect` (Server, Launch-Check). Das Dockerfile pflegt `backend-api`.
+Stand: 02.12.2026. Pflege: `architect` (Server, Launch-Check), `backend-api` (Docker-Image und Compose-Datei).
 
-## Ablauf
-1. `npm ci`, dann `npm run build` (bricht ab, solange `npm run check:launch` offene Punkte meldet). Build ohne Secrets (z. B. `docker build`): `LAUNCH_SECRETS=laufzeit`, siehe „Secrets im Build“.
-2. `.env` aus `.env.example` füllen (oder echte Umgebungsvariablen, die haben Vorrang). Ohne Pflicht-Secrets startet der Server nicht (fail-secure).
-3. `npm start` (setzt `MALLOC_ARENA_MAX=2`, siehe unten) bzw. im Container `node server/server.mjs` mit gesetzter Variable.
+Diese Anleitung richtet sich an die Person, die den Server einrichtet und betreibt. Sie braucht Grundkenntnisse in Linux, Docker und Webservern. Die Schritte in der Launch-Checkliste (`docs/LAUNCH-CHECKLISTE.md`) fassen alles zusammen, was vor dem Start erledigt sein muss.
 
-## Speicher (Pflicht)
-- **`MALLOC_ARENA_MAX=2`**: begrenzt die glibc-Speicher-Arenen. Bei parallelen Foto-Uploads (HEIC, große JPEG/PNG, sharp) sinkt die Spitze laut Messung um etwa 110 MB (Phase 2, `docs/agent-reports/2-backend-api-fixes.md`). glibc liest den Wert nur beim Prozessstart, er muss also in der Umgebung des Prozesses stehen:
-  - `npm start` setzt ihn, falls nicht schon gesetzt (`MALLOC_ARENA_MAX=${MALLOC_ARENA_MAX:-2}`).
-  - Container: `ENV MALLOC_ARENA_MAX=2` im Dockerfile (bzw. `environment:` in Compose, `Environment=` in systemd).
-  - Fehlt er unter Linux, schreibt der Server beim Start einen Hinweis ins Log.
-- **Container-Speicherlimit 1,5 GB (Vorgabe)**. Beispiel: `docker run --memory=1536m --memory-swap=1536m …` bzw. `mem_limit: 1536m` in Compose.
-  - Warum so viel: Wird das Limit überschritten, beendet Docker den Server sofort (OOM-Kill). Nach dem Neustart sind Rate-Limits und Replay-Schutz vergessen, laufende Anfragen gehen verloren.
-  - Stand heute: Seit Phase 6 teilen sich alle Uploads (Kontakt, Planer, Grundriss-KI) ein gemeinsames Speicherbudget von 128 MiB für noch nicht verarbeitete Anfragen (`SPEICHER` in `src/lib/security/api.ts`, Pools `ANNAHME` und `ANNAHME_PLANER`). Was darüber hinaus ankommt, lehnt der Server mit 503 ab, statt mehr Speicher zu belegen.
-  - Gemessen (Security-Nachprüfung 3, Stand `828835c`, `docs/agent-reports/6-security-auditor.md` Anhang „Nachprüfung 3“, Details `docs/SECURITY-REPORT.md` „Phase 6 – Nachprüfung 3“): bei gültiger Mischlast (4 Planer-Anfragen in Maximalgröße plus 12 Kontakt-Anfragen) zusammen mit Angriffswellen höchstens **623–649 MB** Spitzenverbrauch (VmHWM), ohne Angriffswellen 625 MB. Die alten Werte von 929/1074 MB stammen aus der Zeit vor dem gemeinsamen Budget.
-  - Einschränkung: Gemessen wurde der Node-Prozess direkt auf dem Host, nicht im Container. Das Container-Limit zählt zusätzlich Datei-Cache und die Bildbibliothek (libvips) mit, deshalb liegt der Container-Wert höher.
-  - Empfehlung: 1,5 GB beibehalten, bis ein echter Container-Lauf unter Last gemessen ist. Danach darf das Limit auf 1 GB sinken, wenn beide Bedingungen erfüllt sind:
-    1. `docker stats` zeigt während der Last (Mischlast wie oben, gern mehrfach hintereinander) dauerhaft unter **900 MB** in der Spalte „MEM USAGE“.
-    2. Nach dem Lauf meldet `cat /sys/fs/cgroup/memory.events` im Container (bzw. unter `/sys/fs/cgroup/…/<container>/` auf dem Host) die Zeile **`oom_kill 0`**.
-    Auch im Betrieb diese beiden Werte gelegentlich ansehen; steigt `oom_kill` über 0, Limit wieder anheben und backend-api informieren.
-- Neustart-Richtlinie setzen (`--restart=unless-stopped` bzw. `Restart=on-failure`).
+## Was läuft auf dem Server
 
-## Netz und Proxy
-- Reverse-Proxy mit TLS davor, setzt `Host` und `X-Forwarded-Proto: https`; dann `TRUST_PROXY=true`. Ohne Proxy `TRUST_PROXY=false` (der Server entfernt dann alle `X-Forwarded-*`/`Forwarded`).
-- Mit `TRUST_PROXY=true` glaubt der Server diesen Headern (P8-I-1). Der Proxy muss sie daher **selbst setzen und Client-Werte überschreiben**, nie anhängen oder durchreichen:
-  - `X-Forwarded-Host` = Host der Anfrage (der Server behält bei mehreren Werten nur den letzten gültigen, eine Liste lehnt der Herkunfts-Check ab; einen einzelnen, unverändert durchgereichten Client-Wert kann der Server aber nicht erkennen).
-  - `X-Forwarded-Proto` = `https`.
-  - `X-Forwarded-For` = Adresse des Clients. Der Server nimmt den letzten Eintrag; Überschreiben ist am sichersten, Anhängen (`$proxy_add_x_forwarded_for`) bleibt korrekt, solange genau dieser eine Proxy davor steht.
-  - `Forwarded` (RFC 7239) leeren, `X-Forwarded-Port`/`-Prefix` nicht vom Client übernehmen.
-  - nginx (im `location /`):
-    ```nginx
-    proxy_set_header Host              $host;
-    proxy_set_header X-Forwarded-Host  $host;
-    proxy_set_header X-Forwarded-Proto https;
-    proxy_set_header X-Forwarded-For   $remote_addr;
-    proxy_set_header X-Forwarded-Port  "";
-    proxy_set_header X-Forwarded-Prefix "";
-    proxy_set_header Forwarded         "";
-    ```
-  - Caddy (v2): `reverse_proxy` setzt `X-Forwarded-For/-Proto/-Host` selbst und verwirft Client-Werte, solange `trusted_proxies` **nicht** gesetzt ist (so lassen). Ausdrücklich:
-    ```caddyfile
-    raumstrom.de, www.raumstrom.de {
-      reverse_proxy 127.0.0.1:8080 {
-        header_up X-Forwarded-Host {host}
-        header_up X-Forwarded-For {remote_host}
-        header_up -Forwarded
-      }
+- Die Website besteht aus fertigen Seiten (statisch) und einem kleinen Server. Der Server beantwortet nur die Formulare unter `/api/…` (Kontakt, Raumplaner, optional Grundriss-Erkennung) und die Gesundheitsprüfung `/healthz`.
+- Der Server läuft als **ein einziger Prozess**. Er zählt Anfragen und Speicher im eigenen Arbeitsspeicher. Deshalb nie mehrere Kopien gleichzeitig starten.
+- Vor dem Server steht ein **Reverse-Proxy mit HTTPS** (z. B. nginx oder Caddy). Nur der Proxy spricht mit der Außenwelt.
+- Der Server schreibt keine Dateien. Hochgeladene Fotos bleiben im Speicher und werden nach der Verarbeitung verworfen.
+
+## 1. Vor dem ersten Start
+
+Alle Punkte müssen erledigt sein. Die Launch-Checkliste führt sie auf.
+
+1. Abhängigkeiten installieren:
+
+   ```bash
+   npm ci
+   ```
+
+2. Launch-Check ausführen. Er listet alle offenen Punkte. Am Ende steht „Launch-Check: 0 offene Punkt(e)“, wenn alles erledigt ist:
+
+   ```bash
+   npm run check:launch
+   ```
+
+3. Produktions-Build erstellen. Der Build bricht ab, solange der Launch-Check offene Punkte meldet:
+
+   ```bash
+   npm run build
+   ```
+
+4. Die Umgebungsdatei `.env` anlegen. Vorlage ist `.env.example` im Projektstamm. Sie enthält alle Variablen mit Erklärung. Die Datei wird nie in Git gespeichert und nie an Dritte weitergegeben.
+
+   Der Server startet nicht, solange ein Pflichtwert fehlt oder noch ein Platzhalter steht. Das ist gewollt.
+
+5. Server starten (ohne Docker):
+
+   ```bash
+   npm start
+   ```
+
+   `npm start` setzt die Speichereinstellung `MALLOC_ARENA_MAX=2` automatisch, falls sie nicht schon gesetzt ist. Echte Umgebungsvariablen haben Vorrang vor der Datei `.env`.
+
+## 2. Speicher (Pflicht)
+
+- **Speichereinstellung `MALLOC_ARENA_MAX=2`.** Sie begrenzt, wie viel Speicher der Prozess beim Verarbeiten paralleler Fotos (HEIC, große JPEG und PNG) belegt. Laut Messung sinkt die Spitze dadurch um etwa 110 MB.
+  - Der Wert wird nur beim Start des Prozesses gelesen. Er muss deshalb in der Umgebung stehen, nicht später.
+  - `npm start` setzt ihn. Im Container steht er im Dockerfile. Bei systemd: `Environment=MALLOC_ARENA_MAX=2`.
+  - Fehlt er unter Linux, schreibt der Server beim Start einen Hinweis ins Protokoll.
+
+- **Speicherlimit des Containers: 1,5 GB (1536 MB).** Das ist die Vorgabe. Wird das Limit überschritten, beendet Docker den Server sofort. Danach sind Begrenzungen und Schutzmechanismen vergessen und laufende Anfragen gehen verloren.
+  - Gemessen wurde der Prozess direkt auf dem Host, bei einer Mischlast aus 4 Planer-Anfragen in Maximalgröße und 12 Kontakt-Anfragen plus Angriffswellen. Der Spitzenwert lag bei 623 bis 649 MB. Der Container zählt zusätzlich Datei-Cache und die Bildbibliothek mit. Deshalb liegt der Container-Wert höher.
+  - Gemeinsames Speicherbudget: Alle Uploads (Kontakt, Raumplaner, Grundriss-Erkennung) teilen sich 128 MiB für Anfragen, die noch nicht fertig verarbeitet sind. Was darüber hinaus kommt, wartet oder wird mit 503 abgelehnt. Der Server belegt dadurch nicht unbegrenzt Speicher.
+  - **Limit auf 1 GB senken** erst, wenn beide Bedingungen nach einem echten Container-Lauf unter Last erfüllt sind:
+    1. `docker stats` zeigt während der Last dauerhaft unter 900 MB in der Spalte „MEM USAGE“.
+    2. Im Container meldet `cat /sys/fs/cgroup/memory.events` die Zeile `oom_kill 0`.
+  - Im Betrieb ab und zu nachsehen. Steigt `oom_kill` über 0, Limit wieder auf 1536 MB anheben und `backend-api` informieren.
+
+- **Neustart-Regel setzen:** `--restart=unless-stopped` (Docker) bzw. `Restart=on-failure` (systemd).
+
+## 3. Netz und Reverse-Proxy
+
+- **Der Proxy übernimmt HTTPS.** Der Proxy setzt `Host` und `X-Forwarded-Proto: https`. Dann steht in `.env`: `TRUST_PROXY=true`.
+- **Ohne Proxy** steht `TRUST_PROXY=false`. Der Server entfernt dann alle Header `X-Forwarded-*` und `Forwarded`, die ein Besucher mitschickt.
+- **Wichtig:** Mit `TRUST_PROXY=true` vertraut der Server diesen Headern. Der Proxy muss sie deshalb selbst setzen und Werte von Besuchern überschreiben. Er darf sie nie unverändert durchreichen. Das Beispiel für nginx unten zeigt, wie es geht.
+  - `X-Forwarded-Host`: Host der Anfrage.
+  - `X-Forwarded-Proto`: `https`.
+  - `X-Forwarded-For`: Adresse des Besuchers.
+  - `Forwarded` leeren. `X-Forwarded-Port` und `X-Forwarded-Prefix` nicht vom Besucher übernehmen.
+
+  Beispiel für nginx (im Abschnitt `location /`):
+
+  ```nginx
+  proxy_set_header Host              $host;
+  proxy_set_header X-Forwarded-Host  $host;
+  proxy_set_header X-Forwarded-Proto https;
+  proxy_set_header X-Forwarded-For   $remote_addr;
+  proxy_set_header X-Forwarded-Port  "";
+  proxy_set_header X-Forwarded-Prefix "";
+  proxy_set_header Forwarded         "";
+  ```
+
+  Beispiel für Caddy (Version 2). Caddy setzt die Header selbst und verwirft Werte von Besuchern, solange `trusted_proxies` nicht gesetzt ist. Diese Einstellung nicht ändern:
+
+  ```caddyfile
+  raumstrom.de, www.raumstrom.de {
+    reverse_proxy 127.0.0.1:8080 {
+      header_up X-Forwarded-Host {host}
+      header_up X-Forwarded-For {remote_host}
+      header_up -Forwarded
     }
-    ```
-  - Prüfen: `curl -H 'X-Forwarded-Host: evil.example' -H 'X-Forwarded-For: 1.2.3.4' https://<domain>/…` darf beim Server weder den fremden Host noch die fremde Adresse ankommen lassen (z. B. kurz im Proxy-Log bzw. per Mitschnitt auf 127.0.0.1:8080 kontrollieren).
-- Genau eine Instanz: Rate-Limit, Byte-Budget und Replay-Schutz liegen im Speicher des Prozesses.
-- Timeouts des Servers: Header 10 s, Anfrage 60 s, Keep-Alive 5 s. Frühe Fehlerantworten vor dem vollständigen Body (408 zu langsamer Upload, 413, 405) gehen mit `Connection: close` hinaus; der Socket wird nach 1 s Nachlauf geschlossen, auch wenn der Client weiter sendet (`server/early-close.mjs`). Proxy-Timeouts nicht kürzer als 60 s setzen, Upload-Limit des Proxys mindestens 26 MB.
+  }
+  ```
 
-## Mail-DNS (Launch-Check)
-- `npm run check:launch` (und damit `npm run build`) prüft SPF, DKIM und DMARC der Absender-Domain (Domain aus `MAIL_FROM`, sonst `firma.domain`) per DNS-over-HTTPS über `https://cloudflare-dns.com/dns-query`.
-- Fehlende oder ungültige Einträge (kein bzw. mehrfaches SPF, `+all`, kein DMARC oder ohne `p=`, fehlender/widerrufener DKIM-Schlüssel) sind offene Punkte und blockieren den Produktions-Build.
-- Nur Hinweise (blockieren nicht): `DKIM_SELECTOR` nicht gesetzt (Selector des Mail-Anbieters, mehrere mit Komma), DMARC `p=none`, SPF `?all`, DoH nicht erreichbar (offline). Ohne Netz den Check später mit Netz wiederholen.
-- `build:staging` und `npm run platzhalter` fragen kein DNS ab (`--dns` erzwingt es). `LAUNCH_DNS=aus` schaltet die Abfrage ab (z. B. Build-Umgebung ohne Netz; dann vor dem Launch einmal mit Netz prüfen).
+- **Proxy-Test.** Nach der Einrichtung einmal prüfen, dass der Server fremde Header nicht übernimmt. Der Befehl schickt absichtlich falsche Werte mit:
 
-## Secrets im Build (`LAUNCH_SECRETS=laufzeit`)
-- Standard: Der Launch-Check prüft die Pflicht-Secrets (`ALTCHA_HMAC_KEY`, `CSRF_SECRET`, `SMTP_*`, `MAIL_FROM`) und bei `features.floorplan_ai` den `MISTRAL_API_KEY` aus Umgebung bzw. `.env`.
-- Build-Variable `LAUNCH_SECRETS=laufzeit` (nur aus der echten Build-Umgebung, nie aus `.env`) überspringt genau diese Prüfung. Alle übrigen Launch-Punkte (Platzhalter, Rechtstexte, HWK, Domain, Mail-DNS) bleiben aktiv. Die Ausgabe zeigt dann einen Hinweis mit `!!!`. Andere Werte als `laufzeit` oder leer brechen ab. `--write-platzhalter` ist in diesem Modus gesperrt.
-- Die Prüfung übernimmt dann der Server beim Start (`server/server.mjs` mit `parseEnv` aus `server/env.mjs`): Fehlt ein Pflicht-Secret oder ist es ein Platzhalter, bricht der Start mit Exit 1 ab (fail-secure). Ohne gültigen `MISTRAL_API_KEY` bleibt die Grundriss-KI aus (404), der Start läuft weiter.
-- Deshalb nach jedem Deployment prüfen, dass der Container läuft (Healthcheck `GET /healthz`). Secrets nie als Build-Argument übergeben (landen in der Image-Historie).
+  ```bash
+  curl -H 'X-Forwarded-Host: evil.example' -H 'X-Forwarded-For: 1.2.3.4' https://raumstrom.de/
+  ```
 
-## Docker (Image pflegt `backend-api`)
-- Dateien: `Dockerfile` (3 Stufen: `build` mit `npm ci` und `npm run ${BUILD_SCRIPT}`, `deps` mit `npm ci --omit=dev`, `runtime` auf `node:22.23.4-bookworm-slim` ohne npm/corepack, Dateien root-eigen, `USER node`, `MALLOC_ARENA_MAX=2`), `.dockerignore` (hält `.env*`, Schlüssel, `.git`, Tests und Doku aus dem Build-Kontext), `compose.prod.yml`. Zur Laufzeit braucht das Image nur `dist/`, `server/` und `node_modules/`.
-- Image bauen: `docker build -t raumstrom-website .` (Produktions-Build, bricht bei offenem Launch-Check ab). Staging-Image: `--build-arg BUILD_SCRIPT=build:staging`. Build-Umgebung ohne Netz: `--build-arg LAUNCH_DNS=aus` (Mail-DNS dann vor dem Launch einmal mit Netz prüfen, `npm run check:launch`).
-- Im Build-Container gibt es weder `.env` noch Secrets (bewusst). Das Dockerfile setzt in der Build-Stufe `LAUNCH_SECRETS=laufzeit` (backend-api), die Secrets prüft der Server beim Containerstart (Abschnitt „Secrets im Build“).
-- Start: `docker compose -f compose.prod.yml up -d --build` oder
-  `docker run --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m --memory=1536m --memory-swap=1536m --restart=unless-stopped --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=256 --log-opt max-size=10m --log-opt max-file=3 --env-file .env -p 127.0.0.1:8080:8080 raumstrom-website`
-- Dateisystem read-only, nur `/tmp` als tmpfs: Uploads (Kontakt, Planer, Grundriss) bleiben im Speicher der Anfrage, es wird nichts auf Platte geschrieben oder gelöscht.
-- Im Container `HOST=0.0.0.0`, Port 8080; nur auf 127.0.0.1 veröffentlichen, Reverse-Proxy mit TLS davor und `TRUST_PROXY=true` in `.env`.
-- Healthcheck im Image und in Compose: `GET /healthz` (vom Server vor allen anderen Routen beantwortet).
-- Basis-Image (P6-I-1): im `Dockerfile` per Tag und Index-Digest gepinnt (Stufe `node-basis`, wörtliche `FROM`-Zeile, amd64 und arm64). Dependabot (`.github/dependabot.yml`, Ökosystem `docker`) hebt Tag und Digest gemeinsam an, nur innerhalb von Node 22. Manuelle Pflege (z. B. Node-Sicherheitsrelease): `docker buildx imagetools inspect node:<tag>-bookworm-slim --format '{{json .Manifest.Digest}}'`, Tag und Digest in die `FROM`-Zeile, `engines` in `package.json` mitziehen. Testbuild mit anderem Image: `--build-arg NODE_IMAGE=<image>@sha256:…`.
-- `compose.prod.yml` begrenzt Prozesse/Threads (`pids_limit: 256`) und rotiert die Container-Logs (`json-file`, 3 × 10 MB); bei `docker run` dieselben Optionen (`--pids-limit=256 --log-opt max-size=10m --log-opt max-file=3`).
-- Ein echter `docker build` wurde in der Entwicklungsumgebung nicht ausgeführt (kein Docker); `tests/unit/dockerfile.test.ts` prüft Aufbau und Härtung statisch. Erster echter Build in CI oder beim Betreiber.
+  Im Proxy-Protokoll oder per Mitschnitt auf `127.0.0.1:8080` darf beim Server weder der fremde Host noch die fremde Adresse ankommen.
 
-## Grundriss-KI (Modus B, optional)
-- Aus, solange `features.floorplan_ai` nicht `true` ist oder `MISTRAL_API_KEY` (≥ 16 Zeichen) fehlt; `/api/floorplan/analyze` antwortet dann 404.
-- Launch-Check: Flag ohne (gültigen) Key ist ein offener Punkt, Key ohne Flag nur ein Hinweis. Mit `LAUNCH_SECRETS=laufzeit` entfällt beides; dann nach dem Start prüfen, dass `/api/floorplan/analyze` nicht 404 liefert.
-- Vor dem Einschalten: Verfügbarkeit des Modells `mistral-medium-2508` in der EU-Region prüfen, AVV mit Mistral, ggf. Zero Data Retention; Rechtstexte (Blöcke `<!-- wenn features.floorplan_ai -->`) prüfen lassen.
+- **Zeitgrenzen.**
+  - Der Server wartet auf die Kopfzeilen einer Anfrage 10 Sekunden, auf die ganze Anfrage 60 Sekunden. Eine bestehende, untätige Verbindung hält er 5 Sekunden offen.
+  - Die Zeitgrenzen des Proxys dürfen nicht unter 60 Sekunden liegen.
+  - Das Upload-Limit des Proxys muss mindestens 26 MB betragen (der Planer lässt 25 MiB zu).
+- **Frühe Fehlerantworten.** Antwortet der Server vor dem vollständigen Upload (408 bei zu langsamem Upload, 413 bei zu großen Dateien, 405 bei falscher Methode), schließt er die Verbindung nach einer Sekunde. Das bremst Angriffe aus, die Daten endlos senden.
+- **Eine Instanz.** Begrenzung der Anfragen, Speicherbudget und Schutz gegen Wiederholung liegen im Speicher des Prozesses. Mit mehreren Instanzen greifen sie nicht mehr.
+
+## 4. Mail-DNS (SPF, DKIM, DMARC)
+
+Ohne diese drei Einträge landen Anfragen aus dem Formular oft im Spam-Ordner.
+
+- `npm run check:launch` prüft SPF, DKIM und DMARC der Absender-Domain. Die Domain stammt aus `MAIL_FROM`, sonst aus `firma.yaml`. Die Abfrage läuft über `https://cloudflare-dns.com/dns-query`.
+- Fehlt ein Eintrag oder ist er ungültig (z. B. kein oder doppeltes SPF, `+all`, kein DMARC, fehlender DKIM-Schlüssel), blockiert das den Produktions-Build.
+- Nur Hinweise, sie blockieren nicht:
+  - `DKIM_SELECTOR` ist nicht gesetzt. Er steht in `.env` und ist der Name des Schlüssels beim Mail-Anbieter. Mehrere Selektoren werden mit Komma getrennt.
+  - DMARC mit `p=none`.
+  - SPF mit `?all`.
+  - DNS nicht erreichbar.
+- Ohne Netz: `LAUNCH_DNS=aus` schaltet die DNS-Abfrage ab. Dann den Check vor dem Launch mit Netz wiederholen.
+- Beim Staging-Build (`build:staging`) und bei `npm run platzhalter` wird kein DNS abgefragt.
+
+## 5. Secrets (Geheimnisse)
+
+- In `.env` stehen mindestens diese Werte. Jeder Wert ist ein eigenes Geheimnis:
+  - `ALTCHA_HMAC_KEY`: Schlüssel für den Spam-Schutz, mindestens 32 Zeichen.
+  - `CSRF_SECRET`: Schlüssel für das Formular-Token, mindestens 32 Zeichen. **Muss sich von `ALTCHA_HMAC_KEY` unterscheiden.** Gleiche Werte lassen den Server nicht starten.
+  - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` für den Mailversand.
+  - `MAIL_FROM`: Absender, eine Adresse der eigenen Domain.
+- Zufällige Werte erzeugen (Ausgabe ist 64 Zeichen lang, das reicht). Den Befehl für jeden Schlüssel neu ausführen:
+
+  ```bash
+  node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+  ```
+
+- **Build ohne Secrets.** Beim `docker build` gibt es bewusst keine `.env` und keine Secrets. Das Dockerfile setzt deshalb `LAUNCH_SECRETS=laufzeit`. Dann überspringt der Launch-Check nur die Prüfung der Server-Secrets. Alle anderen Punkte (Platzhalter, Rechtstexte, HWK, Domain, Mail-DNS) bleiben aktiv.
+  - Erlaubt sind `laufzeit` oder ein leerer Wert (dann gilt die volle Prüfung). Andere Werte brechen den Build ab.
+  - Die Prüfung übernimmt dann der Server beim Start. Fehlt ein Pflicht-Secret oder ist es ein Platzhalter, bricht der Start mit Fehlercode 1 ab.
+  - Secrets nie als Build-Argument (`--build-arg`) übergeben. Sie blieben sonst in der Image-Geschichte.
+- Nach jedem Start prüfen, dass der Container läuft: `GET /healthz` antwortet mit Erfolg.
+
+## 6. Docker-Image
+
+- Dateien im Projekt:
+  - `Dockerfile`: drei Stufen. Die erste baut die Website, die zweite installiert nur die Pakete für den Betrieb, die dritte ist das Laufzeit-Image. Es basiert auf `node:22.23.4-bookworm-slim`, hat kein npm und läuft als Benutzer `node`. Alle Dateien gehören root und sind nur lesbar.
+  - `.dockerignore`: hält `.env`, Schlüssel, Git, Tests und Dokumentation aus dem Image.
+  - `compose.prod.yml`: Beispiel für den Betrieb mit Docker Compose.
+- Image bauen. Der Befehl bricht ab, solange der Launch-Check offene Punkte meldet:
+
+  ```bash
+  docker build -t raumstrom-website .
+  ```
+
+  Für eine Testversion mit Platzhaltern (Staging-Image):
+
+  ```bash
+  docker build --build-arg BUILD_SCRIPT=build:staging -t raumstrom-website:staging .
+  ```
+
+  Ohne Netz im Build-Rechner:
+
+  ```bash
+  docker build --build-arg LAUNCH_DNS=aus -t raumstrom-website .
+  ```
+
+  Die Mail-DNS dann vor dem Launch einmal mit Netz prüfen (`npm run check:launch`).
+
+- Starten mit Compose:
+
+  ```bash
+  docker compose -f compose.prod.yml up -d --build
+  ```
+
+- Starten mit Docker (ein Befehl, alle Schutzeinstellungen enthalten):
+
+  ```bash
+  docker run --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m --memory=1536m --memory-swap=1536m --restart=unless-stopped --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=256 --log-opt max-size=10m --log-opt max-file=3 --env-file .env -p 127.0.0.1:8080:8080 raumstrom-website
+  ```
+
+- Was die Einstellungen bedeuten:
+  - Dateisystem nur lesbar, nur `/tmp` ist beschreibbar (im Arbeitsspeicher).
+  - Der Container bekommt 1,5 GB Speicher und höchstens 256 Prozesse oder Threads.
+  - Die Protokolle werden gedreht (3 Dateien mit je 10 MB). Sie enthalten keine personenbezogenen Daten.
+  - Der Port 8080 ist nur auf `127.0.0.1` veröffentlicht. Von außen erreicht man ihn nur über den Proxy.
+  - Im Container hört der Server auf `0.0.0.0` und Port 8080.
+- Gesundheitsprüfung: `GET /healthz` (im Image und in Compose eingebaut). Der Server beantwortet sie vor allen anderen Routen.
+- **Basis-Image prüfen.** Das Dockerfile nennt das Basis-Image mit Version und Digest (eindeutiger Fingerabdruck). Der Digest wurde am 01.12.2026 aus Docker Hub gelesen. Vor dem ersten Live-Betrieb einmal gegenprüfen:
+
+  ```bash
+  docker buildx imagetools inspect node:22.23.4-bookworm-slim --format '{{json .Manifest.Digest}}'
+  ```
+
+  Der Wert muss mit dem Digest in der Zeile `FROM node:22.23.4-bookworm-slim@sha256:…` im Dockerfile übereinstimmen. Dasselbe gilt für das Mailpit-Image in `compose.test.yml` (nur für Tests, nicht im Produktivbetrieb).
+- **Pflege.** Dependabot (automatische Updates, `.github/dependabot.yml`) hebt Version und Digest gemeinsam an, nur innerhalb von Node 22. Offene Dependabot-Pull-Requests prüfen und nicht blind übernehmen.
+- **Erster echter Lauf.** Der erste `docker build` und ein Lauf unter Last wurden bisher nicht ausgeführt, weil in der Entwicklungsumgebung kein Docker verfügbar war. Beides beim Betreiber bzw. in der CI durchführen und die Ergebnisse in `docs/LAUNCH-CHECKLISTE.md` festhalten.
+
+## 7. Grundriss-Erkennung mit KI (optional, Mistral)
+
+- Die Funktion ist aus. Sie wird nur aktiv, wenn beide Bedingungen erfüllt sind:
+  - in `src/content/settings/features.yaml` steht `floorplan_ai: true`, und
+  - in `.env` steht `MISTRAL_API_KEY` mit mindestens 16 Zeichen.
+- Ohne beides antwortet `/api/floorplan/analyze` mit 404.
+- Der Launch-Check meldet: Flag ohne Schlüssel ist ein offener Punkt, Schlüssel ohne Flag ist nur ein Hinweis.
+- Vor dem Einschalten prüfen (Details in `docs/LAUNCH-CHECKLISTE.md`):
+  - Das Modell `mistral-medium-2508` muss in der EU-Region verfügbar sein.
+  - Es muss ein Auftragsverarbeitungsvertrag (AVV) mit Mistral bestehen. Ggf. Zero Data Retention vereinbaren.
+  - Der Datenschutz-Abschnitt und die Rechtstexte müssen durch den Rechtstexte-Service oder einen Anwalt geprüft sein.
+- Hinweis: Eine Bedienoberfläche für die Erkennung gibt es noch nicht. Solange das so ist, bringt das Einschalten für Besucher nichts. Deshalb vorerst aus lassen.
+
+## Probleme und erste Hilfe
+
+| Was Sie sehen | Was zu tun ist |
+|---|---|
+| Server startet nicht, Meldung „Start abgebrochen … Fehlende oder ungültige Umgebungsvariablen“ | `.env` prüfen: Pflichtwerte gesetzt, Schlüssel mindestens 32 Zeichen, `CSRF_SECRET` und `ALTCHA_HMAC_KEY` verschieden, keine Platzhalter mehr. Die Meldung nennt nur die Namen der Variablen, nie die Werte. |
+| `npm run build` oder `docker build` bricht ab | `npm run check:launch` zeigt, was offen ist. Erst dann erneut bauen. |
+| Formulare antworten mit 503 oder 429 | Viele Anfragen oder Uploads gleichzeitig. Kurz warten. Bleibt das so, Protokolle prüfen und `backend-api` informieren. |
+| Container startet ständig neu | `docker stats` und `cat /sys/fs/cgroup/memory.events` prüfen (Speicherlimit, `oom_kill`). Protokoll mit `docker logs raumstrom-website` ansehen. |
+| Mail-Anfragen kommen nicht an | SMTP-Daten in `.env` prüfen. SPF, DKIM und DMARC mit `npm run check:launch` prüfen. Spam-Ordner kontrollieren. |
+| `/healthz` antwortet nicht | Container-Status und Protokoll prüfen. Ist der Proxy richtig eingerichtet (Ziel `127.0.0.1:8080`)? |
