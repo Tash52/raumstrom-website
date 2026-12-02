@@ -1,0 +1,430 @@
+# Anleitung: Website von RAUMSTROM bearbeiten
+
+Diese Anleitung ist für Sie als Betreiber. Sie brauchen keine Programmierkenntnisse. Jeder Befehl steht in einem eigenen Kasten. Sie kopieren ihn und fügen ihn in das Terminal ein, dann drücken Sie Enter.
+
+Pflege: `docs-writer`. Stand: Dezember 2026.
+
+**Wichtig vorab:** Diese Anleitung beschreibt nur die Bedienung. Rechtliche Texte (Impressum, Datenschutz, AGB, Widerruf, Barrierefreiheit) müssen vor der Veröffentlichung von einem Rechtstexte-Service mit Abmahnschutz oder von einem Anwalt geprüft werden. Die Werbeformulierungen zu den Gewerken prüft die Handwerkskammer für Unterfranken.
+
+---
+
+## Inhalt
+
+1. Was Sie brauchen
+2. Projekt holen und starten
+3. Keystatic öffnen
+4. Firmendaten und Feature-Flags
+5. Seitentexte, Leistungen und FAQ
+6. Team
+7. Referenzen
+8. Regionen und Ratgeber
+9. Gewerke-Matrix
+10. Stilpakete (Trends)
+11. Rechtstexte (nicht über Keystatic)
+12. Platzhalter
+13. Prüfen mit `npm run check:launch`
+14. Speichern und veröffentlichen
+15. Wenn etwas nicht klappt
+
+---
+
+## 1. Was Sie brauchen
+
+- Einen Computer mit Windows, macOS oder Linux.
+- **Node.js**, Version 22.23.4 oder neuer (so steht es in `package.json` unter `engines`).
+- **Git** zum Speichern und Hochladen der Änderungen.
+- Einen Texteditor für die Rechtstexte, zum Beispiel Visual Studio Code oder den Editor Ihres Systems.
+- Die Adresse des Git-Repositorys: [[PLATZHALTER: Adresse des Git-Repositorys, vom Betreiber festzulegen]]
+
+**Node.js prüfen.** Öffnen Sie ein Terminal. Unter Windows heißt es „PowerShell“ oder „Eingabeaufforderung“. Unter macOS heißt es „Terminal“. Geben Sie diesen Befehl ein:
+
+```bash
+node -v
+```
+
+Es erscheint eine Zahl wie `v22.23.5`. Ist die Zahl kleiner als 22.23.4, installieren Sie Node.js neu von der offiziellen Seite nodejs.org.
+
+**Git prüfen:**
+
+```bash
+git --version
+```
+
+---
+
+## 2. Projekt holen und starten
+
+### 2.1 Projekt herunterladen
+
+Wechseln Sie in den Ordner, in dem das Projekt liegen soll. Dann laden Sie es herunter:
+
+```bash
+git clone [[PLATZHALTER: Adresse des Git-Repositorys]]
+```
+
+Danach wechseln Sie in den neuen Ordner `raumstrom-website`:
+
+```bash
+cd raumstrom-website
+```
+
+### 2.2 Abhängigkeiten installieren
+
+Dieser Befehl lädt die benötigten Bausteine herunter. Er braucht etwas Zeit und nur einmal pro Computer, bzw. nach einer Aktualisierung des Projekts:
+
+```bash
+npm ci
+```
+
+### 2.3 Entwicklungsserver starten
+
+```bash
+npm run dev
+```
+
+Lassen Sie dieses Terminalfenster offen, solange Sie arbeiten. Im Terminal erscheint die Adresse der Website. Öffnen Sie in Ihrem Browser:
+
+- Website: http://localhost:4321
+- Bearbeitungsoberfläche: http://localhost:4321/keystatic
+
+Die Adresse `localhost` bedeutet: Die Seite läuft nur auf Ihrem eigenen Computer. Niemand sonst sieht sie. Die Bearbeitungsoberfläche gibt es nur in diesem Modus, im veröffentlichten Internetauftritt ist sie nicht erreichbar.
+
+Den Entwicklungsserver beenden Sie so: Bringen Sie das Terminal in den Vordergrund und geben Sie ein:
+
+```bash
+npx astro dev stop
+```
+
+---
+
+## 3. Keystatic öffnen
+
+Keystatic ist die Oberfläche, in der Sie Texte und Bilder ändern. Sie öffnen sie unter http://localhost:4321/keystatic. Es gibt keinen Login, weil sie nur auf Ihrem Computer läuft.
+
+![Startseite von Keystatic mit allen Bereichen links](img/anleitung/ks-dashboard.webp)
+
+Links stehen zwei Gruppen:
+
+- **Collections** (Sammlungen): viele Einträge, zum Beispiel Team, FAQ, Leistungen. Sie legen neue Einträge an oder bearbeiten bestehende.
+- **Singletons** (Einzelseiten): je eine Datei, zum Beispiel Firmendaten, Feature-Flags, Gewerke-Matrix.
+
+Jede Änderung wird erst gespeichert, wenn Sie oben rechts auf **Save** klicken. Keystatic schreibt die Änderung dann direkt in eine Datei im Projektordner.
+
+---
+
+## 4. Firmendaten und Feature-Flags
+
+### 4.1 Firmendaten
+
+Klicken Sie links auf **Firmendaten**.
+
+![Formular Firmendaten mit Platzhaltern](img/anleitung/ks-firma.webp)
+
+Hier stehen alle Angaben, die Impressum, Fußzeile, Kontaktseite und E-Mails verwenden. Die Angaben stehen nur an dieser einen Stelle. Die Datei dafür heißt `src/content/settings/firma.yaml`.
+
+So gehen Sie vor:
+
+1. Suchen Sie das Feld.
+2. Löschen Sie den ganzen Text `[[PLATZHALTER: …]]`.
+3. Tragen Sie den echten Wert ein.
+4. Klicken Sie auf **Save**.
+
+Wichtige Regeln:
+
+- **Register:** Ist die Gesellschaft nicht im Register eingetragen, lassen Sie die drei Felder Registerart, Gericht und Nummer leer.
+- **USt-IdNr. und W-IdNr.:** Haben Sie keine, lassen Sie das Feld leer.
+- **Einzugsgebiet:** Bei jedem Ort gibt es das Kästchen **„Ort wird tatsächlich bedient“**. Setzen Sie es nur, wenn Sie den Ort wirklich bedienen. Die Regionsseiten hängen davon ab (siehe Abschnitt 8).
+- **Domain:** Tragen Sie die Domain ohne „https://“ ein.
+
+### 4.2 Feature-Flags
+
+Klicken Sie links auf **Funktionen (Feature-Flags)**.
+
+![Feature-Flags als Kästchen](img/anleitung/ks-features.webp)
+
+Ein Kästchen mit Häkchen bedeutet: Die Funktion ist aktiv. Die Felder heißen:
+
+| Kästchen | Bedeutung |
+|---|---|
+| KI-Grundrissanalyse (Modus B) | Aktiviert die KI-Grundrisserkennung. Sie braucht zusätzlich einen Schlüssel auf dem Server (siehe `docs/DEPLOYMENT.md`). Ohne Schlüssel bleibt sie aus, auch wenn das Kästchen gesetzt ist. |
+| Bewertungen anzeigen | Zeigt Bewertungen an. |
+| Referenzen anzeigen | Zeigt die Referenzen an. |
+| Ratgeber anzeigen | Zeigt die Ratgeber an (siehe Abschnitt 8). |
+| Consent-Manager aktiv | Schaltet die Einwilligungsverwaltung ein. |
+
+Setzen Sie ein Kästchen nur, wenn der Inhalt dazu geprüft ist.
+
+---
+
+## 5. Seitentexte, Leistungen und FAQ
+
+### 5.1 Seitentexte
+
+Klicken Sie links auf **Seitentexte**. Hier finden Sie die Texte der einzelnen Seiten, zum Beispiel Startseite oder „Für Zuhause“.
+
+![Liste der Seitentexte](img/anleitung/ks-seitentexte.webp)
+
+Wichtige Felder:
+
+- **SEO-Titel:** höchstens 60 Zeichen.
+- **SEO-Beschreibung:** höchstens 155 Zeichen. Keystatic zeigt die Grenze als Hinweis an.
+- **Abschnitte:** jeder Abschnitt hat eine Überschrift und einen Text. Die Reihenfolge ist die Reihenfolge auf der Seite.
+- **Entwurf:** Ist das Kästchen gesetzt, geht die Seite nicht online. Entfernen Sie den Haken erst, wenn der Text fertig und geprüft ist.
+
+### 5.2 Leistungen
+
+Unter **Leistungen** stehen die einzelnen Leistungen. Wichtige Felder:
+
+- **Kurzbeschreibung** und **Ablauf** (Schritte mit Titel und Text).
+- **Gewerke:** Hier wählen Sie nur IDs aus der Gewerke-Matrix (Abschnitt 9). Eine unbekannte ID bricht den Build ab.
+- **FAQ:** Hier verknüpfen Sie Fragen aus der FAQ-Liste.
+
+Ist ein Gewerk als Partnerbetrieb eingetragen, erscheint der passende Hinweis auf der Leistungsseite automatisch. Den Hinweistext müssen Sie nicht schreiben.
+
+### 5.3 FAQ
+
+Unter **FAQ** pflegen Sie die häufigen Fragen. Die Antwort beginnt mit der Kernaussage. FAQ-Einträge haben kein Entwurf-Kästchen. Prüfen Sie den Text deshalb vor dem Speichern.
+
+---
+
+## 6. Team
+
+Klicken Sie links auf **Team**.
+
+![Liste des Teams](img/anleitung/ks-team.webp)
+
+Öffnen Sie einen Eintrag. Die Felder:
+
+![Eintrag eines Teammitglieds](img/anleitung/ks-team-item.webp)
+
+- **Name**, **Rolle**, **Kurztext**: Pflichtangaben für die Teamseite.
+- **Reihenfolge**: kleine Zahl steht weiter vorn.
+- **Foto (optional)**: Wählen Sie ein Bild. Keystatic legt es im Ordner `src/assets/team/` ab.
+- **Alternativtext zum Foto**: Beschreiben Sie das Bild kurz, zum Beispiel „Portrait von Christian Maul, lächelnd, helles Hemd“. Ohne Foto steht an dieser Stelle die Illustration im Markendesign.
+
+Ohne Foto sieht die Teamseite trotzdem vollständig aus. Sie können Fotos also später nachreichen.
+
+Hinweis zum Kurztext: Nennen Sie keine früheren oder aktuellen Arbeitgeber der Gründer.
+
+---
+
+## 7. Referenzen
+
+Klicken Sie links auf **Referenzen**.
+
+![Liste der Referenzen](img/anleitung/ks-referenzen.webp)
+
+Wichtige Regeln:
+
+- **Bilder:** Laden Sie nur eigene Fotos echter Projekte hoch. Jedes Bild braucht einen Alternativtext.
+- **Illustrativ:** Das Kästchen **„Illustrativer Platzhalter“** steht standardmäßig auf Ja. Die Website kennzeichnet solche Beispiele dann sichtbar als Beispiel. Setzen Sie es nur auf Nein, wenn der Eintrag ein echtes Projekt mit Einverständnis des Auftraggebers zeigt.
+- **Entwurf:** Ist das Kästchen gesetzt, geht der Eintrag nicht online.
+
+Die Beispiele im Projekt sind keine realen Projekte. Ersetzen Sie sie erst, wenn Sie eine echte Referenz mit Einverständnis haben.
+
+---
+
+## 8. Regionen und Ratgeber
+
+### 8.1 Regionen
+
+Klicken Sie links auf **Regionen**.
+
+![Liste der Regionen](img/anleitung/ks-regionen.webp)
+
+Eine Regionsseite beschreibt einen Ort aus dem Einzugsgebiet, zum Beispiel Schweinfurt. Schalten Sie sie nur frei, wenn alle folgenden Punkte stimmen:
+
+1. Der Ort steht in den Firmendaten mit dem Kästchen **„Ort wird tatsächlich bedient“**.
+2. Der Eintrag hat eigenen Inhalt, keine Platzhalter bei Besonderheiten und Anfahrt.
+3. Das Kästchen **Entwurf** ist entfernt.
+
+Ist ein Ort nicht bestätigt, bricht der Produktions-Build ab. Das ist gewollt. Lassen Sie den Eintrag in diesem Fall auf Entwurf.
+
+### 8.2 Ratgeber
+
+Klicken Sie links auf **Ratgeber**.
+
+![Liste der Ratgeber](img/anleitung/ks-ratgeber.webp)
+
+Ein Ratgeber erscheint nur, wenn beides stimmt:
+
+- Das Feature-Flag **Ratgeber anzeigen** ist gesetzt (Abschnitt 4.2).
+- Das Kästchen **Entwurf** ist entfernt.
+
+Der Ratgeber braucht eine Autorin oder einen Autor aus dem Team und Quellen mit Links (https). Die Fachangaben in den Ratgebern sind vor einer Veröffentlichung gegen Primärquellen zu prüfen, zum Beispiel gegen die DIN-Norm, gesetze-im-internet.de und die Angaben des Netzbetreibers. Prüfen Sie das bitte, bevor Sie den Entwurf entfernen.
+
+---
+
+## 9. Gewerke-Matrix
+
+Klicken Sie links auf **Gewerke-Matrix**.
+
+![Gewerke-Matrix](img/anleitung/ks-gewerke.webp)
+
+Jedes Gewerk hat vier Angaben:
+
+- **ID:** nicht ändern. Leistungen verweisen darauf.
+- **Name:** der Anzeigename.
+- **Ausführung:**
+  - **eigen**: RAUMSTROM führt das Gewerk selbst aus.
+  - **partner**: Ein Meister-Partnerbetrieb führt es aus. Die Website zeigt dann an der Leistung den Hinweis „Ausführung durch unseren Meister-Partnerbetrieb“ bzw. im Plural „Ausführung durch unsere Meister-Partnerbetriebe“. Den Text ändern Sie nicht.
+- **Formulierung von der HWK geprüft:** Setzen Sie das Kästchen erst, wenn die Handwerkskammer für Unterfranken die Formulierung geprüft hat.
+
+Solange das Kästchen nicht gesetzt ist, nennt `npm run check:launch` jedes Gewerk als offenen Punkt.
+
+---
+
+## 10. Stilpakete (Trends)
+
+Unter **Stilpakete (Trends)** pflegen Sie die Stilpakete für den Raumplaner. Die Felder und der Ablauf der monatlichen Aktualisierung stehen in `docs/TREND-UPDATE.md`. Dort steht auch, welche Begriffe Sie verwenden dürfen.
+
+![Liste der Stilpakete](img/anleitung/ks-trends.webp)
+
+Wichtig: Ein Paket wird nur verwendet, wenn **aktiv** gesetzt ist und das Datum **Gültig ab** nicht in der Zukunft liegt.
+
+---
+
+## 11. Rechtstexte (nicht über Keystatic)
+
+Die Rechtstexte liegen in `src/content/legal/`. Es gibt sechs Dateien: `impressum.md`, `datenschutz.md`, `agb.md`, `widerruf.md`, `cookie-einstellungen.md`, `barrierefreiheit.md`.
+
+![Rechtstexte in Keystatic, nur zur Ansicht](img/anleitung/ks-rechtstexte.webp)
+
+In Keystatic sehen Sie diese Texte nur zur Ansicht. Ändern Sie sie nicht dort. Der Grund: Keystatic schreibt Tabellen beim Speichern in eine Form um, die die Website nicht richtig darstellt, und entfernt Schutzzeichen. Die Rechtstexte würden dadurch beschädigt.
+
+So bearbeiten Sie einen Rechtstext:
+
+1. Öffnen Sie die Datei mit Ihrem Texteditor, zum Beispiel `src/content/legal/impressum.md`.
+2. Ändern Sie nur den Text. Lassen Sie die Zeilen oben (zwischen den Strichen `---`) und die Zeile mit `ENTWURF` unverändert, bis der Text geprüft ist.
+3. Die Stellen `{{firma.…}}` holen die Angaben aus den Firmendaten. Lassen Sie sie stehen. Ändern Sie Firmenangaben in Keystatic, nicht in diesem Text.
+4. Die Stellen `<!-- wenn … -->` und `<!-- /wenn -->` blenden Abschnitte abhängig von den Firmendaten ein oder aus. Entfernen Sie sie nicht.
+5. Speichern Sie die Datei.
+
+Danach gilt:
+
+- Der Text muss vor der Veröffentlichung von einem **Rechtstexte-Service mit Abmahnschutz** oder einem **Anwalt** geprüft werden. Das ist keine Formalität. Erst die Prüfung macht den Text verwendbar.
+- Erst nach der Prüfung entfernen Sie die Zeile `ENTWURF` und setzen `entwurf: false` im Kopf der Datei.
+- Mitglieder der Handwerkskammer erhalten bei manchen Anbietern Muster-AGB. Die Prüfung ersetzt das nicht.
+
+---
+
+## 12. Platzhalter
+
+Ein Platzhalter ist eine Stelle, an der noch ein Wert fehlt. Er sieht so aus:
+
+```
+[[PLATZHALTER: Beschreibung]]
+```
+
+Die Beschreibung sagt Ihnen, was dort hingehört. Ersetzen Sie den **ganzen** Ausdruck einschließlich der doppelten eckigen Klammern durch den echten Wert.
+
+### 12.1 Liste erzeugen
+
+Nach jeder größeren Änderung erzeugen Sie die Liste neu:
+
+```bash
+npm run platzhalter
+```
+
+Der Befehl schreibt die Datei `PLATZHALTER.md` im Projektordner. Ändern Sie diese Datei nie von Hand. Ihre Änderungen würden beim nächsten Lauf überschrieben.
+
+### 12.2 Liste lesen
+
+Öffnen Sie `PLATZHALTER.md`. Sie ist in Gruppen gegliedert:
+
+- **Zu bestätigende Annahmen**: Dinge, die Sie bestätigen oder ändern müssen, zum Beispiel die Rechtsform.
+- **Rechtliches**: Angaben und Prüfungen für Impressum, Datenschutz, AGB und andere Rechtstexte.
+- **Kontaktdaten**: Adressen, Telefon, E-Mail, Einzugsgebiet.
+- **Fotos**: fehlende Bilder.
+- **Texte**: fehlende oder zu prüfende Texte.
+
+Jede Zeile hat ein Kästchen `[ ]`. Der Befehl hinter der Zeile nennt die Datei und die Zeilennummer. Mit `[x]` markieren Sie einen Punkt als erledigt, nachdem Sie ihn geprüft haben. Die Datei wird dabei aber nicht automatisch aktualisiert. Die Liste ist ein Werkzeug zum Abarbeiten, keine Bestätigung.
+
+Hinweis: Die Liste enthält keine Einträge zum Server (`.env`) und zu den DNS-Einträgen für die E-Mail. Die sehen Sie nur in `npm run check:launch` (Abschnitt 13).
+
+---
+
+## 13. Prüfen mit `npm run check:launch`
+
+```bash
+npm run check:launch
+```
+
+Der Befehl liest den Stand des Projekts und listet alle offenen Punkte auf, nach denselben Gruppen wie in `PLATZHALTER.md`. Zusätzlich prüft er:
+
+- die Server-Einstellungen in der Datei `.env` (Vorlage: `.env.example`),
+- die E-Mail-Einträge SPF, DKIM und DMARC im DNS.
+
+Der Befehl ändert nichts. Am Ende steht eine Zusammenfassung. Solange Punkte offen sind, meldet der Befehl einen Fehler. Das ist gewollt: Die Website geht nicht mit offenen Punkten online.
+
+Für eine Vorschau mit offenen Punkten nutzen Sie stattdessen:
+
+```bash
+npm run build:staging
+```
+
+Diese Vorschau erlaubt Platzhalter. Sie ist nicht für die Veröffentlichung gedacht.
+
+Prüfen Sie außerdem, dass keine verbotenen Begriffe im Text stehen:
+
+```bash
+npm run scan:wording
+```
+
+Der Befehl meldet `keine verbotenen Begriffe gefunden`, wenn alles in Ordnung ist.
+
+---
+
+## 14. Speichern und veröffentlichen
+
+### 14.1 Änderungen speichern
+
+In Keystatic speichern Sie mit **Save**. Im Terminal sehen Sie die geänderten Dateien:
+
+```bash
+git status
+```
+
+Prüfen Sie die Liste. Enthält sie die Datei `.env` oder andere Dateien mit Passwörtern, nehmen Sie die Datei nicht auf. `.env` gehört nie ins Git.
+
+### 14.2 In Git festhalten
+
+Nehmen Sie alle Änderungen auf und benennen Sie den Stand:
+
+```bash
+git add -A
+```
+
+```bash
+git commit -m "Texte und Firmendaten aktualisiert"
+```
+
+Danach laden Sie den Stand hoch:
+
+```bash
+git push
+```
+
+Alternativ können Sie die Änderungen über die Weboberfläche Ihres Git-Anbieters hochladen. Dafür brauchen Sie Zugriff auf das Repository.
+
+### 14.3 Veröffentlichen
+
+Die Veröffentlichung auf dem Server beschreibt `docs/DEPLOYMENT.md`. Dort stehen die Schritte für den Server: Abhängigkeiten installieren, den Produktions-Build erstellen und den Server starten. Der Produktions-Build bricht ab, solange `check:launch` offene Punkte meldet. Das ist die Sicherung gegen eine Veröffentlichung mit Platzhaltern.
+
+Nach dem Start prüfen Sie die Website im Browser über die echte Domain. Achten Sie auf HTTPS. So sieht die Kontaktseite im lokalen Entwicklungsmodus aus:
+
+![Kontaktseite der Website](img/anleitung/site-kontakt.webp)
+
+---
+
+## 15. Wenn etwas nicht klappt
+
+| Problem | Was Sie tun können |
+|---|---|
+| `npm: command not found` | Node.js ist nicht installiert oder nicht im Pfad. Installieren Sie Node.js neu und öffnen Sie das Terminal neu. |
+| Keystatic zeigt eine leere Seite | Prüfen Sie, dass `npm run dev` läuft und die Adresse `http://localhost:4321/keystatic` lautet. |
+| Port 4321 ist belegt | Beenden Sie den alten Entwicklungsserver mit `npx astro dev stop` und starten Sie `npm run dev` neu. |
+| Der Build bricht ab | Lesen Sie die Meldung. Sie nennt die Datei und den offenen Punkt. Lösen Sie den Punkt oder nutzen Sie den Staging-Build für eine Vorschau. |
+| Eine Seite fehlt | Prüfen Sie, ob der Eintrag noch auf Entwurf steht oder das zugehörige Feature-Flag aus ist. |
+
+Bei anderen Problemen wenden Sie sich an den Entwickler, mit der Fehlermeldung aus dem Terminal.
