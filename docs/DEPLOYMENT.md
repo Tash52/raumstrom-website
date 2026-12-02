@@ -21,23 +21,29 @@ Alle Punkte müssen erledigt sein. Die Launch-Checkliste führt sie auf.
    npm ci
    ```
 
-2. Launch-Check ausführen. Er listet alle offenen Punkte. Am Ende steht „Launch-Check: 0 offene Punkt(e)“, wenn alles erledigt ist:
+2. Die Umgebungsdatei `.env` anlegen. Sie wird aus der Vorlage `.env.example` im Projektstamm kopiert:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Danach tragen Sie die Werte in `.env` ein. Die Vorlage erklärt jede Variable. Die Zufallswerte für die Geheimnisse erzeugen Sie wie in Abschnitt 5 beschrieben. Die Datei wird nie in Git gespeichert und nie an Dritte weitergegeben.
+
+   Der Launch-Check (Schritt 3) und der Server lesen diese Datei. Ohne sie melden beide fehlende Werte.
+
+3. Launch-Check ausführen. Er listet alle offenen Punkte. Am Ende steht „Launch-Check: 0 offene Punkt(e)“, wenn alles erledigt ist:
 
    ```bash
    npm run check:launch
    ```
 
-3. Produktions-Build erstellen. Der Build bricht ab, solange der Launch-Check offene Punkte meldet:
+4. Produktions-Build erstellen. Der Build bricht ab, solange der Launch-Check offene Punkte meldet:
 
    ```bash
    npm run build
    ```
 
-4. Die Umgebungsdatei `.env` anlegen. Vorlage ist `.env.example` im Projektstamm. Sie enthält alle Variablen mit Erklärung. Die Datei wird nie in Git gespeichert und nie an Dritte weitergegeben.
-
-   Der Server startet nicht, solange ein Pflichtwert fehlt oder noch ein Platzhalter steht. Das ist gewollt.
-
-5. Server starten (ohne Docker):
+5. Server starten (ohne Docker). Der Server startet nicht, solange ein Pflichtwert in `.env` fehlt oder noch ein Platzhalter steht. Das ist gewollt.
 
    ```bash
    npm start
@@ -72,9 +78,14 @@ Alle Punkte müssen erledigt sein. Die Launch-Checkliste führt sie auf.
   - `X-Forwarded-For`: Adresse des Besuchers.
   - `Forwarded` leeren. `X-Forwarded-Port` und `X-Forwarded-Prefix` nicht vom Besucher übernehmen.
 
-  Beispiel für nginx (im Abschnitt `location /`):
+  Beispiel für nginx (im Abschnitt `location /`). Die ersten vier Zeilen legen Größe und Zeitgrenzen fest. Der nginx-Standard von 1 MB würde Fotos und Planer-Dateien mit Fehler 413 abweisen:
 
   ```nginx
+  client_max_body_size 26m;
+  proxy_request_buffering off;
+  proxy_read_timeout 65s;
+  proxy_send_timeout 65s;
+
   proxy_set_header Host              $host;
   proxy_set_header X-Forwarded-Host  $host;
   proxy_set_header X-Forwarded-Proto https;
@@ -84,10 +95,18 @@ Alle Punkte müssen erledigt sein. Die Launch-Checkliste führt sie auf.
   proxy_set_header Forwarded         "";
   ```
 
-  Beispiel für Caddy (Version 2). Caddy setzt die Header selbst und verwirft Werte von Besuchern, solange `trusted_proxies` nicht gesetzt ist. Diese Einstellung nicht ändern:
+  Was die Zeilen bedeuten:
+  - `client_max_body_size 26m`: größte erlaubte Anfrage. Der Planer lässt 25 MiB zu, der Kontakt bis 20 MB Fotos plus Text.
+  - `proxy_request_buffering off`: nginx leitet den Upload sofort weiter, statt ihn zuerst auf die Festplatte zu schreiben. So greifen die Schutzmechanismen des Servers (Speicherbudget, Abbruch bei zu langsamem Upload).
+  - `proxy_read_timeout` und `proxy_send_timeout`: 65 Sekunden. Der Server beantwortet jede Anfrage spätestens nach 60 Sekunden. Der Proxy darf nicht früher abbrechen. Werte unter 60 Sekunden sind falsch.
+
+  Beispiel für Caddy (Version 2). Caddy setzt die Header selbst und verwirft Werte von Besuchern, solange `trusted_proxies` nicht gesetzt ist. Diese Einstellung nicht ändern. Die Größengrenze setzt der Block `request_body`:
 
   ```caddyfile
   raumstrom.de, www.raumstrom.de {
+    request_body {
+      max_size 26MB
+    }
     reverse_proxy 127.0.0.1:8080 {
       header_up X-Forwarded-Host {host}
       header_up X-Forwarded-For {remote_host}
@@ -95,6 +114,8 @@ Alle Punkte müssen erledigt sein. Die Launch-Checkliste führt sie auf.
     }
   }
   ```
+
+  Caddy hat standardmäßig keine kurze Zeitgrenze für Anfragen. Diese Zeitgrenze also nicht selbst verkürzen. Nach dem Einrichten die Datei mit `caddy validate` prüfen lassen, wenn Caddy installiert ist.
 
 - **Proxy-Test.** Nach der Einrichtung einmal prüfen, dass der Server fremde Header nicht übernimmt. Der Befehl schickt absichtlich falsche Werte mit:
 
@@ -179,15 +200,18 @@ Ohne diese drei Einträge landen Anfragen aus dem Formular oft im Spam-Ordner.
 - Starten mit Docker (ein Befehl, alle Schutzeinstellungen enthalten):
 
   ```bash
-  docker run --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m --memory=1536m --memory-swap=1536m --restart=unless-stopped --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=256 --log-opt max-size=10m --log-opt max-file=3 --env-file .env -p 127.0.0.1:8080:8080 raumstrom-website
+  docker run --name raumstrom-website --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m --memory=1536m --memory-swap=1536m --restart=unless-stopped --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=256 --log-opt max-size=10m --log-opt max-file=3 --env-file .env -e HOST=0.0.0.0 -p 127.0.0.1:8080:8080 raumstrom-website
   ```
 
+  Wichtig: `-e HOST=0.0.0.0` gehört in den Befehl. In `.env` steht `HOST=127.0.0.1` (Vorlage für den Betrieb ohne Docker). Ohne den Zusatz hört der Server im Container nur auf seiner eigenen Loopback-Adresse. Dann meldet Docker den Container als gesund, aber der Proxy erreicht ihn nicht. Den Wert `HOST` in `.env` für Docker nicht ändern, der Zusatz `-e` reicht.
+
 - Was die Einstellungen bedeuten:
+  - Der Name `raumstrom-website` hilft bei den Befehlen für Protokoll und Status unten.
   - Dateisystem nur lesbar, nur `/tmp` ist beschreibbar (im Arbeitsspeicher).
   - Der Container bekommt 1,5 GB Speicher und höchstens 256 Prozesse oder Threads.
   - Die Protokolle werden gedreht (3 Dateien mit je 10 MB). Sie enthalten keine personenbezogenen Daten.
   - Der Port 8080 ist nur auf `127.0.0.1` veröffentlicht. Von außen erreicht man ihn nur über den Proxy.
-  - Im Container hört der Server auf `0.0.0.0` und Port 8080.
+  - Im Container hört der Server auf `0.0.0.0` und Port 8080. Mit Compose setzt `compose.prod.yml` das selbst. Beim Befehl `docker run` sorgt `-e HOST=0.0.0.0` dafür.
 - Gesundheitsprüfung: `GET /healthz` (im Image und in Compose eingebaut). Der Server beantwortet sie vor allen anderen Routen.
 - **Basis-Image prüfen.** Das Dockerfile nennt das Basis-Image mit Version und Digest (eindeutiger Fingerabdruck). Der Digest wurde am 01.12.2026 aus Docker Hub gelesen. Vor dem ersten Live-Betrieb einmal gegenprüfen:
 
@@ -308,6 +332,7 @@ Die Befehle sind je nach Betriebsart verschieden. Wählen Sie den Abschnitt, der
 | Server startet nicht, Meldung „Start abgebrochen … Fehlende oder ungültige Umgebungsvariablen“ | `.env` prüfen: Pflichtwerte gesetzt, Schlüssel mindestens 32 Zeichen, `CSRF_SECRET` und `ALTCHA_HMAC_KEY` verschieden, keine Platzhalter mehr. Die Meldung nennt nur die Namen der Variablen, nie die Werte. |
 | `npm run build` oder `docker build` bricht ab | `npm run check:launch` zeigt, was offen ist. Erst dann erneut bauen. |
 | Formulare antworten mit 503 oder 429 | Viele Anfragen oder Uploads gleichzeitig. Kurz warten. Bleibt das so, Protokolle prüfen und `backend-api` informieren. |
-| Container startet ständig neu | `docker stats` und `cat /sys/fs/cgroup/memory.events` prüfen (Speicherlimit, `oom_kill`). Protokoll mit `docker logs raumstrom-website` ansehen. |
+| Container startet ständig neu | `docker stats` und `cat /sys/fs/cgroup/memory.events` prüfen (Speicherlimit, `oom_kill`). Protokoll ansehen: bei `docker run` mit `docker logs raumstrom-website`, bei Compose mit `docker compose -f compose.prod.yml logs --tail 100`. |
+| Container läuft (`healthy`), aber `/healthz` über den Proxy oder `127.0.0.1:8080` antwortet nicht | Beim Befehl `docker run` fehlt `-e HOST=0.0.0.0`. Den alten Container beenden und entfernen, dann den Befehl aus Abschnitt 6 mit dem Zusatz erneut ausführen. |
 | Mail-Anfragen kommen nicht an | SMTP-Daten in `.env` prüfen. SPF, DKIM und DMARC mit `npm run check:launch` prüfen. Spam-Ordner kontrollieren. |
 | `/healthz` antwortet nicht | Container-Status und Protokoll prüfen. Ist der Proxy richtig eingerichtet (Ziel `127.0.0.1:8080`)? |
