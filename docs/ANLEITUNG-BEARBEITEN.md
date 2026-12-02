@@ -133,7 +133,10 @@ Wichtige Regeln:
 
 - **Register:** Ist die Gesellschaft nicht im Register eingetragen, lassen Sie die drei Felder Registerart, Gericht und Nummer leer.
 - **USt-IdNr. und W-IdNr.:** Haben Sie keine, lassen Sie das Feld leer.
-- **Einzugsgebiet:** Bei jedem Ort gibt es das Kästchen **„Ort wird tatsächlich bedient“**. Setzen Sie es nur, wenn Sie den Ort wirklich bedienen. Die Regionsseiten hängen davon ab (siehe Abschnitt 8).
+- **Einzugsgebiet:** Jeder Ort in der Liste hat das Kästchen **„Ort wird tatsächlich bedient“**. Solange das Kästchen nicht gesetzt ist, zeigt der Launch-Check den Ort als offenen Punkt. Der Produktions-Build bricht dann ab. Für jeden Ort gibt es deshalb zwei Wege:
+  - **Sie bedienen den Ort wirklich:** Setzen Sie das Kästchen. Bestätigte Orte erscheinen im Footer, in den Angaben für Suchmaschinen und als Regionsseite (siehe Abschnitt 8).
+  - **Sie bedienen den Ort nicht:** Löschen Sie den Ort aus der Liste. Das Kästchen einfach offen zu lassen, reicht dafür nicht. Bestätigen Sie auch keinen Ort nur, damit der Launch-Check durchläuft. Die Angaben auf der Website müssen stimmen.
+  - Ein gelöschter Ort braucht eine Entscheidung zur Regionsseite (Abschnitt 8.1).
 - **Domain:** Tragen Sie die Domain ohne „https://“ ein.
 
 ### 4.2 Feature-Flags
@@ -204,6 +207,8 @@ Klicken Sie links auf **Team**.
 
 Ohne Foto sieht die Teamseite trotzdem vollständig aus. Sie können Fotos also später nachreichen.
 
+Hinweis: Solange kein Foto da ist, darf der Alternativtext **leer bleiben**. Löschen Sie dann den Platzhalter-Text und lassen Sie das Feld leer. Ein leerer Alternativtext ist in Ordnung, weil es kein Bild gibt, das beschrieben werden müsste. Sobald Sie ein Foto hochladen, tragen Sie den Alternativtext ein.
+
 Hinweis zum Kurztext: Nennen Sie keine früheren oder aktuellen Arbeitgeber der Gründer.
 
 ---
@@ -238,7 +243,9 @@ Eine Regionsseite beschreibt einen Ort aus dem Einzugsgebiet, zum Beispiel Schwe
 2. Der Eintrag hat eigenen Inhalt, keine Platzhalter bei Besonderheiten und Anfahrt.
 3. Das Kästchen **Entwurf** ist entfernt.
 
-Ist ein Ort nicht bestätigt, bricht der Produktions-Build ab. Das ist gewollt. Lassen Sie den Eintrag in diesem Fall auf Entwurf.
+Ein Ort, der nicht bestätigt ist, hält den Launch-Check und damit den Produktions-Build an. Das ist gewollt. Prüfen Sie dann die Liste im Abschnitt 4.1: Bedienen Sie den Ort, bestätigen Sie ihn. Bedienen Sie ihn nicht, löschen Sie ihn aus der Liste.
+
+Gehört zu einem gelöschten Ort eine Regionsseite, muss diese Seite auf **Entwurf** bleiben. Sie können den Eintrag auch löschen. Steht die Seite auf „veröffentlicht“, ohne dass der Ort in der Liste bestätigt ist, bricht der Build ab.
 
 ### 8.2 Ratgeber
 
@@ -338,9 +345,11 @@ Der Befehl schreibt die Datei `PLATZHALTER.md` im Projektordner. Ändern Sie die
 - **Fotos**: fehlende Bilder.
 - **Texte**: fehlende oder zu prüfende Texte.
 
-Jede Zeile hat ein Kästchen `[ ]`. Der Befehl hinter der Zeile nennt die Datei und die Zeilennummer. Mit `[x]` markieren Sie einen Punkt als erledigt, nachdem Sie ihn geprüft haben. Die Datei wird dabei aber nicht automatisch aktualisiert. Die Liste ist ein Werkzeug zum Abarbeiten, keine Bestätigung.
+Jede Zeile hat ein Kästchen `[ ]`. Hinter der Zeile stehen in Klammern die Datei und die Zeilennummer, zum Beispiel `src/content/settings/firma.yaml:6`. Dort ersetzen Sie den Platzhalter.
 
-Hinweis: Die Liste enthält keine Einträge zum Server (`.env`) und zu den DNS-Einträgen für die E-Mail. Die sehen Sie nur in `npm run check:launch` (Abschnitt 13).
+Häkchen setzen Sie in dieser Datei nicht. Sie wird beim nächsten Lauf von `npm run platzhalter` neu erzeugt, dabei gehen Häkchen verloren. Ein erledigter Punkt verschwindet von selbst aus der Liste, sobald der Platzhalter ersetzt ist und Sie den Befehl ausgeführt haben.
+
+Die Liste enthält nur die offenen Inhalte. Die Zeile „Server-Secrets in `.env`“ unter „Zu bestätigende Annahmen“ ist der einzige Eintrag zum Server. Die Server-Einstellungen in `.env` und die DNS-Einträge für die E-Mail prüft nur `npm run check:launch` (Abschnitt 13).
 
 ---
 
@@ -350,13 +359,12 @@ Hinweis: Die Liste enthält keine Einträge zum Server (`.env`) und zu den DNS-E
 npm run check:launch
 ```
 
-Der Befehl liest den Stand des Projekts und listet alle offenen Punkte auf, nach denselben Gruppen wie in `PLATZHALTER.md`. Zusätzlich prüft er:
+Der Befehl liest den Stand des Projekts und listet alle offenen Punkte auf. Die Gruppen heißen Rechtliches, Kontaktdaten, Fotos, Texte und Technik. Die Gruppe „Zu bestätigende Annahmen“ steht nur in `PLATZHALTER.md`. Zusätzlich prüft der Befehl:
 
-- die Server-Einstellungen in der Datei `.env` (Vorlage: `.env.example`),
-- die E-Mail-Einträge SPF, DKIM und DMARC im DNS.
+- die Server-Einstellungen in der Datei `.env` (Vorlage: `.env.example`). Sie erscheinen in der Gruppe Technik,
+- die E-Mail-Einträge SPF, DKIM und DMARC im DNS. Diese Hinweise stehen am Ende und blockieren nicht. Ein fehlender Eintrag blockiert aber den Build.
 
-Der Befehl ändert nichts. Am Ende steht eine Zusammenfassung. Solange Punkte offen sind, meldet der Befehl einen Fehler. Das ist gewollt: Die Website geht nicht mit offenen Punkten online.
-
+Der Befehl ändert nichts. Am Ende steht die Zeile „Launch-Check: N offene(r) Punkt(e)“. Solange Punkte offen sind, meldet der Befehl einen Fehler. Das ist gewollt: Die Website geht nicht mit offenen Punkten online.
 Für eine Vorschau mit offenen Punkten nutzen Sie stattdessen:
 
 ```bash
