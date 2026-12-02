@@ -10,6 +10,7 @@ import { CSP_DIRECTIVES } from './server/csp.mjs';
 import { siteConfig } from './server/site.mjs';
 import { indexierbar } from './scripts/lib/noindex.mjs';
 import { precompress } from './scripts/lib/precompress.mjs';
+import { worktreeFsAllow } from './scripts/lib/dev-fs-allow.mjs';
 
 // Single source for the domain: src/content/settings/firma.yaml
 const { domain } = parse(readFileSync(new URL('./src/content/settings/firma.yaml', import.meta.url), 'utf8'));
@@ -28,6 +29,23 @@ function keystaticDevOnly() {
         // Keystatic's admin UI needs inline styles/scripts; CSP is not enforced in dev anyway
         // (Astro docs) and is fully active in every build.
         updateConfig({ integrations: [keystatic()], security: { csp: false } });
+      },
+    },
+  };
+}
+
+// Worktrees (.claude/worktrees/<id>) symlink node_modules to the main checkout. Vite would answer
+// 403 for those modules (realpath outside the root), so in `astro dev` only, the allow list gets
+// exactly that realpath added. Builds and the main checkout are unchanged (helper returns null).
+/** @returns {import('astro').AstroIntegration} */
+function worktreeNodeModulesDev() {
+  return {
+    name: 'raumstrom:worktree-node-modules-dev',
+    hooks: {
+      'astro:config:setup': ({ command, config, updateConfig }) => {
+        if (command !== 'dev') return;
+        const allow = worktreeFsAllow(fileURLToPath(config.root));
+        if (allow) updateConfig({ vite: { server: { fs: { allow } } } });
       },
     },
   };
@@ -169,6 +187,7 @@ export default defineConfig({
     react(),
     sitemap({ filter: (page) => (clientDir ? indexierbar(clientDir, page) : false) }),
     keystaticDevOnly(),
+    worktreeNodeModulesDev(),
     stagingOnlyPages(),
     precompressStatic(),
   ],
