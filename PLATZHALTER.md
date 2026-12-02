@@ -53,81 +53,21 @@ Automatisch erzeugt mit `npm run platzhalter` am 2026-12-02. Nicht von Hand bear
 - [ ] Telefonnummer im Format +49… · `src/content/settings/firma.yaml:19`
 - [ ] Telefonnummer zur Anzeige, z. B. 09721 … · `src/content/settings/firma.yaml:20`
 
-## Fotos (1)
+## Texte (1)
 
-- [ ] Nachweis der Prüfbefugnis des Prüfenden (Ausbildung, Prüfschein) benennen, Formulierung vom Betreiber und der Handwerkskammer bestätigen lassen · `src/content/leistungen/pruefservice-ladesaeulen.md:30`
+- [ ] genaue Bezeichnung des TÜV-Prüfscheins · `src/content/leistungen/pruefservice-ladesaeulen.md:30`
 
-## Texte (48)
-
-- [ ] Einzugsgebiet vom Betreiber bestätigen lassen · `src/content/faq/einzugsgebiet.yaml:2`
-- [ ] Maße gegen den Normtext prüfen, siehe Ratgeber Installationszonen · `src/content/faq/elektro-bohren.yaml:2`
-- [ ] Angebotsform und Preisbindung laut AGB, von legal-compliance zu bestätigen · `src/content/faq/komplett-angebot.yaml:2`
-- [ ] Fristen gegen DGUV-Primärquelle prüfen · `src/content/faq/pruef-frist.yaml:2`
-- [ ] aktuelle Förderlage recherchieren · `src/content/faq/wallbox-foerderung.yaml:2`
-- [ ] technische Mindestanforderungen laut TAB des örtlichen Netzbetreibers prüfen · `src/content/leistungen/elektro-modernisierung.md:41`
-- [ ] Hinweis zu rechtlichen Rahmenbedingungen für Wohnungseigentümergemeinschaften nur nach Recherche · `src/content/leistungen/ladepunkte-unternehmen.md:37`
-- [ ] Vertragsinhalt und Konditionen vom Betreiber · `src/content/leistungen/pruefservice-ladesaeulen.md:36`
-- [ ] Konditionen für Rahmenvereinbarungen · `src/content/leistungen/renovierung-mieterwechsel.md:43`
-- [ ] Hinweis auf Trendpakete (Farbwelten), sobald trends/ befüllt ist · `src/content/leistungen/waende-decken.md:35`
-- [ ] aktuelle Fördermöglichkeiten (Bund, Land, Kommune, Netzbetreiber) recherchieren; bis dahin keine Förderaussage · `src/content/leistungen/wallbox.md:37`
-- [ ] Konditionen und Reaktionszeiten für Rahmenvereinbarungen nur nach Freigabe durch den Betreiber · `src/content/pages/fuer-unternehmen.md:21`
-- [ ] Reaktionszeit nur nennen, wenn sie vom Betreiber zugesagt wird · `src/content/pages/kontakt.md:9`
-- [ ] Einzugsgebiet vom Betreiber bestätigen lassen · `src/content/pages/kontakt.md:13`
-- [ ] Konditionen und Empfehlungsregelung, falls gewünscht und rechtlich geprüft · `src/content/pages/partner.md:13`
-- [ ] Anforderungen und Ablauf der Partneraufnahme, vom Betreiber festzulegen · `src/content/pages/partner.md:21`
-- [ ] Hinweis ersetzen, sobald erste echte Referenzen mit Einverständnis vorliegen · `src/content/pages/referenzen.md:13`
-- [ ] Frist für die Angebotserstellung vom Betreiber bestätigen · `src/content/pages/start.md:33`
-- [ ] Einzugsgebiet vom Betreiber bestätigen lassen · `src/content/pages/start.md:42`
-- [ ] Gründungsjahr und Gründungsgeschichte vom Betreiber · `src/content/pages/ueber-uns.md:9`
-- [ ] Partnerbetriebe namentlich nennen, sofern gewünscht und abgestimmt · `src/content/pages/ueber-uns.md:17`
-- [ ] Qualifikationsnachweise der Gründer (Abschlüsse, Prüfscheine) mit genauer Bezeichnung, geprüft durch legal-compliance und Betreiber · `src/content/pages/ueber-uns.md:21`
-- [ ] Anfahrtszeit und Entfernung ab Firmensitz, sobald die Adresse feststeht · `src/content/regionen/bad-kissingen.md:6`
-- [ ] konkrete Vorgaben der Stadt und der Denkmalbehörde (Kern- und Pufferzone, Gestaltungsregeln) recherchieren, bevor Aussagen zu Genehmigungen erfolgen · `src/content/regionen/bad-kissingen.md:14`
-- [ ] Erfahrungen des Betreibers mit Kurstadt-Bestand, etwa Wohnungen in repräsentativen Altbauten · `src/content/regionen/bad-kissingen.md:17`
-- [ ] Anfahrtszeit und Entfernung ab Firmensitz, sobald die Adresse feststeht · `src/content/regionen/bergrheinfeld.md:6`
-- [ ] Beobachtungen des Betreibers zum Gebäudebestand in Bergrheinfeld (Siedlungshäuser, Altbestand), Netzbetreiber der Gemeinde · `src/content/regionen/bergrheinfeld.md:14`
-- [ ] Erfahrungswerte zu Baujahren und typischen Befunden in Bergrheinfeld, vom Betreiber · `src/content/regionen/bergrheinfeld.md:17`
-- [ ] Anfahrtszeit und Entfernung ab Firmensitz, sobald die Adresse feststeht · `src/content/regionen/gerolzhofen.md:6`
-- [ ] Auskunft der Denkmalbehörde zu Anforderungen im Altstadt-Ensemble einholen; Hinweis, ob die Stadt einen Gestaltungsleitfaden für die Altstadt anwendet · `src/content/regionen/gerolzhofen.md:14`
-- [ ] Erfahrungen des Betreibers zu Altstadt-Bestand in Gerolzhofen · `src/content/regionen/gerolzhofen.md:17`
-- [ ] Anfahrtszeit und Entfernung ab Firmensitz, sobald die Adresse feststeht · `src/content/regionen/gochsheim.md:6`
-- [ ] Erfahrungswerte oder Beobachtungen zu Gebäudebestand in Gochsheim, vom Betreiber · `src/content/regionen/gochsheim.md:17`
-- [ ] Anfahrtszeit und Entfernung ab Firmensitz, sobald die Adresse feststeht · `src/content/regionen/grafenrheinfeld.md:6`
-- [ ] konkrete Beobachtungen zum Bestand vor Ort, vom Betreiber; zuständiger Netzbetreiber für Grafenrheinfeld · `src/content/regionen/grafenrheinfeld.md:14`
-- [ ] Anfahrtszeit und Entfernung ab Firmensitz, sobald die Adresse feststeht · `src/content/regionen/hassfurt.md:6`
-- [ ] Erfahrungen des Betreibers mit Fachwerk- und Altbaubestand in Haßfurt · `src/content/regionen/hassfurt.md:14`
-- [ ] Hinweis nach Rücksprache mit der Denkmalbehörde · `src/content/regionen/hassfurt.md:17`
-- [ ] Anfahrtszeit und Entfernung ab Firmensitz, sobald die Adresse feststeht · `src/content/regionen/niederwerrn.md:6`
-- [ ] Beobachtungen des Betreibers zum Bestand in Niederwerrn und Oberwerrn · `src/content/regionen/niederwerrn.md:14`
-- [ ] Auszug der Bayerischen Denkmalliste für Niederwerrn auswerten, bevor Aussagen zu einzelnen Gebäuden erfolgen · `src/content/regionen/niederwerrn.md:17`
-- [ ] Anfahrtszeit und Entfernung ab Firmensitz, sobald die Adresse feststeht · `src/content/regionen/schweinfurt.md:6`
-- [ ] Erfahrungswerte RAUMSTROM zu typischen Baujahren und Befunden in Schweinfurt, vom Betreiber · `src/content/regionen/schweinfurt.md:14`
-- [ ] Bezug zu konkreten Quartieren erst nach Prüfung, ob RAUMSTROM dort tätig ist · `src/content/regionen/schweinfurt.md:17`
-- [ ] Anmeldeverfahren und Unterlagen der Stadtwerke Schweinfurt für Wallboxen am Primärdokument prüfen · `src/content/regionen/schweinfurt.md:20`
-- [ ] Anfahrtszeit und Entfernung ab Firmensitz, sobald die Adresse feststeht · `src/content/regionen/werneck.md:6`
-- [ ] Erfahrungen des Betreibers mit Bestand im Ortskern und in den Ortsteilen von Werneck · `src/content/regionen/werneck.md:14`
-- [ ] Hinweis zu Denkmalschutz nur nach Rücksprache mit Fachstelle (Landratsamt, Denkmalamt) · `src/content/regionen/werneck.md:17`
-
-## Bei Aktivierung offen (11)
+## Bei Aktivierung offen (5)
 
 Diese Inhalte sind ausgeblendet und blockieren den Launch nicht. Vor dem Einschalten des Schalters (`src/content/settings/features.yaml`) erledigen.
 
-### Ratgeber (`ratgeber_anzeigen`, 5)
+### Ratgeber (`ratgeber_anzeigen`, 3)
 
-- [ ] Nachweis der Prüfbefugnis (Ausbildung, Prüfschein, Aussteller) benennen, Formulierung vom Betreiber und der Handwerkskammer bestätigen lassen · `src/content/ratgeber/dguv-v3-ladepunkte-pruefen.md:39`
-- [ ] Vorgehen von RAUMSTROM bei Asbestverdacht (Gutachter, Entsorgung, Zuständigkeit) vom Betreiber festlegen und rechtlich prüfen lassen · `src/content/ratgeber/hinter-der-wand-altbau.md:39`
-- [ ] zuständige Netzbetreiber für Schweinfurt und die Orte des Einzugsgebiets recherchieren und Anmeldeverfahren (Portal, Formular) je Netzbetreiber eintragen · `src/content/ratgeber/wallbox-anmelden-netzbetreiber.md:33`
-- [ ] Leistungsgrenze, Pflichten und Entgeltvorteile nach aktueller Festlegung der Bundesnetzagentur am Primärdokument prüfen · `src/content/ratgeber/wallbox-anmelden-netzbetreiber.md:38`
-- [ ] aktuelle Fördermöglichkeiten recherchieren, siehe Leistungsseite Wallbox · `src/content/ratgeber/wallbox-anmelden-netzbetreiber.md:44`
+- [ ] genaue Bezeichnung des TÜV-Prüfscheins · `src/content/ratgeber/dguv-v3-ladepunkte-pruefen.md:38`
+- [ ] Leistungsgrenze, Pflichten und Entgeltvorteile nach aktueller Festlegung der Bundesnetzagentur am Primärdokument prüfen · `src/content/ratgeber/wallbox-anmelden-netzbetreiber.md:37`
+- [ ] aktuelle Fördermöglichkeiten recherchieren, siehe Leistungsseite Wallbox · `src/content/ratgeber/wallbox-anmelden-netzbetreiber.md:43`
 
 ### Referenzen (`referenzen_anzeigen`, 2)
 
 - [ ] Ort, sobald ein echtes Projekt vorliegt · `src/content/referenzen/beispiel-altbauwohnung.md:3`
 - [ ] Ort, sobald ein echtes Projekt vorliegt · `src/content/referenzen/beispiel-wallbox-stellplatz.md:3`
-
-### Team (`team_anzeigen`, 4)
-
-- [ ] persönlicher Kurztext, Werdegang ohne Nennung früherer oder aktueller Arbeitgeber, vom Betreiber · `src/content/team/christian-maul.yaml:3`
-- [ ] Alternativtext zum Foto, sobald ein Foto vorliegt · `src/content/team/christian-maul.yaml:4`
-- [ ] genaue Abschlussbezeichnung und Bezeichnung des Prüfscheins mit Aussteller, vom Betreiber und legal-compliance bestätigen lassen · `src/content/team/jernar-kassimov.yaml:3`
-- [ ] Alternativtext zum Foto, sobald ein Foto vorliegt · `src/content/team/jernar-kassimov.yaml:4`

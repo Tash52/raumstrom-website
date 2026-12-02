@@ -18,7 +18,7 @@ abschnitte:
   - id: hinweis
     label: Hinweis
     titel: Was der Planer nicht ist
-    text: Der Raumplaner ist ein Gestaltungs- und Kommunikationswerkzeug. Seine Ergebnisse sind eine unverbindliche Visualisierung, Maße ohne Gewähr, und kein Angebot. Die Elektro-Stückliste und die Zonenhinweise sind eine Orientierung für das Gespräch, keine Elektroplanung und kein Ersatz für Aufmaß und Prüfung vor Ort. Die Ausführungsplanung erfolgt nach der Besichtigung, die Elektroinstallation übernimmt unser Meister-Partnerbetrieb. Ihr Projekt bleibt in Ihrem Browser, bis Sie es absenden. Hinweise zum Umgang mit Ihren Daten finden Sie in der Datenschutzerklärung.
+    text: Der Raumplaner ist ein Gestaltungs- und Kommunikationswerkzeug. Seine Ergebnisse sind eine unverbindliche Visualisierung, Maße ohne Gewähr, und kein Angebot. Die Elektro-Stückliste und die Zonenhinweise sind eine Orientierung für das Gespräch, keine Elektroplanung und kein Ersatz für Aufmaß und Prüfung vor Ort. Die Ausführungsplanung erfolgt nach der Besichtigung, die Elektroinstallation führen wir selbst aus. Ihr Projekt bleibt in Ihrem Browser, bis Sie es absenden. Hinweise zum Umgang mit Ihren Daten finden Sie in der Datenschutzerklärung.
 entwurf: false
 ---
 

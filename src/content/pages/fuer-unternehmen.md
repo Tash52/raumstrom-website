@@ -12,17 +12,17 @@ abschnitte:
     titel: Was wir für Unternehmen und Verwaltungen koordinieren
     text: |-
       - **Renovierung nach Mieterwechsel:** Wohnung zügig wieder vermietbar machen
-      - **Ladepunkte für Unternehmen:** Planung, Netzanschluss-Abstimmung und Installation
+      - **Ladepunkte für Unternehmen:** Planung, Netzanschluss-Abstimmung und Elektroinstallation durch RAUMSTROM
       - **Prüfservice DGUV V3:** wiederkehrende Prüfung von Ladesäulen, Wallboxen und Ladekabeln mit Dokumentation
       - **Wartungsvertrag:** Prüfungen in festen Intervallen
   - id: zusammenarbeit
     label: Zusammenarbeit
     titel: Rahmenvereinbarung statt Einzelanfrage
-    text: "Bei mehreren Objekten oder wiederkehrenden Aufträgen stimmen wir Ansprechpartner, Terminfenster und Dokumentation einmalig ab. Details besprechen wir gern persönlich. [[PLATZHALTER: Konditionen und Reaktionszeiten für Rahmenvereinbarungen nur nach Freigabe durch den Betreiber]]"
+    text: "Bei mehreren Objekten oder wiederkehrenden Aufträgen stimmen wir Ansprechpartner, Terminfenster und Dokumentation einmalig ab. Konditionen und Reaktionszeiten nennen wir auf Anfrage."
   - id: partner-hinweis
     label: Wer führt aus?
     titel: Ausführung transparent benannt
-    text: Den Prüfservice DGUV V3, Trockenbau, Bodenbeläge (Vinyl, Laminat, Teppich) sowie Demontage führen wir selbst aus. Elektroinstallation, Wallbox-Installation, Zählerschrank, Sanitär und Heizung, Parkett, Fliesen, Putz und Malerarbeiten übernehmen unsere Meister-Partnerbetriebe unter unserer Koordination.
+    text: Den Prüfservice DGUV V3, Elektroinstallation, Wallbox-Installation, Zählerschrank und Unterverteilung, Trockenbau, Bodenbeläge (Vinyl, Laminat, Teppich) sowie Demontage führen wir selbst aus. Sanitär und Heizung, Parkett, Fliesen, Putz und Malerarbeiten übernehmen unsere Meister-Partnerbetriebe. Für diese Gewerke schließen Sie den Vertrag direkt mit dem jeweiligen Partnerbetrieb; RAUMSTROM koordiniert und erhält dafür eine Provision vom Partnerbetrieb.
 entwurf: false
 ---
 

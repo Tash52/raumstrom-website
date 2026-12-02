@@ -2,7 +2,6 @@
 titel: Wohnung gekauft, in welcher Reihenfolge renovieren?
 meta_title: "Wohnung renovieren: Die richtige Reihenfolge"
 meta_description: "Wohnung gekauft? Diese Reihenfolge vermeidet Doppelarbeit: Bestand prüfen, Rückbau, Elektrik, Trockenbau, Putz, Fliesen, Boden, Malerarbeiten."
-autor: christian-maul
 leistungen:
   - komplettrenovierung
   - wohnung-bezugsfertig
@@ -22,11 +21,11 @@ entwurf: true
 Wer eine Wohnung gekauft hat, renoviert am besten von grob nach fein: zuerst Bestand prüfen, dann Rückbau und Leitungen, danach Trockenbau und Putz, Fliesen, Boden und zuletzt die Malerarbeiten. Diese Reihenfolge verhindert, dass fertige Flächen für spätere Arbeiten wieder geöffnet oder beschädigt werden.
 
 ## Schritt 1: Bestand klären, bevor Sie planen
-Lassen Sie sich Zählerschrank, Leitungen, Wandaufbau und Feuchtestellen ansehen. Bei Gebäuden aus der Zeit vor 1993 gehört die Frage nach möglichem Asbest in Putz, Spachtel und Fliesenkleber dazu. Erst danach lassen sich Umfang, Reihenfolge und Zeitbedarf sinnvoll festlegen. Mehr dazu lesen Sie in unserem Beitrag [Was hinter der Wand im Altbau steckt](/ratgeber/hinter-der-wand-altbau/).
+Lassen Sie sich Zählerschrank, Leitungen, Wandaufbau und Feuchtestellen ansehen. Bei Gebäuden aus der Zeit vor 1993 gehört die Frage nach möglichem Asbest in Putz, Spachtel und Fliesenkleber dazu. Bei Verdacht stoppen die Arbeiten an der Stelle, ein Gutachter nimmt die Probe, und eine Sanierung führt nur eine zugelassene Fachfirma nach TRGS 519 aus; wir koordinieren das. Erst danach lassen sich Umfang, Reihenfolge und Zeitbedarf sinnvoll festlegen. Mehr dazu lesen Sie in unserem Beitrag [Was hinter der Wand im Altbau steckt](/ratgeber/hinter-der-wand-altbau/).
 
 ## Schritt 2: Rückbau und Rohinstallation
 - **Demontage und Entkernung:** alte Beläge, Wandbekleidungen und nicht mehr benötigte Einbauten entfernen. Das führen wir selbst aus.
-- **Elektrik:** Leitungen, Unterverteilung und gegebenenfalls Zählerschrank erneuern, solange Wände und Decken offen sind. Das führt unser Meister-Partnerbetrieb aus.
+- **Elektrik:** Leitungen, Unterverteilung und gegebenenfalls Zählerschrank erneuern, solange Wände und Decken offen sind. Das führen wir selbst aus.
 - **Weitere Rohinstallation** wie Wasser und Heizung gehört ebenfalls in diese Phase. Sanitär- und Heizungsinstallation führt unser Meister-Partnerbetrieb aus, wir koordinieren sie mit Elektrik und Trockenbau.
 
 ## Schritt 3: Trockenbau und Putz

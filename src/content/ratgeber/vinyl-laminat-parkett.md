@@ -2,7 +2,6 @@
 titel: Vinyl, Laminat oder Parkett?
 meta_title: Vinyl, Laminat oder Parkett? Der Vergleich
 meta_description: "Vinylboden, Laminat und Parkett im Vergleich: Aufbau, Feuchtigkeit, Fußbodenheizung, Pflege und Untergrund. So entscheiden Sie je nach Raum."
-autor: christian-maul
 leistungen:
   - boden
 quellen:

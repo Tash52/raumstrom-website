@@ -1,16 +1,16 @@
 ---
 titel: Kontakt
-meta_title: Kontakt und Anfrage | RAUMSTROM Schweinfurt
-meta_description: "Anfrage an RAUMSTROM senden, mit Fotos oder Raumskizze: Renovierung, Elektro-Modernisierung, Wallbox und Prüfservice in Schweinfurt und Umland."
+meta_title: Kontakt und Anfrage | RAUMSTROM Mainfranken
+meta_description: "Anfrage an RAUMSTROM senden, mit Fotos oder Raumskizze: Renovierung, Elektro-Modernisierung, Wallbox und Prüfservice in Mainfranken."
 abschnitte:
   - id: einleitung
     label: Einleitung
     titel: Schildern Sie uns Ihr Vorhaben
-    text: "Beschreiben Sie kurz, was Sie vorhaben, und hängen Sie gern Fotos oder Ihre Skizze aus dem Raumplaner an. Wir melden uns, um einen Besichtigungstermin zu vereinbaren. [[PLATZHALTER: Reaktionszeit nur nennen, wenn sie vom Betreiber zugesagt wird]]"
+    text: "Beschreiben Sie kurz, was Sie vorhaben, und hängen Sie gern Fotos oder Ihre Skizze aus dem Raumplaner an. Wir antworten in der Regel innerhalb von zwei Werktagen und vereinbaren mit Ihnen einen Besichtigungstermin."
   - id: einzugsgebiet
     label: Einzugsgebiet
     titel: Wo wir arbeiten
-    text: "Schweinfurt und Umland, unter anderem Gochsheim, Grafenrheinfeld, Bergrheinfeld, Niederwerrn, Werneck, Haßfurt, Gerolzhofen und Bad Kissingen. [[PLATZHALTER: Einzugsgebiet vom Betreiber bestätigen lassen]]"
+    text: "Wir arbeiten in ganz Mainfranken, von Bad Kissingen bis Würzburg, unter anderem in Schweinfurt, Würzburg, Kitzingen, Gochsheim, Grafenrheinfeld, Bergrheinfeld, Niederwerrn, Werneck, Haßfurt, Gerolzhofen und Bad Kissingen."
   - id: daten
     label: Datenschutz
     titel: Ihre Angaben
