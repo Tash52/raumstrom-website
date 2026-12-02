@@ -34,7 +34,7 @@ Pflege: `docs-writer`. Stand: Dezember 2026.
 - **Node.js**, Version 22.23.4 oder neuer (so steht es in `package.json` unter `engines`).
 - **Git** zum Speichern und Hochladen der Änderungen.
 - Einen Texteditor für die Rechtstexte, zum Beispiel Visual Studio Code oder den Editor Ihres Systems.
-- Die Adresse des Git-Repositorys: [[PLATZHALTER: Adresse des Git-Repositorys, vom Betreiber festzulegen]]
+- Zugang zum Git-Repository. Das Repository ist privat. Sie brauchen ein GitHub-Konto mit Zugriff. Die Adresse lautet `https://github.com/Tash52/raumstrom-website` (siehe Abschnitt 2.1).
 
 **Node.js prüfen.** Öffnen Sie ein Terminal. Unter Windows heißt es „PowerShell“ oder „Eingabeaufforderung“. Unter macOS heißt es „Terminal“. Geben Sie diesen Befehl ein:
 
@@ -56,11 +56,15 @@ git --version
 
 ### 2.1 Projekt herunterladen
 
+Das Repository ist privat. Sie melden sich dafür mit dem GitHub-Konto des Betreibers an.
+
 Wechseln Sie in den Ordner, in dem das Projekt liegen soll. Dann laden Sie es herunter:
 
 ```bash
-git clone [[PLATZHALTER: Adresse des Git-Repositorys]]
+git clone https://github.com/Tash52/raumstrom-website
 ```
+
+Beim ersten Mal fragt Git nach Ihrer Anmeldung bei GitHub. Geben Sie Ihren Benutzernamen ein. Ihr GitHub-Passwort wird dafür nicht mehr angenommen. Verwenden Sie stattdessen ein persönliches Zugangstoken (Token) von GitHub. Alternativ melden Sie sich über die Anmeldefunktion von **GitHub Desktop** an und klonen das Repository dort über **File > Clone repository**. Das Programm kümmert sich dann um die Anmeldung.
 
 Danach wechseln Sie in den neuen Ordner `raumstrom-website`:
 
@@ -89,11 +93,7 @@ Lassen Sie dieses Terminalfenster offen, solange Sie arbeiten. Im Terminal ersch
 
 Die Adresse `localhost` bedeutet: Die Seite läuft nur auf Ihrem eigenen Computer. Niemand sonst sieht sie. Die Bearbeitungsoberfläche gibt es nur in diesem Modus, im veröffentlichten Internetauftritt ist sie nicht erreichbar.
 
-Den Entwicklungsserver beenden Sie so: Bringen Sie das Terminal in den Vordergrund und geben Sie ein:
-
-```bash
-npx astro dev stop
-```
+Den Entwicklungsserver beenden Sie so: Klicken Sie in das Terminalfenster, in dem er läuft, und drücken Sie **Strg + C** (auf dem Mac **Control + C**). Danach ist der Server aus.
 
 ---
 
@@ -411,6 +411,8 @@ Alternativ können Sie die Änderungen über die Weboberfläche Ihres Git-Anbiet
 
 Die Veröffentlichung auf dem Server beschreibt `docs/DEPLOYMENT.md`. Dort stehen die Schritte für den Server: Abhängigkeiten installieren, den Produktions-Build erstellen und den Server starten. Der Produktions-Build bricht ab, solange `check:launch` offene Punkte meldet. Das ist die Sicherung gegen eine Veröffentlichung mit Platzhaltern.
 
+Ihre Änderungen gehen erst online, wenn die technische Person den neuen Stand auf dem Server übernimmt. Ein Push auf `main` ändert die Website nicht von allein. Die Schritte dafür stehen in `docs/DEPLOYMENT.md` im Abschnitt **„Neuen Stand ausrollen“**.
+
 Nach dem Start prüfen Sie die Website im Browser über die echte Domain. Achten Sie auf HTTPS. So sieht die Kontaktseite im lokalen Entwicklungsmodus aus:
 
 ![Kontaktseite der Website](img/anleitung/site-kontakt.webp)
@@ -423,7 +425,7 @@ Nach dem Start prüfen Sie die Website im Browser über die echte Domain. Achten
 |---|---|
 | `npm: command not found` | Node.js ist nicht installiert oder nicht im Pfad. Installieren Sie Node.js neu und öffnen Sie das Terminal neu. |
 | Keystatic zeigt eine leere Seite | Prüfen Sie, dass `npm run dev` läuft und die Adresse `http://localhost:4321/keystatic` lautet. |
-| Port 4321 ist belegt | Beenden Sie den alten Entwicklungsserver mit `npx astro dev stop` und starten Sie `npm run dev` neu. |
+| Port 4321 ist belegt | Beenden Sie den alten Entwicklungsserver im Terminal, in dem er läuft, mit Strg + C, und starten Sie `npm run dev` neu. |
 | Der Build bricht ab | Lesen Sie die Meldung. Sie nennt die Datei und den offenen Punkt. Lösen Sie den Punkt oder nutzen Sie den Staging-Build für eine Vorschau. |
 | Eine Seite fehlt | Prüfen Sie, ob der Eintrag noch auf Entwurf steht oder das zugehörige Feature-Flag aus ist. |
 

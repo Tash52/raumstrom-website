@@ -212,6 +212,95 @@ Ohne diese drei Einträge landen Anfragen aus dem Formular oft im Spam-Ordner.
   - Der Datenschutz-Abschnitt und die Rechtstexte müssen durch den Rechtstexte-Service oder einen Anwalt geprüft sein.
 - Hinweis: Eine Bedienoberfläche für die Erkennung gibt es noch nicht. Solange das so ist, bringt das Einschalten für Besucher nichts. Deshalb vorerst aus lassen.
 
+## Neuen Stand ausrollen
+
+Ein Push auf `main` ändert die Website auf dem Server nicht. Es gibt keinen automatischen Versand (der Workflow in `.github/workflows/ci.yml` prüft nur, er stellt nichts bereit). Der neue Stand kommt erst online, wenn Sie auf dem Server die Schritte unten ausführen.
+
+Vorher gilt:
+
+- Der Server ist im Projektordner, also dort, wo `compose.prod.yml` (mit Docker) bzw. `package.json` liegt.
+- Die Datei `.env` bleibt auf dem Server. Sie gehört nicht ins Git. Ohne `.env` startet der Container nicht (Compose liest sie beim Start).
+- Im Projektordner dürfen keine eigenen Änderungen liegen. Prüfen Sie das mit `git status`. Bei Änderungen fragen Sie zuerst die technische Person, statt `git pull` zu erzwingen.
+
+Die Befehle sind je nach Betriebsart verschieden. Wählen Sie den Abschnitt, der bei Ihnen gilt.
+
+### Variante A: mit Docker (Compose)
+
+1. Neuen Stand holen:
+
+   ```bash
+   git pull
+   ```
+
+2. Neues Image bauen. Der laufende Server bleibt dabei in Betrieb. Der Build bricht ab, solange der Launch-Check offene Punkte meldet. Dann läuft die alte Version weiter:
+
+   ```bash
+   docker compose -f compose.prod.yml build
+   ```
+
+3. Container mit dem neuen Image neu starten. Dabei gibt es nur einen kurzen Halt:
+
+   ```bash
+   docker compose -f compose.prod.yml up -d
+   ```
+
+4. Gesundheitsprüfung. Die Antwort muss `ok` lauten:
+
+   ```bash
+   curl -s http://127.0.0.1:8080/healthz
+   ```
+
+   Danach zeigt dieser Befehl den Status des Containers. Nach kurzer Zeit steht dort `(healthy)`:
+
+   ```bash
+   docker compose -f compose.prod.yml ps
+   ```
+
+5. Bei Fehlern die letzten Protokollzeilen ansehen:
+
+   ```bash
+   docker compose -f compose.prod.yml logs --tail 50
+   ```
+
+### Variante B: ohne Docker
+
+1. Neuen Stand holen:
+
+   ```bash
+   git pull
+   ```
+
+2. Abhängigkeiten installieren (mit den genauen Versionen aus `package.json`):
+
+   ```bash
+   npm ci
+   ```
+
+3. Produktions-Build erstellen. Der Build bricht ab, solange der Launch-Check offene Punkte meldet. Dann läuft die alte Version weiter:
+
+   ```bash
+   npm run build
+   ```
+
+4. Server neu starten. Beenden Sie zuerst den laufenden Server (im Terminal mit Strg + C, bzw. den Dienst über Ihren Systemdienst stoppen). Starten Sie ihn dann neu:
+
+   ```bash
+   npm start
+   ```
+
+5. Gesundheitsprüfung. Ersetzen Sie `8080` durch den Wert von `PORT` in `.env`, falls Sie einen anderen gesetzt haben:
+
+   ```bash
+   curl -s http://127.0.0.1:8080/healthz
+   ```
+
+   Die Antwort muss `ok` lauten.
+
+### Nach dem Ausrollen
+
+- Prüfen Sie die Website einmal im Browser über die echte Domain. Achten Sie auf HTTPS.
+- Stimmt etwas nicht, sichern Sie die Protokolle und informieren Sie die technische Person. Rollen Sie nicht eigenmächtig auf einen älteren Stand zurück, sonst weiß niemand mehr, welcher Stand läuft.
+
 ## Probleme und erste Hilfe
 
 | Was Sie sehen | Was zu tun ist |
