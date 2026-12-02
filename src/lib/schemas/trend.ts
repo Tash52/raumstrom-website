@@ -8,7 +8,7 @@ export const trendSchema = z
   .object({
     name: z.string().min(1),
     beschreibung: z.string().min(1),
-    /** ISO date; the site shows "Trends <saison>" from this date on. */
+    /** ISO date; from this date on the planner offers the package under "Ideenlos? Stilpakete <Saison>". */
     gueltig_ab: z.iso.date(),
     /** e.g. "2026/27" */
     saison: z.string().regex(/^\d{4}(\/\d{2})?$/),
