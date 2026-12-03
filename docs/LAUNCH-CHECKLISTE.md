@@ -50,7 +50,7 @@ Diese Punkte sind abgeschlossen. Sie brauchen nichts mehr zu tun.
   - Beide gemeinsam. Dann liegt rechtlich eine GbR vor.
 - [ ] **3. Firmendaten nach der Anmeldung eintragen** (Betreiber, Rechtsprüfung). In Keystatic unter **Firmendaten**:
   - **Rechtsform:** Bisher steht „GbR“ als Annahme. Bestätigen oder ändern Sie das.
-  - **Firmierung:** Der vollständige Name laut Gewerbeschein oder Gesellschaftsvertrag.
+  - **Name des Unternehmens (Impressum):** Der vollständige Name laut Gewerbeschein oder Gesellschaftsvertrag. So heißt das Feld in Keystatic.
   - **USt-IdNr. und W-IdNr.:** Nur eintragen, wenn Sie welche haben. Sonst leer lassen.
   - **Registereintrag:** Leer lassen, solange nichts im Register steht.
   - Ob Kleinunternehmerregelung oder Regelbesteuerung gilt, klären Sie mit Ihrem Steuerberater oder dem Finanzamt. Davon hängt ein Satz in den AGB ab (Punkt 13).
@@ -64,20 +64,25 @@ Diese Punkte sind abgeschlossen. Sie brauchen nichts mehr zu tun.
 - [ ] **11. Bezeichnung des TÜV-Prüfscheins eintragen** (Betreiber). Jernar Kassimov prüft Ladesäulen, Wallboxen und Ladekabel nach DGUV V3. Dafür hat er einen zusätzlichen Prüfschein vom TÜV. Die genaue Bezeichnung des Scheins fehlt noch. Sie steht in der Leistung „Prüfservice DGUV V3“ (`src/content/leistungen/pruefservice-ladesaeulen.md`, Zeile 30). Den Platzhalter ersetzen Sie in Keystatic.
 - [ ] **12. Partnerbetriebe finden** (Betreiber). Für Sanitär und Heizung, Parkett, Fliesen und Bad, Putz und Stuck sowie Malerarbeiten brauchen Sie Partner, bevor Sie Angebote abgeben. Die Website nennt die Partner nicht namentlich. Die Partner erscheinen erst im Angebot. Bei Partner-Gewerken schließt der Kunde den Vertrag direkt mit dem Partnerbetrieb. RAUMSTROM koordiniert und erhält dafür eine Provision vom Partnerbetrieb. Diese Provision muss die Rechtsprüfung transparent machen (Punkt 13).
 - [ ] **13. Rechtstexte prüfen lassen** (Rechtsprüfung). Beginnen Sie erst, wenn die Punkte 1 bis 12 erledigt sind. Die Rechtstexte hängen davon ab. Wählen Sie einen Rechtstexte-Service mit Abmahnschutz oder einen Anwalt. Die Prüfung umfasst:
-  - **Vertragsmodell:** Direktvertrag mit Partnerbetrieben und Provision. Die AGB (Abschnitt „Ausführung durch Meister-Partnerbetriebe“) und der Hinweis zur Provision müssen dazu passen.
+  - **Vertragsmodell:** Direktvertrag mit Partnerbetrieben und Provision. Die AGB (§ 4 „Eigene Leistungen und Meister-Partnerbetriebe“) und der Hinweis zur Provision müssen dazu passen.
   - **AGB:** Bindefrist für Angebote 14 Tage. Zahlungsziel 14 Tage. Bei Kleinunternehmerregelung den Satz nach § 19 UStG einsetzen (Punkt 3).
-  - **Impressum:** Verantwortliche Person (Punkt 10). Der Versicherungsabschnitt entfällt (Ihre Entscheidung). Die Rechtsprüfung setzt das im Text um.
+  - **Impressum:** Verantwortliche Person (Punkt 10). Der Versicherungsabschnitt entfällt (Ihre Entscheidung). Der Text ist dafür schon umgesetzt: Der Abschnitt erscheint nur, wenn Sie alle vier Versicherungsfelder ausfüllen. Die Rechtsprüfung prüft das.
   - **Datenschutz:** Name und Anschrift des Hosters (Punkt 8) und des Mail-Anbieters (Punkt 7). Speicherdauer der Zugriffsprotokolle 7 Tage. Löschfrist für Anfragen ohne Auftrag 3 Monate. Hinweis, dass Anfragen schon zur Kalkulation an Partnerbetriebe gehen. Anschrift und Website des BayLDA prüfen, sie waren am 18.11.2026 nicht geprüft.
-  - **Barrierefreiheit:** Ergebnis der Prüfung eintragen. Die Antwortfrist beträgt zwei Wochen.
-  - **Cookie-Einstellungen:** Schlüsselname des Planers prüfen.
+  - **Barrierefreiheit:** Das Ergebnis der Prüfung steht schon auf `/barrierefreiheit/`. Die Antwortfrist beträgt zwei Wochen. Zum Datum der Prüfung und zum Nachmessen siehe Punkt 19 in Abschnitt A.
+  - **Cookie-Einstellungen:** Die Namen der Einträge im Browser stehen schon auf `/cookie-einstellungen/` (Abgleich mit dem Code am 03.12.2026). Prüfen Sie sie mit den Entwicklerwerkzeugen Ihres Browsers, bevor die Seite online geht.
   - **Widerruf:** Belehrung und Muster-Widerrufsformular.
   - Danach entfernen Sie in jeder Datei unter `src/content/legal/` den Vermerk „ENTWURF“ und setzen `entwurf: false` im Kopf der Datei. Vorher bleibt der Vermerk stehen.
 - [ ] **14. Keine Platzhalter mehr in den Firmendaten** (Betreiber). `npm run check:launch` listet sie alle. Der Wert muss stimmen, nicht nur ausgefüllt sein.
+- [ ] **15. HWK-Betriebsnummer eintragen** (Betreiber). Die Nummer steht in der Eintragungsbestätigung der Handwerkskammer. In Keystatic unter **Firmendaten**, Bereich **Handwerk**, im Feld **Eintragung** ersetzen Sie den Platzhalter durch die Nummer. Der Launch-Check meldet den Platzhalter, bis er ersetzt ist.
+- [ ] **16. Berufsbezeichnung prüfen** (Betreiber, kein Launch-Punkt). Die Website nennt „Staatlich geprüfter Techniker, Fachrichtung Elektrotechnik (Jernar Kassimov)“. Vergleichen Sie den Wortlaut mit dem Abschlusszeugnis. Weicht er ab, ändern Sie das Feld **Berufsbezeichnung** unter **Firmendaten**, Bereich **Handwerk**, in Keystatic. Dieser Punkt blockiert den Launch nicht.
+- [ ] **17. Löschfrist bestätigen** (Betreiber, Rechtsprüfung). Der Datenschutztext sagt: Anfragen ohne Auftrag löschen wir spätestens drei Monate nach dem letzten Kontakt in dieser Sache. Bestätigen Sie, dass Sie so vorgehen. Wenn nicht, melden Sie das vor der Rechtsprüfung, damit der Text geändert wird.
+- [ ] **18. Vereinbarung mit Partnerbetrieben** (Betreiber, Rechtsprüfung). Die Website sagt, dass Anfragen schon zur Kalkulation an Partnerbetriebe gehen. Schließen Sie mit jedem Partnerbetrieb eine Vereinbarung zu Zweckbindung und Löschung der weitergegebenen Anfragen. Die Rechtsprüfung fragt danach.
+- [ ] **19. Barrierefreiheit nachmessen** (Technik). Die Prüfung stammt vom 02.12.2026. Seitdem kamen Seiten dazu, zum Beispiel die Regionen Würzburg und Kitzingen. Messen Sie vor dem Launch nach und passen Sie das Datum der Prüfung auf `/barrierefreiheit/` an.
 
 ## B. Inhalte und Rechtstexte (Restarbeiten)
 
 - [ ] **Testanfrage über das Formular** (Betreiber). Senden Sie einmal eine Anfrage über die Kontaktseite. Die Mail muss im Postfach `info@raumstrom.de` ankommen und darf nicht im Spam-Ordner landen. Das machen Sie nach dem Server-Start (Abschnitt C).
-- [ ] **Team und Referenzen später** (Betreiber). Das Team und die Referenzen bleiben zum Launch aus. Die Schalter dafür stehen in den Funktionen (Feature-Flags). Solange der Schalter für das Team nicht umgesetzt ist, zeigt die Seite „Über uns“ die beiden Teamkarten noch mit Illustrationen statt Fotos. Das Ausblenden setzt die Entwicklung vor dem Launch um.
+- [ ] **Team und Referenzen später** (Betreiber). Das Team und die Referenzen bleiben zum Launch aus. Die Schalter dafür stehen in den Funktionen (Feature-Flags). Der Schalter „Team auf „Über uns“ anzeigen“ ist umgesetzt. Ist er aus, zeigt „Über uns“ kein Team. Ist er an, erscheinen die Teamkarten, ohne Foto mit einer Illustration.
 - [ ] **Fachinhalte prüfen** (Rechtsprüfung). Die Ratgeber sind ausgeblendet. Die FAQ und Leistungsseiten enthalten Fachangaben zu Elektrotechnik, Prüfung und Fristen. Die Fassung ist bereits gekürzt. Prüfen Sie die Stellen, die bleiben, gegen die Primärquellen, bevor Sie sie veröffentlichen.
 
 ## C. Server und Technik
@@ -114,7 +119,7 @@ Diese Punkte sind abgeschlossen. Sie brauchen nichts mehr zu tun.
 
 ## D. Optional: Grundriss-Erkennung mit KI (Mistral)
 
-Die Funktion bleibt bis auf Weiteres aus. Sie schalten sie erst ein, wenn alle Punkte hier erledigt sind. Die Bedienoberfläche für die Erkennung wird gerade gebaut. Ohne sie bringt das Einschalten für Besucher nichts.
+Die Funktion bleibt bis auf Weiteres aus. Sie schalten sie erst ein, wenn alle Punkte hier erledigt sind. Die Bedienoberfläche ist fertig. Sie erscheint im Raumplaner nur, wenn der Schalter gesetzt und der Schlüssel auf dem Server eingetragen ist. Die Schritte zum Prüfen stehen in `docs/DEPLOYMENT.md`, Abschnitt 7.
 
 - [ ] **Mistral-Konto und AVV** (Betreiber, Rechtsprüfung). Schlüssel und Auftragsverarbeitungsvertrag mit Mistral besorgen. Die Verarbeitung findet in der EU statt. Das Modell `mistral-medium-2508` muss dort verfügbar sein.
 - [ ] **Datenschutz-Abschnitt ergänzen** (Rechtsprüfung). Der Abschnitt „Optionale KI-Grundriss-Analyse (Mistral AI)“ erscheint erst mit dem Schalter. Firma, Anschrift, Verarbeitungsort und Speicherdauer bei Mistral ergänzen und prüfen lassen.

@@ -132,7 +132,7 @@ So gehen Sie vor:
 Wichtige Regeln:
 
 - **Register:** Ist die Gesellschaft nicht im Register eingetragen, lassen Sie die drei Felder Registerart, Gericht und Nummer leer.
-- **Rechtsform, Firmierung, Steuer:** Diese Angaben tragen Sie nach der Gewerbeanmeldung ein. Die Rechtsform steht bisher als Annahme „GbR“. Bestätigen oder ändern Sie sie. Die Schritte stehen in `docs/LAUNCH-CHECKLISTE.md`, Abschnitt A.
+- **Rechtsform, Name des Unternehmens (Impressum), Steuer:** Diese Angaben tragen Sie nach der Gewerbeanmeldung ein. Die Rechtsform steht bisher als Annahme „GbR“. Bestätigen oder ändern Sie sie. Die Schritte stehen in `docs/LAUNCH-CHECKLISTE.md`, Abschnitt A.
 - **Handwerk, Installateurverzeichnis:** Setzen Sie das Kästchen „Eintrag ins Installateurverzeichnis … bestätigt“ erst, wenn der Eintrag beim Netzbetreiber vorliegt.
 - **Versicherung (optional):** Der Betreiber hat entschieden, im Impressum keine Versicherungsangabe zu machen. Lassen Sie dann alle vier Felder leer. Füllen Sie sie nur aus, dann alle vier.
 - **Verantwortlich nach § 18 Abs. 2 MStV:** Name und Anschrift der Person, die für die redaktionellen Inhalte verantwortlich ist.
@@ -155,10 +155,9 @@ Ein Kästchen mit Häkchen bedeutet: Die Funktion ist aktiv. Die Felder heißen:
 |---|---|
 | KI-Grundrissanalyse (Modus B) | Aktiviert die KI-Grundrisserkennung. Sie braucht zusätzlich einen Schlüssel auf dem Server. Ohne Schlüssel bleibt sie aus, auch wenn das Kästchen gesetzt ist. Die Schritte zum Einschalten stehen in `docs/DEPLOYMENT.md`, Abschnitt 7. |
 | Bewertungen anzeigen | Zeigt Bewertungen an. |
-| Referenzen anzeigen | Zeigt die Referenzen an. |
 | Referenzen anzeigen | Zeigt die Referenzen an. Zum Launch bleibt das Kästchen aus, weil es noch keine echten Referenzen gibt. |
 | Ratgeber anzeigen | Zeigt die Ratgeber an (siehe Abschnitt 8). Zum Launch bleibt das Kästchen aus. |
-| Team auf „Über uns“ anzeigen | Schaltet das Team auf der Seite „Über uns“ ein. Der Schalter ist angelegt. Die Website übernimmt ihn noch nicht. Das klärt die Entwicklung vor dem Launch. |
+| Team auf „Über uns“ anzeigen | Zeigt das Team auf der Seite „Über uns“. Ist das Kästchen aus, erscheint dort kein Team. Zum Launch bleibt es aus, weil es noch keine Fotos gibt. |
 | Consent-Manager aktiv | Schaltet die Einwilligungsverwaltung ein. |
 
 Setzen Sie ein Kästchen nur, wenn der Inhalt dazu geprüft ist.
@@ -202,7 +201,7 @@ Unter **FAQ** pflegen Sie die häufigen Fragen. Die Antwort beginnt mit der Kern
 
 Klicken Sie links auf **Team**.
 
-Zum Launch gibt es keine Fotos. Das Team bleibt dann ohne Foto. Der Schalter „Team auf „Über uns“ anzeigen“ (Abschnitt 4.2) ist angelegt. Die Website übernimmt ihn noch nicht. Das klärt die Entwicklung vor dem Launch.
+Zum Launch gibt es keine Fotos, und das Team entfällt auf der Seite „Über uns“. Der Schalter „Team auf „Über uns“ anzeigen“ (Abschnitt 4.2) bleibt dafür aus. Die Einträge bleiben erhalten. Wenn Sie das Team später zeigen, setzen Sie das Kästchen. Ohne Foto zeigt die Seite eine Illustration.
 
 ![Liste des Teams](img/anleitung/ks-team.webp)
 

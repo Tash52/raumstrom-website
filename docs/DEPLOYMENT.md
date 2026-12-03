@@ -256,8 +256,7 @@ Gehen Sie in dieser Reihenfolge vor. Vorher müssen der Mistral-Vertrag (AVV) un
 2. Schalter setzen: In Keystatic unter **Funktionen** das Kästchen **KI-Grundrissanalyse (Modus B)** setzen und **Save** klicken.
 3. Neuen Stand bauen und den Server neu starten. Dafür gilt der Abschnitt „Neuen Stand ausrollen“. Der Schalter wirkt erst nach dem neuen Build.
 4. Prüfen: Im Browser die Datenschutzerklärung öffnen. Dort erscheint der Abschnitt „Optionale KI-Grundriss-Analyse (Mistral AI)“.
-
-Die Bedienoberfläche für Besucher wird gerade gebaut. Schalten Sie die Funktion erst ein, wenn sie auf der Website sichtbar ist. Vorher bringt das Einschalten nichts.
+5. Im Raumplaner prüfen: Öffnen Sie `/raumplaner/` im Browser. Laden Sie einen Grundriss hoch und wechseln Sie zur Ansicht „2D-Plan“. Danach erscheint in der Seitenleiste der Bereich „Grundriss erkennen“ mit der Kennzeichnung „KI-Funktion“. Die Erkennung startet erst, wenn Sie den Maßstab festgelegt haben. Erscheint der Bereich nicht, prüfen Sie Schalter und Schlüssel.
 
 ### 7.2 Ausschalten
 
