@@ -29,3 +29,10 @@ Grundlage: `docs/BETREIBER-ANTWORTEN.md` (02.12.2026). Bereich: `src/content/*` 
 - **Würzburg/Kitzingen** nur über Websuche (Sekundärquellen), Quellen im Kommentar; vor Launch kurz gegenlesen.
 - `fuer-zuhause`/`leistungen` Metas nennen teils noch „Schweinfurt“ als Schwerpunkt (bewusst, SEO).
 - Keystatic-Schema: `team.foto_alt` ist optional, kein Konflikt.
+
+## Fix: Pauschalaussage „Meisterpflichtige Gewerke“ (Phase 10)
+- Befund legal-compliance: Satz falsch, seit Elektro eigenes Gewerk ist (Eintragung über staatlich geprüften Techniker, kein Meister).
+- Ersetzt durch: „Elektroarbeiten führen wir selbst aus. Sanitär und Heizung, Parkett, Fliesen, Putz und Stuck sowie Malerarbeiten übernehmen unsere festen Meister-Partnerbetriebe.“ (deckt sich mit `gewerke.yaml`, Impressum, AGB).
+- Stellen: pages/start.md (2x), leistungen.md, fuer-zuhause.md, fuer-unternehmen.md, leistungen/komplettrenovierung.md, ratgeber/renovierungsreihenfolge-wohnungskauf.md.
+- grep auf „meisterpflicht|zulassungspflicht“ in src/content (außer legal): keine weiteren Treffer. Übrige Gewerkeaussagen (FAQ, Über uns, Regionen) waren bereits konsistent.
+- Geprüft: scan:wording, check, test, build:staging, platzhalter.

@@ -6,7 +6,7 @@ abschnitte:
   - id: einstieg
     label: Hinter der Wand
     titel: Jede Renovierung beginnt bei der Elektrik
-    text: "RAUMSTROM renoviert Wohnungen, Häuser und Gewerbeflächen in Mainfranken und beginnt dort, wo man nicht hinsieht: in der Wand. Leitungen, Unterverteilung und Zählerschrank entscheiden, ob eine Renovierung lange hält. Wir planen, koordinieren und führen aus. Meisterpflichtige Gewerke übernehmen unsere festen Meister-Partnerbetriebe."
+    text: "RAUMSTROM renoviert Wohnungen, Häuser und Gewerbeflächen in Mainfranken und beginnt dort, wo man nicht hinsieht: in der Wand. Leitungen, Unterverteilung und Zählerschrank entscheiden, ob eine Renovierung lange hält. Wir planen, koordinieren und führen aus. Elektroarbeiten führen wir selbst aus. Sanitär und Heizung, Parkett, Fliesen, Putz und Stuck sowie Malerarbeiten übernehmen unsere festen Meister-Partnerbetriebe."
   - id: saeulen
     label: Drei Säulen
     titel: Modernisieren, Elektrifizieren, Sicher betreiben
@@ -31,7 +31,7 @@ abschnitte:
       1. **Anfrage.** Sie schildern uns Ihr Vorhaben, gern mit Fotos oder Ihrem Grundriss über das Kontaktformular.
       2. **Besichtigung.** Wir sehen uns die Räume vor Ort an, nehmen Maß und klären gemeinsam, was zu tun ist.
       3. **Angebot.** Sie erhalten in der Regel innerhalb von fünf Werktagen ein Angebot, das Leistungen und Ausführende klar benennt. Bei Partner-Gewerken liegt Ihnen das Angebot des Partnerbetriebs vor.
-      4. **Umsetzung.** Wir planen, koordinieren und führen aus. Meisterpflichtige Gewerke übernehmen unsere festen Meister-Partnerbetriebe. Zum Schluss folgen Abnahme und Übergabe.
+      4. **Umsetzung.** Wir planen, koordinieren und führen aus. Elektroarbeiten führen wir selbst aus. Sanitär und Heizung, Parkett, Fliesen, Putz und Stuck sowie Malerarbeiten übernehmen unsere festen Meister-Partnerbetriebe. Zum Schluss folgen Abnahme und Übergabe.
   - id: raumplaner-teaser
     label: Raumplaner
     titel: Räume vorab im 3D-Raumplaner gestalten und an uns senden
