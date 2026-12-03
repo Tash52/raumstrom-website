@@ -1,6 +1,6 @@
 # Offene Inhalte vor dem Launch
 
-Automatisch erzeugt mit `npm run platzhalter` am 2026-12-02. Nicht von Hand bearbeiten, sondern die genannte Datei ändern (am einfachsten per Keystatic: `npm run dev`, dann http://localhost:4321/keystatic) und den Befehl erneut ausführen.
+Automatisch erzeugt mit `npm run platzhalter` am 2026-12-03. Nicht von Hand bearbeiten, sondern die genannte Datei ändern (am einfachsten per Keystatic: `npm run dev`, dann http://localhost:4321/keystatic) und den Befehl erneut ausführen.
 
 `npm run check:launch` schlägt fehl, solange hier etwas offen ist (ausgenommen „Bei Aktivierung offen“).
 
@@ -11,27 +11,12 @@ Automatisch erzeugt mit `npm run platzhalter` am 2026-12-02. Nicht von Hand bear
 - [ ] Gewerke-Matrix: Ausführung eigen/partner je Gewerk (`src/content/settings/gewerke.yaml`)
 - [ ] Server-Secrets auf dem Server in `.env` gesetzt (Vorlage `.env.example`; `npm run check:launch` prüft sie)
 
-## Rechtliches (31)
+## Rechtliches (16)
 
-- [ ] Vertragsmodell festlegen: RAUMSTROM als Vertragspartner mit Meister-Partnerbetrieben als Nachunternehmer (dieser Entwurf) oder Direktvertrag zwischen Kunde und Partnerbetrieb; danach Abschnitt „Ausführung durch Meister-Partnerbetriebe“ anpassen · `src/content/legal/agb.md:11`
-- [ ] Bindefrist für Angebote, z. B. 30 Tage · `src/content/legal/agb.md:27`
-- [ ] Falls die Kleinunternehmerregelung nach § 19 UStG angewendet wird: „Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“ statt des vorstehenden Satzes · `src/content/legal/agb.md:55`
-- [ ] Zahlungsziel, z. B. 14 Tage · `src/content/legal/agb.md:67`
-- [ ] Ergebnis der Barrierefreiheitsprüfung vor Launch (a11y-perf-tester): z. B. „Die Website ist mit WCAG 2.2 Stufe AA weitgehend vereinbar. Geprüft am … mit automatischen Tests (axe-core) und manueller Prüfung per Tastatur und Screenreader.“ · `src/content/legal/barrierefreiheit.md:22`
-- [ ] Abgleich mit Planer-Agenten und a11y-Prüfung: Welche Teile sind nicht vollständig barrierefrei, und welche Alternative gibt es (z. B. Anfrage über das Kontaktformular mit Fotos und Maßen)? · `src/content/legal/barrierefreiheit.md:34`
-- [ ] Antwortfrist, z. B. fünf Werktagen · `src/content/legal/barrierefreiheit.md:40`
-- [ ] Abgleich mit Planer-Agenten: Schlüsselname · `src/content/legal/cookie-einstellungen.md:20`
-- [ ] Name und Anschrift des Hosters, Serverstandort Deutschland · `src/content/legal/datenschutz.md:36`
-- [ ] Speicherdauer der Server-Logfiles beim Hoster, z. B. 7 Tage · `src/content/legal/datenschutz.md:48`
-- [ ] beim Hoster klären, ob er oder ein vorgeschalteter Reverse-Proxy Zugriffsprotokolle führt; falls nein, die Absätze zu Logfiles und Speicherdauer anpassen · `src/content/legal/datenschutz.md:52`
-- [ ] Löschfrist für Anfragen ohne Auftrag, z. B. 6 Monate · `src/content/legal/datenschutz.md:78`
-- [ ] Name und Anschrift des SMTP-Anbieters und Serverstandort (EU); falls das Postfach, in dem Anfragen eingehen, bei einem anderen Anbieter liegt, auch diesen nennen · `src/content/legal/datenschutz.md:116`
-- [ ] Weitergabe an Partnerbetriebe bestätigen: erst nach Ihrer Zustimmung im Angebotsgespräch oder bereits bei der Kalkulation? Rechtliche Einordnung (eigene Verantwortliche, Auftragsverarbeitung) mit dem Rechtstexte-Service klären. · `src/content/legal/datenschutz.md:146`
-- [ ] Anschrift und Website des BayLDA aus der Behördenseite übernehmen (am 18.11.2026 nicht geprüft) · `src/content/legal/datenschutz.md:171`
-- [ ] Marker {{firma.versicherung.art}} ist leer: in einen Bedingungsblock (wenn … /wenn) setzen oder den Wert eintragen · `src/content/legal/impressum.md:83`
-- [ ] Marker {{firma.versicherung.versicherer}} ist leer: in einen Bedingungsblock (wenn … /wenn) setzen oder den Wert eintragen · `src/content/legal/impressum.md:84`
-- [ ] Marker {{firma.versicherung.anschrift}} ist leer: in einen Bedingungsblock (wenn … /wenn) setzen oder den Wert eintragen · `src/content/legal/impressum.md:84`
-- [ ] Marker {{firma.versicherung.geltungsraum}} ist leer: in einen Bedingungsblock (wenn … /wenn) setzen oder den Wert eintragen · `src/content/legal/impressum.md:85`
+- [ ] Falls die Kleinunternehmerregelung nach § 19 UStG angewendet wird: „Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“ statt des vorstehenden Satzes · `src/content/legal/agb.md:67`
+- [ ] Name und Anschrift des Hosters, Serverstandort Deutschland; dabei sicherstellen, dass Zugriffsprotokolle des Hosters bzw. eines vorgeschalteten Reverse-Proxys nach 7 Tagen gelöscht werden · `src/content/legal/datenschutz.md:39`
+- [ ] Name und Anschrift des SMTP-Anbieters und Serverstandort (EU); falls das Postfach, in dem Anfragen eingehen, bei einem anderen Anbieter liegt, auch diesen nennen · `src/content/legal/datenschutz.md:135`
+- [ ] Rechtsform nach der Gewerbeanmeldung (2027) bestätigen: GbR (so dieser Entwurf) oder Einzelunternehmen; bei Einzelunternehmen diesen Abschnitt nach dem Kommentar im Quelltext umstellen · `src/content/legal/impressum.md:19`
 - [ ] vollständiger Name der Gesellschaft laut Gesellschaftsvertrag · `src/content/settings/firma.yaml:6`
 - [ ] USt-IdNr. (DE + 9 Ziffern) oder leer lassen, falls nicht vorhanden · `src/content/settings/firma.yaml:29`
 - [ ] Wirtschafts-Identifikationsnummer oder leer lassen, falls noch nicht zugeteilt · `src/content/settings/firma.yaml:30`
