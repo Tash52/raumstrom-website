@@ -8,7 +8,9 @@
 // error state behind after the other one succeeded.
 // Rule: wait for a running proof, start verify() only if the widget is idle without a valid proof, never
 // while it is verifying (not even after the wait ran out), and share one run between callers (auto start
-// on first focus plus submit). Same rule as planner-export's src/islands/planner/absenden/altcha-nachweis.ts.
+// on first focus plus submit). This is the one shared helper for all forms with ALTCHA: contact form
+// (kontakt-formular.ts), planner submit (src/islands/planner/absenden/Absenden.tsx) and floor-plan AI
+// (src/islands/planner/ki/GrundrissKi.tsx); none of them keeps its own copy.
 // Pure TS without the widget import, so callers and unit tests do not load ALTCHA itself.
 
 /** The part of <altcha-widget> used here (AltchaElement in altcha-widget.ts fits). */

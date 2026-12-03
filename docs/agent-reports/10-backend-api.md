@@ -141,3 +141,15 @@ Anlass: `10-planner-geometry.md`, Abschnitt „Behobener Fehler beim Testen“ u
   - Einer davon könnte alle drei Stellen bedienen, Vorschlag: der hier, wegen des gemeinsamen Laufs und des Wartens auf `load`. Das entscheidet der Orchestrator.
 - **planner-geometry:** `altchaNachweis` in `GrundrissKi.tsx:24–42` ruft nach Ablauf der 30 s `verify()` auf, auch wenn noch geprüft wird. Damit bricht er den eigenen Lauf ab. Das widerspricht der vereinbarten Regel.
 - **architect (optional):** In CLAUDE.md, Zeile Kontakt-API, den Helper `altcha-nachweis.ts` nennen.
+
+## Nachbesserung nach Abnahme (Befund K-1, qa-verifier)
+- `src/components/forms/altcha-nachweis.ts`, Kopfkommentar: Der Verweis auf die gelöschte Datei `src/islands/planner/absenden/altcha-nachweis.ts` ist entfernt. Der Kommentar nennt jetzt die heutigen Nutzer des gemeinsamen Helfers:
+  - `kontakt-formular.ts`
+  - `src/islands/planner/absenden/Absenden.tsx`
+  - `src/islands/planner/ki/GrundrissKi.tsx`
+  - Alle Pfade per grep geprüft.
+- Repo-weite Suche (ohne `docs/agent-reports/`, auch versteckte Ordner): Es gibt keinen weiteren veralteten Verweis. `tests/unit/export/absenden.test.ts:65` nennt den alten Pfad absichtlich, denn der Test prüft, dass die Datei fehlt (planner-export, korrekt).
+- Geprüft:
+  - `npm run check`: 0 Fehler, 0 Warnungen, 2 Hinweise in fremden Dateien
+  - `tests/unit/backend-api-altcha-nachweis.test.ts`: 10/10 grün
+  - `absenden.test.ts` und `planer-ki.test.ts`: 18/18 grün
