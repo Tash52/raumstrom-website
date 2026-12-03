@@ -11,17 +11,18 @@ Automatisch erzeugt mit `npm run platzhalter` am 2026-12-03. Nicht von Hand bear
 - [ ] Gewerke-Matrix: Ausführung eigen/partner je Gewerk (`src/content/settings/gewerke.yaml`)
 - [ ] Server-Secrets auf dem Server in `.env` gesetzt (Vorlage `.env.example`; `npm run check:launch` prüft sie)
 
-## Rechtliches (16)
+## Rechtliches (17)
 
 - [ ] Falls die Kleinunternehmerregelung nach § 19 UStG angewendet wird: „Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“ statt des vorstehenden Satzes · `src/content/legal/agb.md:67`
 - [ ] Name und Anschrift des Hosters, Serverstandort Deutschland; dabei sicherstellen, dass Zugriffsprotokolle des Hosters bzw. eines vorgeschalteten Reverse-Proxys nach 7 Tagen gelöscht werden · `src/content/legal/datenschutz.md:39`
 - [ ] Name und Anschrift des SMTP-Anbieters und Serverstandort (EU); falls das Postfach, in dem Anfragen eingehen, bei einem anderen Anbieter liegt, auch diesen nennen · `src/content/legal/datenschutz.md:135`
 - [ ] Rechtsform nach der Gewerbeanmeldung (2027) bestätigen: GbR (so dieser Entwurf) oder Einzelunternehmen; bei Einzelunternehmen diesen Abschnitt nach dem Kommentar im Quelltext umstellen · `src/content/legal/impressum.md:19`
-- [ ] vollständiger Name der Gesellschaft laut Gesellschaftsvertrag · `src/content/settings/firma.yaml:6`
+- [ ] Name des Unternehmens: bei GbR Name der Gesellschaft mit Zusatz GbR, bei Einzelunternehmen Vor- und Nachname des Inhabers (ggf. mit Zusatz RAUMSTROM) · `src/content/settings/firma.yaml:6`
 - [ ] USt-IdNr. (DE + 9 Ziffern) oder leer lassen, falls nicht vorhanden · `src/content/settings/firma.yaml:29`
 - [ ] Wirtschafts-Identifikationsnummer oder leer lassen, falls noch nicht zugeteilt · `src/content/settings/firma.yaml:30`
-- [ ] Verantwortlich für redaktionelle Inhalte nach § 18 Abs. 2 MStV · `src/content/settings/firma.yaml:48`
-- [ ] Anschrift der verantwortlichen Person · `src/content/settings/firma.yaml:49`
+- [ ] Betriebsnummer laut Eintragungsbestätigung der HWK · `src/content/settings/firma.yaml:35`
+- [ ] Verantwortlich für redaktionelle Inhalte nach § 18 Abs. 2 MStV · `src/content/settings/firma.yaml:49`
+- [ ] Anschrift der verantwortlichen Person · `src/content/settings/firma.yaml:50`
 - [ ] Entwurf: vor Veröffentlichung durch Rechtstexte-Service oder Anwalt prüfen lassen · `src/content/legal/impressum.md`
 - [ ] Entwurf: vor Veröffentlichung durch Rechtstexte-Service oder Anwalt prüfen lassen · `src/content/legal/datenschutz.md`
 - [ ] Entwurf: vor Veröffentlichung durch Rechtstexte-Service oder Anwalt prüfen lassen · `src/content/legal/agb.md`

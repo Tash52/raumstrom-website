@@ -106,3 +106,35 @@ Grundlage: `docs/BETREIBER-ANTWORTEN.md` (02.12.2026). Nicht committet (Hauptche
   - Styleguide-Beispiele mit `elektroinstallation`/`zaehlerschrank` zeigen jetzt keinen Partner-Hinweis mehr.
 - **content-writer:** Platzhalter „Einzugsgebiet vom Betreiber bestätigen“ in `faq/einzugsgebiet.yaml`, `pages/kontakt.md` und `pages/start.md` sind jetzt erledigt. Regionalseiten für Würzburg und Kitzingen anlegen.
 - **seo-specialist / page-builder (optional):** Ratgeber ohne Autor zeigen keine Zeile „Redaktion RAUMSTROM“. Die Daten funktionieren, sichtbar ist nur nichts.
+
+## Nachtrag (Abschluss Phase 10, 03.12.2026)
+
+Grundlage: `10-legal-compliance.md` (Empfehlung `firma.yaml`), `10-backend-api.md` und `10-planner-geometry.md` (Offen), `10-page-builder.md`. Nicht committet (Hauptcheckout).
+
+### Geändert
+- `src/content/settings/firma.yaml`
+  - `handwerk.eintragung`: „Handwerksrolle der Handwerkskammer für Unterfranken, Elektrotechniker-Handwerk (zulassungspflichtig, Anlage A Nr. 25 HwO), Betriebsnummer [[PLATZHALTER: Betriebsnummer laut Eintragungsbestätigung der HWK]]“. Der Wert steht in Anführungszeichen, weil „: “ im Platzhalter sonst das YAML bricht.
+  - Nr. 25 geprüft: Anlage A HwO auf gesetze-im-internet.de, abgerufen 03.12.2026 (Fundstelle BGBl. I 2020, 142–143). Dort steht „25 Elektrotechniker“, die Nummer stimmt. (Nr. 26 ist Elektromaschinenbauer.)
+  - `handwerk.berufsbezeichnung`: „Staatlich geprüfter Techniker, Fachrichtung Elektrotechnik (Jernar Kassimov)“. Der Wortlaut laut Zeugnis bleibt beim Betreiber offen. Das steht als YAML-Kommentar und, dauerhaft, in der Keystatic-Beschreibung des Feldes. Kein Platzhalter: der Wert blockiert den Launch nicht.
+  - `firmierung`: neutraler Platzhalter „Name des Unternehmens: bei GbR Name der Gesellschaft mit Zusatz GbR, bei Einzelunternehmen Vor- und Nachname des Inhabers (ggf. mit Zusatz RAUMSTROM)“.
+- `keystatic.config.ts`: Feld `firmierung` heißt jetzt „Name des Unternehmens (Impressum)“ und nennt beide Varianten. `eintragung` nennt die Betriebsnummer, `berufsbezeichnung` den Wortlaut laut Zeugnis. Grund: Keystatic schreibt YAML mit `js-yaml` `dump`, beim ersten Speichern entfallen alle Kommentare in `firma.yaml`. Der Betreiber trägt Anschrift und Telefon per Keystatic ein, die Kommentare sind dann weg.
+- `server/env.mjs`: Kommentar zu `MAIL_TO_STAGING` beschreibt die neue Regel (Staging-Build: gesetzter Wert hat Vorrang, auch vor einer echten Adresse; Produktion: immer ignoriert, einmal geloggt ohne Adresse, Platzhalter = 503; Modus beim Build festgelegt in `build-modus.ts`).
+- `tests/unit/production-build.test.ts`: neuer Regressionstest. Die Test-`.env` setzt `MAIL_TO_STAGING`; nach `GET /api/csrf` muss das Log „MAIL_TO_STAGING im Produktions-Build ignoriert“ enthalten, die Adresse nicht. Gegenprobe: Im Staging-Bundle (`dist/server`) fehlt die Log-Zeile (toter Code), der Test würde bei einem falsch eingesetzten Modus also rot.
+- `CLAUDE.md` (79 Zeilen): Empfängerregel (`empfaenger()`, `STAGING_BUILD` aus `build-modus.ts`); Grundriss-KI-Oberfläche (`src/islands/planner/ki/`, `ki-vorschlag.ts`, `data-planer-ki="an"`), „Oberfläche fehlt noch“ gestrichen; Weitergabe-Hinweis nur aus `weitergabe-hinweis.ts`; `/referenzen/` nur bei Schalter bzw. im Staging (`hauptnavigation(flag, STAGING)`). Die csrf-Klammer im Kontaktformular-Eintrag gekürzt.
+- `PLATZHALTER.md` neu erzeugt: Rechtliches 17 (neu: Betriebsnummer; Firmierung mit neuem Text).
+
+### Geprüft
+- `npm run scan:wording`: keine Treffer.
+- `npm run check`: 0 Fehler, 0 Warnungen (2 Hinweise, unverändert).
+- `npm test`: Vitest 60 Dateien, 776/776 grün; Hook-Test 7/7.
+- `npm run build:staging`: grün. Impressum im Build gelesen: Firmierung-Platzhalter, Eintragung mit Nr. 25 und Betriebsnummer-Platzhalter, Berufsbezeichnung mit Namen, „verliehen in Deutschland“.
+- `npm run check:launch`: rot wie erwartet, 32 offene Punkte, 0 Fehler, 5 ausgeblendet; meldet `[Platzhalter] Betriebsnummer laut Eintragungsbestätigung der HWK (src/content/settings/firma.yaml:35)`.
+
+### Optionen für den Betreiber (nicht umgesetzt)
+- Textfeld für den Namen des Netzbetreibers zum Installateurverzeichnis (der Impressum-Satz sagt zurzeit „eines Netzbetreibers“).
+- `redaktion` leer zulassen und den Impressum-Abschnitt an `features.ratgeber_anzeigen` binden; mit dem Rechtstexte-Prüfer abstimmen (§ 18 Abs. 2 MStV ungeprüft). Zurzeit blockieren die beiden `redaktion`-Platzhalter den Launch.
+
+### Offen (andere)
+- planner-export: `src/islands/planner/absenden/Absenden.tsx` nutzt `WEITERGABE_HINWEIS_PLANER` noch nicht (kein Treffer); Label-Kürzung laut legal-compliance ebenfalls offen.
+- backend-api / planner-export: ALTCHA-`verify()` ohne Abwarten eines laufenden Nachweises (`kontakt-formular.ts:61`, `Absenden.tsx:181`), siehe `10-planner-geometry.md`.
+- Betreiber: Wortlaut der Berufsbezeichnung laut Zeugnis, Betriebsnummer nach der Eintragung, Firmierung nach der Gewerbeanmeldung.

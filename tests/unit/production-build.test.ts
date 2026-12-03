@@ -13,6 +13,9 @@ const envFile = path.join(work, '.env');
 // Free port: parallel test runs (other worktrees) must not collide (QA finding B1).
 const PORT = freierPort();
 let server: ReturnType<typeof spawn> | undefined;
+// Server output (stdout + stderr), collected for the whole run.
+let log = '';
+const STAGING_EMPFAENGER = 'staging-empfang@raumstrom.test';
 
 beforeAll(async () => {
   const build = spawnSync(process.execPath, ['scripts/astro.mjs', 'build', '--outDir', out], { encoding: 'utf8', timeout: 180_000 });
@@ -29,6 +32,8 @@ beforeAll(async () => {
       'SMTP_USER=test',
       "SMTP_PASS='geheimes-passwort'",
       'MAIL_FROM=anfrage@raumstrom.de',
+      // Must be ignored by a production build (build-modus.ts, fixed at build time).
+      `MAIL_TO_STAGING=${STAGING_EMPFAENGER}`,
       'PORT=1', // overridden by the real environment below
     ].join('\n'),
   );
@@ -37,7 +42,6 @@ beforeAll(async () => {
     env: { PATH: process.env.PATH ?? '', RAUMSTROM_DIST: out, RAUMSTROM_ENV_FILE: envFile, PORT: String(PORT), RAUMSTROM_LAUF_ID: 'lauf-a' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
-  let log = '';
   await new Promise<void>((resolve, reject) => {
     const t = setTimeout(() => reject(new Error(`Server startet nicht: ${log}`)), 15_000);
     const on = (d: Buffer) => {
@@ -89,5 +93,14 @@ describe('Produktions-Build', () => {
   it('/styleguide/ liefert 404, Startseite 200', async () => {
     expect((await fetch(`http://127.0.0.1:${PORT}/styleguide/`)).status).toBe(404);
     expect((await fetch(`http://127.0.0.1:${PORT}/`)).status).toBe(200);
+  });
+
+  it('ignoriert MAIL_TO_STAGING (Modus beim Build eingesetzt, Log ohne Adresse)', async () => {
+    const res = await fetch(`http://127.0.0.1:${PORT}/api/csrf`, { headers: { Accept: 'application/json' } });
+    expect(res.status).toBe(200);
+    const meldung = '[api] konfiguration: MAIL_TO_STAGING im Produktions-Build ignoriert';
+    for (let i = 0; i < 50 && !log.includes(meldung); i++) await new Promise((r) => setTimeout(r, 20));
+    expect(log).toContain(meldung);
+    expect(log).not.toContain(STAGING_EMPFAENGER);
   });
 });

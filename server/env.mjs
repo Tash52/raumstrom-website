@@ -35,8 +35,10 @@ export const envSchema = z.object({
   /** Sender, always an address of the own domain. */
   MAIL_FROM: z.email({ error: 'keine gültige E-Mail-Adresse' }),
   /**
-   * Staging only: recipient while firma.kontakt.anfragen_empfaenger is still a placeholder
-   * (e.g. Mailpit in E2E). Ignored as soon as firma.yaml has a real address.
+   * Recipient override for staging (e.g. Mailpit in E2E, acceptance on a staging host). Staging build
+   * (`build:staging`, dev): a set value always wins over firma.kontakt.anfragen_empfaenger, even a real address.
+   * Production build: always ignored (logged once, without the address); a placeholder recipient means 503,
+   * no fallback. The mode is fixed at build time (src/lib/security/build-modus.ts), not by this variable.
    */
   MAIL_TO_STAGING: z.preprocess((v) => (v === '' ? undefined : v), z.email({ error: 'keine gültige E-Mail-Adresse' }).optional()),
   /** DKIM selector(s) of the mail provider, comma separated; only read by the launch check (SPF/DKIM/DMARC). */

@@ -38,7 +38,10 @@ export default config({
           options: ['GbR', 'e.K.', 'GmbH', 'UG (haftungsbeschränkt)', 'Einzelunternehmen'].map((v) => ({ label: v, value: v })),
           defaultValue: 'GbR',
         }),
-        firmierung: text('Name der Gesellschaft (Impressum)'),
+        firmierung: text(
+          'Name des Unternehmens (Impressum)',
+          `GbR: Name der Gesellschaft mit Zusatz GbR; Einzelunternehmen: Vor- und Nachname des Inhabers (ggf. mit Zusatz RAUMSTROM). ${PH}`,
+        ),
         claim: fields.text({ label: 'Claim' }),
         gesellschafter: fields.array(
           fields.object({
@@ -69,8 +72,11 @@ export default config({
           {
             kammer: fields.text({ label: 'Kammer' }),
             kammer_anschrift: text('Anschrift der Kammer'),
-            eintragung: text('Eintragung (leer = keine)'),
-            berufsbezeichnung: text('Berufsbezeichnung (leer = keine Angabe, nur bei reglementiertem Beruf)'),
+            eintragung: text('Eintragung (leer = keine)', `Mit Betriebsnummer laut Eintragungsbestätigung der HWK. ${PH}`),
+            berufsbezeichnung: text(
+              'Berufsbezeichnung (leer = keine Angabe, nur bei reglementiertem Beruf)',
+              'Wortlaut genau wie im Abschlusszeugnis, Inhaber der Bezeichnung in Klammern. Kein „Meister“.',
+            ),
             staat_verleihung: fields.text({ label: 'Staat der Verleihung' }),
             berufsrecht_url: fields.url({ label: 'Berufsrechtliche Regelungen (Link)' }),
             installateurverzeichnis_bestaetigt: fields.checkbox({

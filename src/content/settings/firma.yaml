@@ -3,7 +3,7 @@
 name: RAUMSTROM
 # Annahme bis zur Gewerbeanmeldung (2027) offen: Einzelunternehmen eines Gründers oder GbR beider (Betreiber 02.12.2026)
 rechtsform: GbR
-firmierung: "[[PLATZHALTER: vollständiger Name der Gesellschaft laut Gesellschaftsvertrag]]"
+firmierung: "[[PLATZHALTER: Name des Unternehmens: bei GbR Name der Gesellschaft mit Zusatz GbR, bei Einzelunternehmen Vor- und Nachname des Inhabers (ggf. mit Zusatz RAUMSTROM)]]"
 claim: Renoviert bis in die Leitung.
 gesellschafter:
   - name: Christian Maul
@@ -31,9 +31,10 @@ steuer:
 handwerk:
   kammer: Handwerkskammer für Unterfranken
   kammer_anschrift: Rennweg 3, 97070 Würzburg
-  # Vorschlag architect, Formulierung stimmt legal-compliance ab
-  eintragung: Handwerksrolle der Handwerkskammer für Unterfranken, Elektrotechniker-Handwerk (zulassungspflichtig, Anlage A HwO)
-  berufsbezeichnung: Staatlich geprüfter Techniker, Fachrichtung Elektrotechnik
+  # Formulierung legal-compliance (Phase 10); Anlage A Nr. 25 HwO „Elektrotechniker“, geprüft 03.12.2026 auf gesetze-im-internet.de
+  eintragung: "Handwerksrolle der Handwerkskammer für Unterfranken, Elektrotechniker-Handwerk (zulassungspflichtig, Anlage A Nr. 25 HwO), Betriebsnummer [[PLATZHALTER: Betriebsnummer laut Eintragungsbestätigung der HWK]]"
+  # Offen beim Betreiber: Wortlaut genau wie im Abschlusszeugnis übernehmen (je nach Land abweichend); Name in Klammern = Inhaber der Bezeichnung
+  berufsbezeichnung: Staatlich geprüfter Techniker, Fachrichtung Elektrotechnik (Jernar Kassimov)
   staat_verleihung: Deutschland
   berufsrecht_url: https://www.gesetze-im-internet.de/hwo/
   # § 13 Abs. 2 NAV: erst true, wenn der Eintrag ins Installateurverzeichnis eines Netzbetreibers vorliegt
