@@ -12,6 +12,7 @@ import TextBereich from '../base/TextBereich.astro';
 import TextFeld from '../base/TextFeld.astro';
 import KontaktDirekt from '../sections/KontaktDirekt.astro';
 import { getLeistungen } from '../sections/seiten.ts';
+import { WEITERGABE_HINWEIS } from './weitergabe-hinweis.ts';
 import { CSRF_URL, FELD, KONTAKT_ENDPOINT, LIMITS } from './kontakt-schnittstelle.ts';
 
 interface Props {
@@ -84,8 +85,12 @@ const mb = (b: number) => `${Math.round(b / 1024 / 1024)} MB`;
     </noscript>
   </div>
 
+  <p class="weitergabe" id="kontakt-weitergabe" data-weitergabe-hinweis>
+    {WEITERGABE_HINWEIS}{" "}<a class="textlink" href="/datenschutz/">Details in der Datenschutzerklärung</a>.
+  </p>
+
   <Checkbox name={FELD.einwilligung} value="ja" required>
-    Ich habe die <a class="textlink" href="/datenschutz/">Datenschutzerklärung</a> zur Kenntnis genommen. RAUMSTROM verwendet meine Angaben und Fotos nur zur Bearbeitung dieser Anfrage.
+    Ich habe die <a class="textlink" href="/datenschutz/">Datenschutzerklärung</a> zur Kenntnis genommen. RAUMSTROM verwendet meine Angaben und Fotos zur Bearbeitung dieser Anfrage.
   </Checkbox>
 
   <div class="aktionen">
@@ -133,6 +138,12 @@ const mb = (b: number) => `${Math.round(b / 1024 / 1024)} MB`;
     width: 1px;
     height: 1px;
     overflow: hidden;
+  }
+
+  .weitergabe {
+    max-width: 60ch;
+    color: var(--text-muted);
+    font-size: var(--step--1);
   }
 
   .aktionen {
