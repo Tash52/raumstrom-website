@@ -15,7 +15,7 @@ Stand: 02.12.2026. Diese Anleitung zeigt, was Sie nach der Einrichtung der Websi
 
 Die Firmendaten stehen zentral in `src/content/settings/firma.yaml`. Die Website liest Impressum, Fußzeile, Kontakt und die Angaben für Suchmaschinen (strukturierte Daten) ausschließlich daraus.
 
-- Ergänzen: Firmierung, Adresse, Telefonnummer im Format `+49…`, E-Mail-Adresse, Erreichbarkeit.
+- Ergänzen: Name des Unternehmens (Impressum), Adresse, Telefonnummer im Format `+49…`, E-Mail-Adresse, Erreichbarkeit.
 - Nach dem Ausfüllen den Launch-Check ausführen:
 
   ```bash
