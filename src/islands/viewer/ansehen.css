@@ -1,4 +1,8 @@
 /* Internal viewer /planer/ansehen/ (planner-export). */
+/* Reflow (WCAG 1.4.10, P10 follow-up): every grid here gets an explicit minmax(0, 1fr) column. An implicit
+   `auto` column grows to the widest min-content contribution, here the native file input (about 312 px
+   plus padding and border of the drop zone = 364 px), and the stage and its canvas follow, so the page
+   overflowed horizontally between 320 and 384 px. */
 .viewer-bereich {
   padding-block: var(--space-6) var(--space-8);
 }
@@ -6,6 +10,7 @@
   width: min(100% - 2 * var(--gutter), 96rem);
   margin-inline: auto;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 .viewer-container h1 {
@@ -16,10 +21,12 @@
 }
 .viewer {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 .viewer-ablage {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   padding: var(--space-5);
   border: 2px dashed var(--line-strong);
@@ -32,6 +39,14 @@
 }
 .viewer-ablage label {
   font-weight: var(--weight-ui);
+}
+/* the native file input keeps its intrinsic width otherwise and sticks out of the drop zone */
+.viewer-ablage input[type='file'] {
+  max-width: 100%;
+}
+/* the status repeats the file name, which may have no break opportunity */
+.viewer-status {
+  overflow-wrap: anywhere;
 }
 .viewer-knoepfe {
   display: flex;
@@ -61,6 +76,7 @@
 }
 .viewer-arbeit {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 @media (min-width: 60em) {
@@ -81,6 +97,7 @@
 }
 .viewer-info dl {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
 }
 .viewer-info dt {

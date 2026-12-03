@@ -147,3 +147,44 @@ Stand: 03.12.2026. Worktree-Branch `worktree-agent-ab41f4b6dc594171e`, vorher `c
 - **architect (CLAUDE.md):** In den Zeilen Kontakt-API und Planer-Export `src/components/forms/altcha-nachweis.ts` (`altchaNachweis`, `nachweisLaeuft`, `nachweisVorhanden`) als einzigen ALTCHA-Helfer für Kontakt, Planer und KI nennen.
 - **Frühere Punkte unter „Offen“ oben:** Der Punkt „backend-api“ ist erledigt. Der Punkt „planner-geometry“ gilt jetzt für den gemeinsamen Helfer (KI-Oberfläche, wird parallel umgestellt).
 - **Fehlende Funktion im gemeinsamen Helfer:** keine.
+
+## Nachbesserung nach Abnahme
+
+**Auftrag:** Nebenbefund aus `10-design-system.md`: `/planer/ansehen/` läuft bei 320–384 px horizontal über (WCAG 1.4.10 Reflow). Zusätzlich `/raumplaner/` bei 320 px prüfen.
+
+**Ursache (belegt, Messung mit festem Viewport ohne Geräteprofil):**
+- Alle Grids des Viewers (`.viewer-container`, `.viewer`, `.viewer-ablage`, `.viewer-arbeit`, `.viewer-info dl`) hatten keine Spaltenvorgabe. Die implizite `auto`-Spalte wächst auf den breitesten Min-Content-Beitrag.
+- Der breiteste Beitrag war das native Datei-Eingabefeld `#viewer-datei` mit 312 px. Mit Innenabstand und Rahmen der Ablage ergab das 364 px. Bühne, Canvas (`renderer.setSize` folgt `clientWidth`), Info-Spalte, `h1` und `.viewer-lead` wurden genauso breit.
+- Messwerte vorher: `scrollWidth` 384 bei 320 px, 385 bei 360 px, 387 bei 375 und 384 px. Ab 400 px passt die Spalte in den Seitenrand, deshalb kein Überlauf mehr.
+- Das Pixel-7-Profil zeigt den Fehler nicht, weil `innerWidth` dort mitwächst.
+
+**Änderung (`src/islands/viewer/ansehen.css`):**
+- Jedes Grid bekommt `grid-template-columns: minmax(0, 1fr)`. Die Desktop-Regel ab 60em (`minmax(0, 1fr) 20rem`) bleibt.
+- Das Datei-Eingabefeld bekommt `max-width: 100%`.
+- `.viewer-status` bekommt `overflow-wrap: anywhere`, weil der Status den Dateinamen wiederholt.
+- Markup, Skript und Seite sind unverändert.
+
+**Messung nachher** (Skript mit Playwright, Chromium 1243, `node server/server.mjs` aus `build:staging`, also mit CSP):
+- Viewer bei 320, 340, 360, 375, 384, 400 und 414 px, jeweils leer, mit Projekt-JSON aus dem Planer-Export und mit echtem GLB aus dem Absende-Ablauf: `scrollWidth` = `clientWidth` = `screen.width`. Kein Element ragt über den rechten Rand.
+- Desktop: 959 px einspaltig; 960 und 1280 px zweispaltig, Info-Spalte 320 px. Kein Überlauf.
+- `/raumplaner/` bei 320 und 375 px (Startbildschirm, Vorlage mit und ohne Tour, Ansicht, Absende-Dialog): kein Überlauf, schon vor der Änderung nicht. Kein Befund in meinen Dateien.
+  - Die Modusleiste `.gestalt-modi` ragt rechts hinaus. Sie ist aber ein gewollter eigener Scroll-Container (`overflow-x: auto`) und wirkt sich auf `scrollWidth` nicht aus.
+  - `div.cursor-ring` (motion-3d) steht nach dem Klick neben dem Viewport, ebenfalls ohne Einfluss auf `scrollWidth`.
+  - Beides liegt nicht in meinen Dateien und braucht keine Änderung.
+
+**Regressionstest (`tests/e2e/planer-export.spec.ts`):** „Viewer ohne horizontalen Überlauf bei 320–414 px, leer und mit geladener Datei (WCAG 1.4.10, P10)“.
+- Eigener Kontext je Breite: 320×640, 375×667 und 414×736, mit `isMobile: false`, `hasTouch: false` und `deviceScaleFactor: 1`. Ohne diese Angaben übernimmt `browser.newContext()` das Geräteprofil des Projekts. Der Test läuft nur im Projekt `chromium`.
+- Dateien aus den Fixtures (`minimalesProjekt`, `minimalesGlb` aus `tests/fixtures/backend-api/planer-dateien.ts`). Projektname und Dateiname sind lange Wörter ohne Trennstelle.
+- Geprüft wird jeweils leer, nach dem JSON und nach dem GLB:
+  - `scrollWidth` ≤ `clientWidth`;
+  - `scrollWidth` ≤ `screen.width`;
+  - der rechte Rand des Canvas liegt innerhalb von `clientWidth`;
+  - keine Fremd-Requests, keine CSP-Meldungen, keine Skriptfehler.
+- Gegenprobe mit dem alten CSS-Stand: rot („leer bei 320 px: scrollWidth ≤ clientWidth“, Expected ≤ 320, Received 384). Mit der Änderung grün.
+
+**Ergebnisse:**
+- `npm run build:staging`: grün.
+- `npm run check`: 0 Fehler, 0 Warnungen, 2 Hinweise (in fremden Dateien).
+- E2E mit `E2E_MAILPIT=emulator`, `planer-export.spec.ts` und `seo.spec.ts` (dort auch der noindex-Test des Viewers), chromium und mobile: 47 grün, 1 übersprungen (der neue Test im Projekt mobile, gewollt).
+
+**Offen:** nichts.

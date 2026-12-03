@@ -2,8 +2,9 @@
 // submit dialog up to "Was wird übertragen?" and sending (request body checked via page.route, plus one run
 // against the real POST /api/planner/submit up to the mail in Mailpit), field errors from the answer,
 // typing after an error report keeps the focus in the field, internal viewer /planer/ansehen/ with JSON
-// and GLB (oversized/foreign files and GLB bombs rejected before loading), room labels clear of
-// each other and of wall lengths at 390 px. Zero foreign requests, no CSP violations.
+// and GLB (oversized/foreign files and GLB bombs rejected before loading, no horizontal overflow at
+// 320–414 px), room labels clear of each other and of wall lengths at 390 px. Zero foreign requests,
+// no CSP violations.
 // The PDF summary is not uploaded (the server builds it); the browser offers it as a local download.
 // Screenshots for the report: E2E_SCREENSHOTS=1 writes docs/agent-reports/screenshots/6-planner-export-*.png.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -11,6 +12,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test, type APIRequestContext, type Page, type Request } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { MAILPIT_API, TEST_EMPFAENGER } from './mailpit/umgebung.ts';
+import { minimalesGlb, minimalesProjekt } from '../fixtures/backend-api/planer-dateien.ts';
 
 const SCREENSHOTS = process.env.E2E_SCREENSHOTS === '1';
 const ENTWURF = 'raumstrom-raumplaner-entwurf';
@@ -368,6 +370,45 @@ test.describe('Raumplaner: Export und Absenden', () => {
     expect(Date.now() - t, 'Tab reagiert').toBeLessThan(1000);
     expect(Date.now() - start, 'Ablehnung ohne Hängen').toBeLessThan(10_000);
     await pruefen();
+  });
+
+  test('Viewer ohne horizontalen Überlauf bei 320–414 px, leer und mit geladener Datei (WCAG 1.4.10, P10)', async ({ browser, baseURL }, info) => {
+    // Fixed viewports without a device profile: with isMobile the layout viewport grows with the content and
+    // hides the overflow (side finding in docs/agent-reports/10-design-system.md). Explicit options, because
+    // browser.newContext() inherits the project's device settings. One project is enough.
+    test.skip(info.project.name !== 'chromium', 'feste Viewports ohne Geräteprofil, ein Projekt genügt');
+    test.setTimeout(90_000);
+    const projekt = minimalesProjekt();
+    // long words without a break opportunity in the info list and the status line
+    projekt.name = 'Dachgeschosswohnungsrenovierungsplanungsentwurfsfassung';
+    const json = Buffer.from(JSON.stringify(projekt));
+    const dateiname = 'raumplan_dachgeschosswohnung_musterstrasse_entwurf_2026_12_03';
+    for (const viewport of [{ width: 320, height: 640 }, { width: 375, height: 667 }, { width: 414, height: 736 }]) {
+      const ctx = await browser.newContext({ viewport, isMobile: false, hasTouch: false, deviceScaleFactor: 1, baseURL });
+      const page = await ctx.newPage();
+      const pruefen = await beobachten(page, baseURL!);
+      const ohneUeberlauf = async (zustand: string) => {
+        const m = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth, screen: screen.width }));
+        expect(m.scroll, `${zustand} bei ${viewport.width} px: scrollWidth ≤ clientWidth`).toBeLessThanOrEqual(m.client);
+        expect(m.scroll, `${zustand} bei ${viewport.width} px: scrollWidth ≤ screen.width`).toBeLessThanOrEqual(m.screen);
+        // the 3D stage follows the column instead of widening it
+        const canvas = await page.locator('[data-viewer-buehne] canvas').boundingBox();
+        expect(canvas!.x + canvas!.width, `${zustand} bei ${viewport.width} px: Canvas`).toBeLessThanOrEqual(m.client);
+      };
+      await page.goto('/planer/ansehen/');
+      await expect(page.locator('[data-viewer]')).toHaveAttribute('data-viewer-zustand', 'leer');
+      await ohneUeberlauf('leer');
+      await page.setInputFiles('[data-viewer-datei]', { name: `${dateiname}.json`, mimeType: 'application/json', buffer: json });
+      await expect(page.locator('[data-viewer]')).toHaveAttribute('data-viewer-art', 'json');
+      await expect(page.locator('[data-viewer-info]')).toContainText(projekt.name);
+      await ohneUeberlauf('Projekt-JSON');
+      await page.setInputFiles('[data-viewer-datei]', { name: `${dateiname}.glb`, mimeType: 'model/gltf-binary', buffer: minimalesGlb() });
+      await expect(page.locator('[data-viewer]')).toHaveAttribute('data-viewer-art', 'glb');
+      await expect(page.locator('[data-viewer-status]')).toContainText(`${dateiname}.glb geöffnet`);
+      await ohneUeberlauf('GLB');
+      await pruefen();
+      await ctx.close();
+    }
   });
 
   test('Feldfehler aus der Server-Antwort erscheinen am Feld', async ({ page, baseURL }) => {
