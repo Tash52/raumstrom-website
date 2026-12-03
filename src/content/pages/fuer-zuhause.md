@@ -6,7 +6,7 @@ abschnitte:
   - id: antwort
     label: Kurz gesagt
     titel: Renovierung für Eigentümer, Käufer und Mieter
-    text: Sie haben eine Wohnung gekauft, wollen ein Bad erneuern oder Ihr Auto zu Hause laden? Wir koordinieren Ihr Vorhaben von der Planung bis zur Übergabe. Wir planen, koordinieren und führen aus. Meisterpflichtige Gewerke übernehmen unsere festen Meister-Partnerbetriebe.
+    text: Sie haben eine Wohnung gekauft, wollen ein Bad erneuern oder Ihr Auto zu Hause laden? Wir koordinieren Ihr Vorhaben von der Planung bis zur Übergabe. Wir planen, koordinieren und führen aus. Elektroarbeiten führen wir selbst aus. Sanitär und Heizung, Parkett, Fliesen, Putz und Stuck sowie Malerarbeiten übernehmen unsere festen Meister-Partnerbetriebe.
   - id: anlaesse
     label: Typische Anlässe
     titel: Womit Sie zu uns kommen

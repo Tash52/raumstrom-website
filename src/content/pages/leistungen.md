@@ -6,7 +6,7 @@ abschnitte:
   - id: antwort
     label: Kurz gesagt
     titel: Drei Säulen, elf Leistungen
-    text: RAUMSTROM bündelt Renovierung, Elektrifizierung und wiederkehrende Prüfung mit einem koordinierenden Ansprechpartner. Wir planen, koordinieren und führen aus. Meisterpflichtige Gewerke übernehmen unsere festen Meister-Partnerbetriebe.
+    text: RAUMSTROM bündelt Renovierung, Elektrifizierung und wiederkehrende Prüfung mit einem koordinierenden Ansprechpartner. Wir planen, koordinieren und führen aus. Elektroarbeiten führen wir selbst aus. Sanitär und Heizung, Parkett, Fliesen, Putz und Stuck sowie Malerarbeiten übernehmen unsere festen Meister-Partnerbetriebe.
   - id: modernisieren
     label: Säule 1
     titel: Modernisieren

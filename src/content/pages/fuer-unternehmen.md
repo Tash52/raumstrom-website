@@ -6,7 +6,7 @@ abschnitte:
   - id: antwort
     label: Kurz gesagt
     titel: Ein Ansprechpartner für Bestand, Ladeinfrastruktur und Prüfung
-    text: "Hausverwaltungen, Vermieter, Hotels, Autohäuser und Firmen mit E-Flotte erhalten von uns planbare Abläufe: Renovierung zwischen zwei Mietverhältnissen, Ladepunkte für Parkplatz oder Tiefgarage und wiederkehrende Prüfungen. Wir planen, koordinieren und führen aus. Meisterpflichtige Gewerke übernehmen unsere festen Meister-Partnerbetriebe."
+    text: "Hausverwaltungen, Vermieter, Hotels, Autohäuser und Firmen mit E-Flotte erhalten von uns planbare Abläufe: Renovierung zwischen zwei Mietverhältnissen, Ladepunkte für Parkplatz oder Tiefgarage und wiederkehrende Prüfungen. Wir planen, koordinieren und führen aus. Elektroarbeiten führen wir selbst aus. Sanitär und Heizung, Parkett, Fliesen, Putz und Stuck sowie Malerarbeiten übernehmen unsere festen Meister-Partnerbetriebe."
   - id: themen
     label: Leistungen
     titel: Was wir für Unternehmen und Verwaltungen koordinieren

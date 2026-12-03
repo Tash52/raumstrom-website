@@ -38,7 +38,7 @@ faq:
 entwurf: false
 ---
 
-Eine Komplettrenovierung ist vor allem eine Koordinationsaufgabe: Viele Gewerke müssen in der richtigen Reihenfolge arbeiten, sonst wird zweimal geöffnet oder gestrichen. Wir planen und koordinieren alle Gewerke. Meisterpflichtige Gewerke übernehmen unsere festen Meister-Partnerbetriebe. Bei Partner-Gewerken schließen Sie den Vertrag direkt mit dem Meister-Partnerbetrieb; RAUMSTROM koordiniert und erhält dafür eine Provision vom Partnerbetrieb.
+Eine Komplettrenovierung ist vor allem eine Koordinationsaufgabe: Viele Gewerke müssen in der richtigen Reihenfolge arbeiten, sonst wird zweimal geöffnet oder gestrichen. Wir planen und koordinieren alle Gewerke. Elektroarbeiten führen wir selbst aus. Sanitär und Heizung, Parkett, Fliesen, Putz und Stuck sowie Malerarbeiten übernehmen unsere festen Meister-Partnerbetriebe. Bei Partner-Gewerken schließen Sie den Vertrag direkt mit dem Meister-Partnerbetrieb; RAUMSTROM koordiniert und erhält dafür eine Provision vom Partnerbetrieb.
 
 ## Warum die Elektrik am Anfang steht
 Leitungen und Unterverteilung liegen hinter Putz und Wand. Wer sie nach dem Anstrich nachrüstet, öffnet die Wand ein zweites Mal. Deshalb legen wir die Elektrik zuerst fest und ziehen sie vor den Ausbauarbeiten ein.
