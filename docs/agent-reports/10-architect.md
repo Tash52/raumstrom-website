@@ -138,3 +138,9 @@ Grundlage: `10-legal-compliance.md` (Empfehlung `firma.yaml`), `10-backend-api.m
 - planner-export: `src/islands/planner/absenden/Absenden.tsx` nutzt `WEITERGABE_HINWEIS_PLANER` noch nicht (kein Treffer); Label-Kürzung laut legal-compliance ebenfalls offen.
 - backend-api / planner-export: ALTCHA-`verify()` ohne Abwarten eines laufenden Nachweises (`kontakt-formular.ts:61`, `Absenden.tsx:181`), siehe `10-planner-geometry.md`.
 - Betreiber: Wortlaut der Berufsbezeichnung laut Zeugnis, Betriebsnummer nach der Eintragung, Firmierung nach der Gewerbeanmeldung.
+
+## Nachbesserung nach Abnahme (K-2 aus `10-qa-verifier.md`, 03.12.2026)
+- `CLAUDE.md`, Zeile „Kontakt-API“ beim Widget: Kontakt, Planer-Absenden und Grundriss-KI holen den ALTCHA-Nachweis nur über `src/components/forms/altcha-nachweis.ts` (`altchaNachweis` wartet höchstens 30 s auf eine laufende Prüfung, ruft kein zweites `verify()` auf, parallele Aufrufe teilen einen Lauf; `nachweisLaeuft`, `nachweisVorhanden`). Die Doppel-Absende-Sperre liegt je Aufrufer (`kontakt-formular.ts` `sendet`, `Absenden.tsx` `sendetGerade`, `GrundrissKi.tsx` Phasenprüfung vor dem ersten `await`). Zeilenzahl unverändert 79.
+- Per grep geprüft: Exporte in `altcha-nachweis.ts:46`, `:51`, `:62` (`NACHWEIS_WARTEZEIT_MS = 30_000`, `:21`); Importe in `kontakt-formular.ts:5`, `Absenden.tsx:35`, `GrundrissKi.tsx:12`; kein direktes `verify()` in den drei Aufrufern.
+- Damit ist der Punkt „ALTCHA-`verify()` ohne Abwarten“ unter „Offen (andere)“ erledigt.
+- Geprüft: `npm test` (62 Dateien, 795 Tests, Hook-Test 7/7). Einen Test auf `CLAUDE.md` (Zeilenzahl, Gleichlauf) gibt es nicht.
