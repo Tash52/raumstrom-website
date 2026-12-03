@@ -474,6 +474,58 @@ test.describe('Raumplaner: Export und Absenden', () => {
     await pruefen();
   });
 
+  test('Erneutes Absenden nach Fehlerantwort: Widget zurückgesetzt, genau ein neuer Nachweis, kein ALTCHA-Fehler (P10)', async ({ page, baseURL }) => {
+    test.setTimeout(180_000);
+    const pruefen = await beobachten(page, baseURL!);
+    // without `debug` ALTCHA logs only failed runs ("… verification failed Error: Failed to find solution.")
+    const altchaMeldungen: string[] = [];
+    page.on('console', (m) => {
+      if (m.text().includes('ALTCHA')) altchaMeldungen.push(m.text());
+    });
+    let challenges = 0;
+    await page.route('**/api/altcha', async (route) => {
+      challenges++;
+      await route.continue();
+    });
+    // first attempt: server "unavailable" (answered in the browser); the payload counts as used
+    const anfragen: Request[] = [];
+    await page.route('**/api/planner/submit', async (route) => {
+      anfragen.push(route.request());
+      if (anfragen.length === 1) await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ ok: false, nachricht: 'Gerade nicht erreichbar.' }) });
+      else await route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
+    });
+    await mitVorlage(page, '1-zimmer');
+    await page.click('[data-planer-senden]');
+    await fuelleFormular(page);
+    const d = page.locator('dialog.anfrage-dialog');
+    const zustand = d.locator('altcha-widget [data-state]').first();
+    await d.locator('[data-anfrage-weiter]').click();
+    await expect(d.locator('[data-anfrage-absenden]')).toBeVisible({ timeout: 120_000 });
+    await expect(zustand).toHaveAttribute('data-state', 'verified', { timeout: 30_000 });
+    expect(challenges).toBe(1);
+
+    // double click: one send at a time
+    await d.locator('[data-anfrage-absenden]').dblclick();
+    await expect(d.locator('[data-anfrage-fehler]')).toContainText('Gerade nicht erreichbar.');
+    expect(anfragen).toHaveLength(1);
+    // the used payload is gone: the widget was reset and waits for the next attempt
+    await expect(zustand).toHaveAttribute('data-state', 'unverified');
+    expect(challenges).toBe(1);
+
+    await d.locator('[data-anfrage-absenden]').click();
+    await expect(d.locator('[data-anfrage-fertig]')).toBeVisible({ timeout: 60_000 });
+    await page.waitForTimeout(1_500); // an aborted run would end with an error only now
+    expect(anfragen).toHaveLength(2);
+    expect(challenges, 'genau ein neuer Nachweis').toBe(2);
+    const payload = (r: Request) => teile(r).find((x) => x.name === 'altcha')!.daten.toString();
+    expect(payload(anfragen[1]!).length).toBeGreaterThan(20);
+    expect(payload(anfragen[1]!)).not.toBe(payload(anfragen[0]!));
+    expect.soft(altchaMeldungen).toEqual([]);
+    await expect.soft(zustand).toHaveAttribute('data-state', 'verified', { timeout: 1_000 });
+    await expect.soft(page.locator('.altcha-error')).toHaveCount(0, { timeout: 1_000 });
+    await pruefen();
+  });
+
   test('Absenden gegen die echte Route: 200, Mail an RAUMSTROM mit den im Browser erzeugten Dateien', async ({ page, baseURL, request }, info) => {
     test.setTimeout(180_000);
     const pruefen = await beobachten(page, baseURL!);

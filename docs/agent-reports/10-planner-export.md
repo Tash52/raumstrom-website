@@ -96,3 +96,54 @@ Stand: 03.12.2026. Worktree-Branch `worktree-agent-a364039daeab4ff91`, Stand von
 ## Risiken
 
 - Die Wartezeit von 30 s ist ein Startwert. Auf sehr langsamen Geräten meldet der Dialog dann „wird noch geprüft“. Der laufende Nachweis bleibt erhalten, der nächste Klick übernimmt ihn.
+
+## Nachtrag: gemeinsamer ALTCHA-Helfer (Phase 10b)
+
+Stand: 03.12.2026. Worktree-Branch `worktree-agent-ab41f4b6dc594171e`, vorher `claude/happy-ritchie-3thrao` eingemergt. Anlass: Entscheidung des Orchestrators nach `10-backend-api.md`, Abschnitt „Nachtrag ALTCHA“. Es gibt nur noch einen Helfer: `src/components/forms/altcha-nachweis.ts` (backend-api). Den Helfer selbst habe ich nicht geändert, `GrundrissKi.tsx` und die übrigen KI-Dateien nicht angefasst.
+
+**Geändert:**
+- `src/islands/planner/absenden/Absenden.tsx`:
+  - importiert `altchaNachweis` und `nachweisLaeuft` aus `components/forms/altcha-nachweis.ts`;
+  - die Meldung „Der Spam-Schutz wird noch geprüft …“ hängt an `nachweisLaeuft(w)` statt an `w.getState()`. Das ist auch sicher, solange das Element noch nicht bedienbar ist;
+  - bleibt unverändert: Doppelversand-Sperre `sendetGerade` (vor dem ersten `await` gesetzt, im `finally` gelöst) und `w.reset()` nach jedem erfolglosen Versuch, der den Nachweis verbraucht hat, auch bei Verbindungsfehlern.
+- **Gelöscht:** `src/islands/planner/absenden/altcha-nachweis.ts` und `tests/unit/export/altcha-nachweis.test.ts`.
+- **Verhalten, das neu hinzukommt** (aus dem gemeinsamen Helfer):
+  - Er wartet auf `load`, falls das Widget direkt nach `bindeAltchaEin` noch keine Methoden hat. Vorher wäre das als „Verbindung fehlgeschlagen“ geendet.
+  - Gleichzeitige Aufrufe teilen sich einen Lauf.
+  - Ein synchron werfendes `verify()` ergibt `''`.
+
+**Tests:**
+- **Neu: `tests/unit/export/absenden.test.ts`** (7 Tests). Hierher sind nur die Absenden-spezifischen Fälle umgezogen. Die allgemeinen Helferfälle deckt `tests/unit/backend-api-altcha-nachweis.test.ts` ab.
+  - Quelltextprüfungen:
+    - Import aus dem gemeinsamen Helfer, keine eigene Datei mehr, kein direktes `.verify(`;
+    - Sperre vor dem ersten `await` gesetzt und im `finally` gelöst;
+    - `verbraucht` erst nach dem Payload-Check und vor dem CSRF-Abruf gesetzt, Reset im `finally` nur bei `verbraucht && !erfolg`;
+    - Meldung über `nachweisLaeuft`.
+  - Verhaltensfall mit dem gemeinsamen Helfer, der dort fehlte: Der Nachweis aus Schritt 1 läuft ab, während jemand länger als `ALTCHA_GUELTIG_S` (10 min) in „Was wird übertragen?“ steht. Zustand `expired`, das Feld enthält noch den alten Wert. Erwartet: genau ein neues `verify()` und nie der alte Wert.
+  - Weitergabe-Hinweis und Häkchen-Label: unverändert übernommen.
+- **Neu in `tests/e2e/planer-export.spec.ts`:** „Erneutes Absenden nach Fehlerantwort … (P10)“.
+  - Ablauf: erster POST 503 (im Browser beantwortet), per Doppelklick ausgelöst.
+  - Geprüft wird:
+    - der Doppelklick ergibt genau einen POST;
+    - das Widget steht danach auf `unverified`;
+    - der zweite Versuch holt genau eine neue Challenge (insgesamt 2) und sendet einen anderen Payload;
+    - keine ALTCHA-Konsolenmeldung, kein `.altcha-error`, Endzustand `verified`.
+  - Gegenprobe mit einem Build ohne `w.reset()`: rot (`Expected: "unverified"`, `Received: "verified"`).
+- **Weiter grün:** Der bestehende Test „Absenden während der laufenden ALTCHA-Prüfung …“ prüft genau einen Challenge-Abruf.
+
+**Ergebnisse:**
+- `npm run check`: 0 Fehler, 0 Warnungen. Die 2 Hinweise stehen in fremden Dateien.
+- `npm test`: Vitest 62 Dateien, 793/793 grün; Hook-Test 7/7.
+- `npm run build:staging`: grün.
+- **E2E:**
+  - **Umgebung:** Kopie von `dist` in `scratchpad/e2e-planner-export-10b/`, `E2E_PORT=47421`, `E2E_MAILPIT=emulator`, SMTP 47422, API 47423.
+  - `planer-export.spec.ts` und `planer-api.spec.ts`: 32/32 grün (chromium und mobile).
+  - Die beiden ALTCHA-Tests mit `--repeat-each=3`: 12/12 grün.
+
+**Offen:**
+- **backend-api:**
+  - Der Kopfkommentar in `src/components/forms/altcha-nachweis.ts` (Zeile 11) verweist noch auf die gelöschte Datei `src/islands/planner/absenden/altcha-nachweis.ts`.
+  - Optional: in `backend-api-altcha-nachweis.test.ts` prüfen, dass der Listener nach dem Warten und nach Ablauf der Frist entfernt wird. Der Code tut das, ein Test fehlt.
+- **architect (CLAUDE.md):** In den Zeilen Kontakt-API und Planer-Export `src/components/forms/altcha-nachweis.ts` (`altchaNachweis`, `nachweisLaeuft`, `nachweisVorhanden`) als einzigen ALTCHA-Helfer für Kontakt, Planer und KI nennen.
+- **Frühere Punkte unter „Offen“ oben:** Der Punkt „backend-api“ ist erledigt. Der Punkt „planner-geometry“ gilt jetzt für den gemeinsamen Helfer (KI-Oberfläche, wird parallel umgestellt).
+- **Fehlende Funktion im gemeinsamen Helfer:** keine.

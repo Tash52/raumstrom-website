@@ -1,8 +1,9 @@
 // Submit dialog of the planner (planner-export, Briefing 7.4). Step 1: contact form, notice on passing the
 // data to partner businesses (own paragraph right before the checkbox, Phase 10, text from
 // components/forms/weitergabe-hinweis.ts), privacy checkbox (acknowledgement, not consent), ALTCHA (loaded
-// on first focus, proof awaited via altchaNachweis, never restarted while running), honeypot. Step 2: the files are
-// generated in the browser and listed ("Was wird übertragen?") with sizes before the customer clicks
+// on first focus, proof awaited via the shared altchaNachweis from components/forms/altcha-nachweis.ts, never
+// restarted while running; one send at a time, reset after a failed attempt that used the proof), honeypot.
+// Step 2: the files are generated in the browser and listed ("Was wird übertragen?") with sizes before the customer clicks
 // "Absenden". Step 3: upload with progress (sendeMitFortschritt, shared with the contact form), CSRF token from /api/csrf, field errors from the
 // server answer (PlanerAntwort) shown at the fields. Contract: src/components/forms/planer-schnittstelle.ts.
 // The PDF summary is not uploaded: the server generates it itself from the checked project JSON with
@@ -31,7 +32,7 @@ import { HINWEIS_PLANUNG } from '../../../lib/export/pdf/zusammenfassung.ts';
 import { planerStore } from '../store.ts';
 import { SCHRITT_TEXT, type Schritt } from '../export/erzeugen.ts';
 import { speichereDatei } from './projekt.ts';
-import { altchaNachweis } from './altcha-nachweis.ts';
+import { altchaNachweis, nachweisLaeuft } from '../../../components/forms/altcha-nachweis.ts';
 import { WEITERGABE_HINWEIS_PLANER, WEITERGABE_HINWEIS_PLANER_LINKTEXT, WEITERGABE_LINK } from '../../../components/forms/weitergabe-hinweis.ts';
 
 type Phase = 'angaben' | 'erzeugen' | 'pruefen' | 'senden' | 'fertig';
@@ -211,7 +212,7 @@ export function Absenden({ offen, onSchliessen, webgl, leicht }: { offen: boolea
         setPhase('pruefen');
         return zeigeFehler(
           {},
-          w?.getState() === 'verifying'
+          w && nachweisLaeuft(w)
             ? 'Der Spam-Schutz wird noch geprüft. Bitte versuchen Sie es in einem Moment erneut.'
             : 'Der Spam-Schutz konnte nicht geprüft werden. Bitte versuchen Sie es erneut.',
         );
