@@ -106,6 +106,10 @@
 .anfrage-weitergabe {
   max-width: var(--measure);
 }
+/* keep the mandatory term "Meister-Partnerbetrieb(e)" from being auto-hyphenated (P10-Q-06) */
+.anfrage-weitergabe {
+  hyphens: manual;
+}
 /* link inside the partner notice sentence: flows as a text link (WCAG 2.5.8 exception "inline"), so it
    does not break onto its own line and the closing period stays with it (planer-link is a full-width
    inline-flex target on touch) */
