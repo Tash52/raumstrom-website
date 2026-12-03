@@ -2,7 +2,7 @@
 ort: Grafenrheinfeld
 meta_title: Renovierung und Wallbox in Grafenrheinfeld | RAUMSTROM
 meta_description: "Renovierung, Elektro-Modernisierung und Wallbox in Grafenrheinfeld: Ort des früheren Kernkraftwerks, koordiniert von RAUMSTROM."
-besonderheiten: In Grafenrheinfeld stand das Kernkraftwerk Grafenrheinfeld mit 1.275 MW Nettoleistung, das im Juni 2015 vom Netz ging. Der Rückbau läuft seit der atomrechtlichen Genehmigung im April 2018. Der Ort hat damit einen starken Bezug zur Stromversorgung.
+besonderheiten: Ein früheres Kernkraftwerk macht Stromversorgung zu einem vertrauten Thema im Ort.
 referenzen: []
 entwurf: false
 ---

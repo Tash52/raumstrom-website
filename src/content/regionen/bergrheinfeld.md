@@ -2,7 +2,7 @@
 ort: Bergrheinfeld
 meta_title: Renovierung in Bergrheinfeld | RAUMSTROM
 meta_description: "Renovierung, Elektro-Modernisierung und Wallbox in Bergrheinfeld bei Schweinfurt: Gemeinde am Umspannwerk, koordiniert von RAUMSTROM."
-besonderheiten: Im Südwesten der Gemeinde Bergrheinfeld liegt das Umspannwerk Bergrheinfeld/West. Für die Gleichstrom-Leitung SuedLink ist in der Gemeinde ein Konverter geplant und die Anbindung des Konverters an das Umspannwerk von der Bundesnetzagentur genehmigt.
+besonderheiten: Energieinfrastruktur prägt die Gemeinde und die öffentliche Diskussion vor Ort.
 referenzen: []
 entwurf: false
 ---

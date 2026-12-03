@@ -2,7 +2,7 @@
 ort: Bad Kissingen
 meta_title: Renovierung in Bad Kissingen | RAUMSTROM
 meta_description: "Renovierung und Elektro-Modernisierung in Bad Kissingen: Kurstadt und UNESCO-Welterbe, koordiniert von RAUMSTROM."
-besonderheiten: Bad Kissingen gehört seit 24. Juli 2021 zum UNESCO-Welterbe „Great Spa Towns of Europe“. Das zentrale Kurviertel rund um den Kurgarten ist Teil der Welterbestätte. Denkmalschutz und Regeln für das Bauen im Bestand prägen die Stadt.
+besonderheiten: Welterbe-Status und Denkmalschutz setzen hier besondere Rahmenbedingungen für das Bauen im Bestand.
 referenzen: []
 entwurf: false
 ---

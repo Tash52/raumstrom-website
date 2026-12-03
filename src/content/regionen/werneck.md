@@ -2,7 +2,7 @@
 ort: Werneck
 meta_title: Renovierung in Werneck | RAUMSTROM
 meta_description: "Renovierung, Elektro-Modernisierung und Wallbox in Werneck: Markt mit Barockschloss und Ortsteilen im Umland, koordiniert von RAUMSTROM."
-besonderheiten: In Werneck steht das Barockschloss Werneck, das Balthasar Neumann gemeinsam mit Johann Lucas von Hildebrandt zwischen 1733 und 1745 für Fürstbischof Friedrich Karl von Schönborn als Sommerschloss baute. Es diente bis 1803 als Sommerresidenz der Würzburger Bischöfe und beherbergt heute Kliniken.
+besonderheiten: Ein Barockschloss prägt den Ort, für Bauherren zählt vor allem der Wohnbestand.
 referenzen: []
 entwurf: false
 ---

@@ -45,3 +45,19 @@ Grundlage: `docs/BETREIBER-ANTWORTEN.md` (02.12.2026). Bereich: `src/content/*` 
 - P10-Q-08: Ortsliste in `kontakt.md` und `faq/einzugsgebiet.yaml` ohne doppelte Würzburg/Bad Kissingen.
 - P10-Q-V1: Kitzingen: „Teilverkauf 2010“ gestrichen (nur Wikipedia/Innopark), Bauzeit zu „1930er Jahren“ verallgemeinert. Verbleibend, vom Betreiber gegenzulesen: Rückgabe Larson und Harvey Barracks 2007 (Stars and Stripes 30.03.2007; Infranken nennt 2006 für den Auszug), Marshall Heights (wuerzburg-photos.de). Würzburg: 16.03.1945 Luftangriff und Aufnahme der Residenz am 30.10.1981 durch bayern.de (id=77004) und ICOMOS-Hefte bestätigt; „britisch“ gestrichen (nicht geprüft).
 - Prüfung: scan:wording sauber, platzhalter unverändert (30 offen), npm test 795 grün, build:staging erfolgreich, Seiten /kontakt/, /region/{kitzingen,wuerzburg,gochsheim}/ im Build gesichtet.
+
+## Nachbesserung P10-Q-09
+
+`besonderheiten` auf eine knappe Einordnung (ein Satz) gekürzt, Einzelheiten stehen nur noch im Fließtext. Keine neuen Fakten. Geändert: Haßfurt, Bergrheinfeld, Niederwerrn, Gerolzhofen, Bad Kissingen, Grafenrheinfeld, zusätzlich Werneck (0,73). Schweinfurt (0,37) und Gochsheim (0,24) unverändert.
+
+Überdeckung (Anteil der Wörter aus `besonderheiten`, die im ersten Fließtext-Absatz vorkommen), vorher, nachher:
+- Haßfurt 0,89, 0,42
+- Bergrheinfeld 0,91, 0,30
+- Niederwerrn 0,95, 0,57
+- Gerolzhofen 0,78, 0,38
+- Bad Kissingen 0,62, 0,15
+- Grafenrheinfeld 0,76, 0,55
+- Werneck 0,73, 0,58
+- Würzburg 0,61 und Kitzingen 0,29 unverändert (Zielbild)
+
+Geprüft: scan:wording, npm test (795 Tests), build:staging, HTML von Niederwerrn.
