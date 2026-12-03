@@ -1,5 +1,5 @@
 ---
-// Über uns: page texts plus the team collection. Without a photo a blueprint illustration is shown.
+// Über uns: page texts plus the team collection (only with features.team_anzeigen; otherwise no team block). Without a photo a blueprint illustration is shown.
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import { getCollection } from 'astro:content';
@@ -9,16 +9,17 @@ import Abschnitte from '../../components/sections/Abschnitte.astro';
 import CtaBand from '../../components/sections/CtaBand.astro';
 import Entwurfsbanner from '../../components/sections/Entwurfsbanner.astro';
 import Seitenkopf from '../../components/sections/Seitenkopf.astro';
-import { getSeite, isPlaceholder } from '../../components/sections/seiten.ts';
+import { getFeatures, getSeite, isPlaceholder } from '../../components/sections/seiten.ts';
 
 const seite = await getSeite('ueber-uns');
-const team = (await getCollection('team')).sort((a, b) => a.data.reihenfolge - b.data.reihenfolge);
+const zeigeTeam = (await getFeatures()).team_anzeigen;
+const team = zeigeTeam ? (await getCollection('team')).sort((a, b) => a.data.reihenfolge - b.data.reihenfolge) : [];
 ---
 <BaseLayout title={seite.data.meta_title} description={seite.data.meta_description}>
   <Entwurfsbanner entwurf={seite.data.entwurf} />
   <Seitenkopf titel={seite.data.titel} lead={seite.body?.trim()} pfad={[{ text: seite.data.titel }]} />
   <Abschnitte seite={seite}>
-    <ul slot="antwort" class="team" role="list">
+    {team.length > 0 && <ul slot="antwort" class="team" role="list">
       {
         team.map((m) => {
           const altOk = m.data.foto_alt && !isPlaceholder(m.data.foto_alt);
@@ -36,7 +37,7 @@ const team = (await getCollection('team')).sort((a, b) => a.data.reihenfolge - b
           );
         })
       }
-    </ul>
+    </ul>}
   </Abschnitte>
   <CtaBand titel="Lernen Sie uns kennen" text="Schildern Sie uns Ihr Vorhaben, wir melden uns persönlich bei Ihnen." />
 </BaseLayout>

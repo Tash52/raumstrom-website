@@ -53,7 +53,7 @@ const datum = (d: Date) => d.toLocaleDateString('de-DE', { day: '2-digit', month
     <BaseLayout title={aktuell.data.meta_title} description={aktuell.data.meta_description} noindex={ratgeberNoindex(aktuell, flag)} ogTyp="article" ogBild={ogPfad('ratgeber', aktuell.id)} ogBildAlt={aktuell.data.titel} jsonld={jsonld}>
       <Entwurfsbanner entwurf={aktuell.data.entwurf || !flag} text={aktuell.data.entwurf ? undefined : 'Der Ratgeber ist im Produktions-Build ausgeblendet, solange der Schalter „Ratgeber anzeigen“ aus ist.'} />
       <Seitenkopf titel={aktuell.data.titel} pfad={[{ text: 'Ratgeber', href: '/ratgeber/' }, { text: aktuell.data.titel }]}>
-        {echt(autor) && <p class="t-mono">Von {autor}</p>}
+        <p class="t-mono">Von {echt(autor) ? autor : `Redaktion ${basis.firma.name}`}</p>
         {(aktuell.data.aktualisiert ?? aktuell.data.veroeffentlicht) && <p class="t-mono">Aktualisiert: {datum((aktuell.data.aktualisiert ?? aktuell.data.veroeffentlicht)!)}</p>}
       </Seitenkopf>
       <section class="artikel" aria-label={aktuell.data.titel}>

@@ -4,7 +4,9 @@
 import Button from '../base/Button.astro';
 import Icon from '../base/Icon.astro';
 import Logo from '../base/Logo.astro';
-import { ANFRAGE, HAUPTNAVIGATION, istAktiv, nurVorhandene, type NavEintrag } from './navigation.ts';
+import { getFeatures } from '../../lib/content/index.ts';
+import { STAGING } from '../sections/seiten.ts';
+import { ANFRAGE, hauptnavigation, istAktiv, nurVorhandene, type NavEintrag } from './navigation.ts';
 
 interface Props {
   /** Override entries (styleguide preview). Default: all existing pages from navigation.ts. */
@@ -12,7 +14,7 @@ interface Props {
   anfrage?: NavEintrag | null;
 }
 const pfad = Astro.url.pathname;
-const eintraege = Astro.props.eintraege ?? nurVorhandene(HAUPTNAVIGATION);
+const eintraege = Astro.props.eintraege ?? hauptnavigation((await getFeatures()).referenzen_anzeigen, STAGING);
 const anfrage = Astro.props.anfrage !== undefined ? Astro.props.anfrage : nurVorhandene([ANFRAGE])[0] ?? null;
 const hatMenue = eintraege.length > 0 || anfrage;
 const menueId = 'hauptmenue';

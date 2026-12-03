@@ -69,3 +69,15 @@ export function nurVorhandene(eintraege: NavEintrag[]): NavEintrag[] {
 export function istAktiv(href: string, pfad: string): boolean {
   return href === '/' ? pfad === '/' : pfad === href || pfad.startsWith(href);
 }
+
+/** Link target of the references page; its file is a rest route that is only generated when shown. */
+export const REFERENZEN_HREF = '/referenzen/';
+
+/**
+ * Main navigation without the references entry unless the page is generated in this build
+ * (production: features.referenzen_anzeigen; staging: always, see pages/referenzen/[...seite].astro).
+ */
+export function hauptnavigation(referenzen: boolean, staging: boolean): NavEintrag[] {
+  const zeigen = referenzen || staging;
+  return HAUPTNAVIGATION.filter((e) => (e.href === REFERENZEN_HREF ? zeigen : existiert(e.href)));
+}

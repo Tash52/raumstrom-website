@@ -4,7 +4,7 @@
 import Logo from '../base/Logo.astro';
 import MonoLabel from '../base/MonoLabel.astro';
 import { getFirma, getFeatures, isPlaceholder } from '../../lib/content/index.ts';
-import { HAUPTNAVIGATION, RECHTLICHES, FUSS_ZUSATZ, ANFRAGE, nurVorhandene, ratgeberLink } from './navigation.ts';
+import { hauptnavigation, RECHTLICHES, FUSS_ZUSATZ, ANFRAGE, nurVorhandene, ratgeberLink } from './navigation.ts';
 import { getCollection } from 'astro:content';
 import { STAGING } from '../sections/seiten.ts';
 
@@ -18,8 +18,9 @@ const zeiten = firma.erreichbarkeit.filter((e) => zeige(e.zeiten));
 const gebiet = zeige(firma.einzugsgebiet.beschreibung) ? firma.einzugsgebiet.beschreibung : null;
 const orte = firma.einzugsgebiet.orte.filter((o) => o.bestaetigt).map((o) => o.name);
 // Same rule as the page itself (ratgeberErzeugt in lib/seo/seiten.ts): link only if /ratgeber/ is generated.
-const ratgeber = ratgeberLink(await getCollection('ratgeber'), (await getFeatures()).ratgeber_anzeigen, STAGING);
-const navigation = [...nurVorhandene([...HAUPTNAVIGATION, ...FUSS_ZUSATZ]), ...(ratgeber ? [ratgeber] : []), ...nurVorhandene([ANFRAGE])];
+const features = await getFeatures();
+const ratgeber = ratgeberLink(await getCollection('ratgeber'), features.ratgeber_anzeigen, STAGING);
+const navigation = [...hauptnavigation(features.referenzen_anzeigen, STAGING), ...nurVorhandene(FUSS_ZUSATZ), ...(ratgeber ? [ratgeber] : []), ...nurVorhandene([ANFRAGE])];
 const rechtliches = nurVorhandene(RECHTLICHES);
 const jahr = new Date().getFullYear();
 ---
