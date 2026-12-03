@@ -203,9 +203,9 @@ Für die Ausübung Ihrer Rechte genügt eine formlose Nachricht an {{firma.konta
 
 ## Beschwerderecht
 
-Sie haben das Recht, sich bei einer Datenschutz-Aufsichtsbehörde zu beschweren. <!-- BayLDA-Anschrift per Websuche am 02.12.2026 belegt: Dokumente des BayLDA (u. a. Pressemitteilung pm2026_01 vom März 2026) und das Adressverzeichnis der Aufsichtsbehörden beim BfDI nennen Promenade 18, 91522 Ansbach; Dokumente von 2018 nennen noch Promenade 27. lda.bayern.de und bfdi.bund.de waren in dieser Umgebung nicht direkt abrufbar (Netzfreigabe); vor Veröffentlichung auf lda.bayern.de gegenprüfen. -->
+<!-- BayLDA-Anschrift per Websuche am 02.12.2026 belegt: Dokumente des BayLDA (u. a. Pressemitteilung pm2026_01 vom März 2026) und das Adressverzeichnis der Aufsichtsbehörden beim BfDI nennen Promenade 18, 91522 Ansbach; Dokumente von 2018 nennen noch Promenade 27. lda.bayern.de und bfdi.bund.de waren in dieser Umgebung nicht direkt abrufbar (Netzfreigabe); vor Veröffentlichung auf lda.bayern.de gegenprüfen. -->
 
-Für uns zuständig ist das Bayerische Landesamt für Datenschutzaufsicht (BayLDA), Promenade 18, 91522 Ansbach, [www.lda.bayern.de](https://www.lda.bayern.de/).
+Sie haben das Recht, sich bei einer Datenschutz-Aufsichtsbehörde zu beschweren. Für uns zuständig ist das Bayerische Landesamt für Datenschutzaufsicht (BayLDA), Promenade 18, 91522 Ansbach, [www.lda.bayern.de](https://www.lda.bayern.de/).
 
 ## Aktualität
 
