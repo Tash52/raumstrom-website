@@ -166,6 +166,47 @@ test('Partner-Gewerke sind gekennzeichnet (QA B3)', async ({ page }) => {
   }
 });
 
+// P10-Q-06: "Meister-Partnerbetrieb(e)" breaks at its own hyphen only. Running text (.prose) and
+// strong/b at every width, headings from 48em (below that they keep auto hyphenation, see base.css).
+test('Pflichtbegriff wird nicht mitten im Wort getrennt, kein Überlauf (P10-Q-06)', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Breiten werden im Test gesetzt');
+  for (const breite of [320, 412, 1280]) {
+    await page.setViewportSize({ width: breite, height: 800 });
+    for (const pfad of ['/leistungen/bad-fliesen/', '/leistungen/komplettrenovierung/', '/agb/']) {
+      await page.goto(pfad, { waitUntil: 'networkidle' });
+      const r = await page.evaluate(async (mitUeberschriften) => {
+        await document.fonts.ready;
+        const auswahl = `.prose p, .prose li, .prose dd, main strong, main b${mitUeberschriften ? ', main h1, main h2, main h3, main h4' : ''}`;
+        const fehler: string[] = [];
+        let gefunden = 0;
+        for (const el of document.querySelectorAll(auswahl)) {
+          const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          for (let n = w.nextNode() as Text | null; n; n = w.nextNode() as Text | null) {
+            for (const m of n.data.matchAll(/Meister-Partnerbetrieb\w*/g)) {
+              gefunden++;
+              let oben: number | null = null;
+              for (let i = m.index; i < m.index + m[0].length; i++) {
+                const rg = document.createRange();
+                rg.setStart(n, i);
+                rg.setEnd(n, i + 1);
+                const rs = rg.getClientRects();
+                const rc = rs[rs.length - 1]; // last rect: a hyphenation glyph adds one on the old line
+                if (!rc || !rc.width) continue;
+                if (oben !== null && rc.top > oben + 2 && n.data[i - 1] !== '-') fehler.push(`${m[0].slice(0, i - m.index)}|${m[0].slice(i - m.index)}`);
+                oben = rc.top;
+              }
+            }
+          }
+        }
+        return { fehler, gefunden, sw: document.documentElement.scrollWidth };
+      }, breite >= 768);
+      expect(r.gefunden, `${pfad} ${breite} px`).toBeGreaterThan(0);
+      expect(r.fehler, `${pfad} ${breite} px`).toEqual([]);
+      expect(r.sw, `${pfad} ${breite} px`).toBeLessThanOrEqual(breite);
+    }
+  }
+});
+
 test('Leitungsknoten halten Abstand zur Überschrift (QA B8)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const pfad of SEITEN) {

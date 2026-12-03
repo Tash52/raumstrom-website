@@ -108,6 +108,21 @@ h4 {
   hyphens: auto;
 }
 
+/*
+ * Hyphenation and the mandatory term "Meister-Partnerbetrieb(e)" (P10-Q-06): it may break at its
+ * own hyphen only. Narrow headings keep auto hyphenation, because long compounds in Archivo
+ * Expanded ("Komplettrenovierung", "Geschäftsbedingungen") do not fit a line below about 40em and
+ * would otherwise break without a hyphen. From 48em every heading word fits (measured 320-1440 px).
+ */
+@media (min-width: 48em) {
+  h1,
+  h2,
+  h3,
+  h4 {
+    hyphens: manual;
+  }
+}
+
 h1 {
   font-size: var(--step-4);
   line-height: var(--leading-tight);
@@ -159,6 +174,7 @@ h4 {
 strong,
 b {
   font-weight: var(--weight-strong);
+  hyphens: manual;
 }
 
 small {
@@ -190,6 +206,16 @@ a.textlink:hover {
 
 .prose {
   max-width: var(--measure);
+}
+
+/*
+ * Running text from Markdown (Leistungen, Regionen, Ratgeber, Rechtstexte, FAQ, page sections)
+ * breaks at real hyphens only, so "Meister-Partnerbetrieb(e)" never splits mid-word (P10-Q-06).
+ * Measured on all 43 pages with .prose at 320-1440 px: no overflow, no word wider than its line.
+ */
+.prose,
+.prose :is(p, li, dd, figcaption) {
+  hyphens: manual;
 }
 
 .prose :is(h2, h3) {
