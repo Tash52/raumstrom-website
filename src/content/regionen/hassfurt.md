@@ -2,7 +2,7 @@
 ort: Haßfurt
 meta_title: Renovierung in Haßfurt | RAUMSTROM
 meta_description: "Renovierung, Bad und Wallbox in Haßfurt: Kreisstadt am Main mit Fachwerk-Altstadt und Stadtmauerresten, koordiniert von RAUMSTROM."
-besonderheiten: Haßfurt ist Kreisstadt des Landkreises Haßberge am nördlichen Mainufer. Die Altstadt ist von Fachwerkhäusern des 16. bis 18. Jahrhunderts geprägt, Teile der Stadtmauer und Torürme sind erhalten. Die spätgotische Ritterkapelle (Bau 1431 bis 1465) ist das Wahrzeichen.
+besonderheiten: Ein historischer Altstadtbestand prägt Haßfurt und damit auch die Renovierung im Bestand.
 referenzen: []
 entwurf: false
 ---

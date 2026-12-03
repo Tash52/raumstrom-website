@@ -2,7 +2,7 @@
 ort: Niederwerrn
 meta_title: Renovierung in Niederwerrn | RAUMSTROM
 meta_description: "Renovierung, Elektro-Modernisierung und Wallbox in Niederwerrn bei Schweinfurt: Gemeinde mit zwei Ortsteilen. RAUMSTROM koordiniert."
-besonderheiten: Die Gemeinde Niederwerrn im Landkreis Schweinfurt besteht aus den Ortsteilen Niederwerrn und Oberwerrn. Die ehemalige Synagoge dient heute als Gemeindebücherei.
+besonderheiten: Zwei Ortsteile mit Wohnbestand aus verschiedenen Bauzeiten.
 referenzen: []
 entwurf: false
 ---

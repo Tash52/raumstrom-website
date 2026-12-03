@@ -2,7 +2,7 @@
 ort: Gerolzhofen
 meta_title: Renovierung in Gerolzhofen | RAUMSTROM
 meta_description: "Renovierung und Elektro-Modernisierung in Gerolzhofen: Stadt am Steigerwald mit mittelalterlicher Altstadt, koordiniert von RAUMSTROM."
-besonderheiten: Gerolzhofen liegt am Westrand des Steigerwalds. Die mittelalterliche Altstadt ist gut erhalten; die äußere Stadtmauer ist an Häuserzeilen und Scheunenreihen erkennbar. Der Auslug- und Gefängnisturm entstand um 1350 und wurde um 1550 aufgestockt. Es gibt Fachwerkbauten, darunter einen Renaissancebau von 1607.
+besonderheiten: Eine gut erhaltene mittelalterliche Altstadt bestimmt den Gebäudebestand.
 referenzen: []
 entwurf: false
 ---
