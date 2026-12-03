@@ -46,6 +46,7 @@ Stand: 03.12.2026. **Phase 0–10 abgeschlossen.** Phase 10 hat die Betreiber-An
 ## Bekannte Restpunkte (nicht blockierend)
 - **Phase 10** (Details in `10-zusammenfassung.md`):
   - Überschriften unter 48em können „Meister-Partnerbetriebe“ trennen. Bei Bedarf hilft ein Rehype-Schritt (architect) mit der Klasse `.begriff` (design-system).
+  - P10-Q-11 (Info): `besonderheiten` bei Bergrheinfeld und Gochsheim wiederholt einen späteren Satz im Fließtext (content-writer, optional).
   - Auf /kontakt/ steht ein zweiter Link „Zur Datenschutzerklärung“ (page-builder, kosmetisch).
 - **Phase 9:**
   - Flags `consent_manager` und `bewertungen_anzeigen` haben keine Wirkung (dokumentiert, bei Bedarf bauen).

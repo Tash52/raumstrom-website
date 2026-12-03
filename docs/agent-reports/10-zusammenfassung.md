@@ -1,6 +1,6 @@
 # Phase 10 – Zusammenfassung (Einarbeitung der Betreiber-Antworten)
 
-Stand 03.12.2026, `main` (dieser Abschluss-Commit). Ergebnis: **@@ERGEBNIS@@**. Grundlage: `docs/BETREIBER-ANTWORTEN.md` (Fragebogen vom 02.12.2026). Abnahme und Nachprüfung: `10-qa-verifier.md`.
+Stand 03.12.2026, `main` (dieser Abschluss-Commit). Ergebnis: **bestanden** (Abnahme mit Auflagen, Nachprüfung und zweite Nachprüfung bestanden). Grundlage: `docs/BETREIBER-ANTWORTEN.md` (Fragebogen vom 02.12.2026). Abnahme und Nachprüfung: `10-qa-verifier.md`.
 
 ## Gebaut
 - **architect:**
@@ -76,12 +76,17 @@ Stand 03.12.2026, `main` (dieser Abschluss-Commit). Ergebnis: **@@ERGEBNIS@@**. 
 - **Kleinbefunde aus der Nachprüfung:**
   - P10-Q-09: `besonderheiten` auf weiteren Regionalseiten fast wortgleich mit dem Fließtext. content-writer hat das auf 7 Seiten gekürzt (Überdeckung z. B. Niederwerrn 0,95 → 0,57, Bergrheinfeld 0,91 → 0,30).
   - P10-Q-10: Voraussetzungen der Rechtsprüfung in der Checkliste, korrigiert von docs-writer.
-- **Zweite Nachprüfung:** @@NACHPRUEFUNG2@@
+- **Zweite Nachprüfung** (Abschnitt 7 in `10-qa-verifier.md`): **bestanden.**
+  - Q-09 und Q-10 sind behoben.
+  - Die Überdeckung auf den 7 Seiten liegt jetzt bei 0,11–0,60. Es gibt keine doppelten Sätze und keine neuen Fakten.
+  - Wording grün, `npm test` 795/795 plus Hook 7/7, Staging-Build grün. E2E Regionen/SEO/Seiten: 122 bestanden.
+  - axe 0, kein Überlauf, keine Fremd-Requests.
 
 ## Bekannte Restpunkte (nicht blockierend)
 - **Überschriften unter 48em** trennen weiter automatisch. Betroffen sind zwei H2 (/leistungen/komplettrenovierung/ und /datenschutz/), dort kann der Begriff mitten im Wort brechen.
   - Mit CSS allein lässt sich das nicht lösen, sonst brechen lange Wörter ohne Trennstrich.
   - Lösung bei Bedarf: Ein Rehype-Schritt packt den Begriff in `<span class="begriff">` (architect), dazu `.begriff { hyphens: manual }` (design-system).
+- **P10-Q-11 (Info, optional, content-writer):** Gemessen gegen den ganzen Fließtext wiederholt `besonderheiten` bei Bergrheinfeld (`:5` gegen `:13`) und Gochsheim (`:5` gegen `:13`) einen späteren Satz. Dazu kommen Stilhinweise zu Niederwerrn, Haßfurt, Grafenrheinfeld und Werneck. Das ist keine Auflage.
 - **/kontakt/** hat unter dem Datenschutz-Absatz einen zweiten Link „Zur Datenschutzerklärung“ (page-builder, rein kosmetisch).
 - **Ortsfakten** zu Kitzingen (Rückgabe der Kasernen 2007, Marshall Heights) liest der Betreiber gegen. Die Würzburg-Angaben sind durch bayern.de und ICOMOS belegt.
 - **Rechtsform** „GbR“ ist im Entwurf eine Annahme. Impressum und Platzhalter beschreiben beide Varianten.

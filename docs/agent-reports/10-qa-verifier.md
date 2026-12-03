@@ -350,3 +350,158 @@ Die E2E-Suite prüft axe zusätzlich auf allen Routen in beiden Profilen (`seite
 Tests, Typen, Wording, Lizenzen und Audit sind grün. Die komplette E2E-Suite meldet 307 bestanden und 7 übersprungen (gewollt), axe 0 Verstöße. Der Produktions-Build bricht wie gefordert ab. Der Launch-Check steht unverändert bei 30 offenen Punkten, alle beim Betreiber.
 
 Neu ist ein niedriger Textbefund, P10-Q-09: die Doppelung auf drei weiteren Regionalseiten. Er ist keine Auflage für den Phasenabschluss, sollte aber vor dem Launch erledigt werden. Dazu kommt eine Doku-Info, P10-Q-10.
+
+## 7. Zweite Nachprüfung (P10-Q-09, P10-Q-10)
+
+Stand: Branch `claude/happy-ritchie-3thrao`. Gebaut habe ich `0992efb`. HEAD steht inzwischen auf `6dd77bd`, der Commit ändert nur `docs/UEBERGABE.md` und `docs/agent-reports/10-zusammenfassung.md`. `git diff 0992efb 6dd77bd -- src server scripts tests package.json package-lock.json` ist leer. Prüfdatum 03.12.2026.
+
+Arbeitsumgebung, alles im Scratchpad `…/scratchpad/qa-10z/`:
+- `repo/`: `git archive 0992efb` mit eigenem `npm ci`, eigenem Build und eigenen Tests.
+- Prüfserver auf Port 47720 mit Test-Secrets (PID 9699, danach über die PID beendet). E2E auf eigenen Ports.
+- Im Hauptcheckout habe ich nichts gebaut. Neu sind dort nur dieser Abschnitt und `docs/agent-reports/screenshots/10-qa/zweite-nachpruefung/`.
+
+### 7.1 Frische Belege (selbst ausgeführt)
+
+| Befehl | Ort | Ergebnis (wörtlich) |
+|---|---|---|
+| `npm ci` | Kopie | `added 521 packages, and audited 522 packages in 15s` · `found 0 vulnerabilities` · exit 0 |
+| `npm run scan:wording` | Kopie | `Wording-Scan: keine verbotenen Begriffe gefunden.` · exit 0 |
+| `npm test` | Kopie | `Test Files  62 passed (62)` · `Tests  795 passed (795)` · Hook `# pass 7` `# fail 0` · exit 0 |
+| `npm run build:staging` | Kopie | `[raumstrom:precompress] 210 vorkomprimierte Dateien` · `[build] Complete!` · exit 0. Dieselben 2 Vite-Warnungen wie im Build der Nachprüfung (Chunk-Größe, `INEFFECTIVE_DYNAMIC_IMPORT`). |
+| `E2E_PORT=47721 E2E_MAILPIT=emulator E2E_MAILPIT_SMTP=47722 E2E_MAILPIT_API=47723 npx playwright test tests/e2e/seo.spec.ts tests/e2e/seiten.spec.ts` | Kopie | `Running 122 tests using 2 workers` · `122 passed (1.1m)` · exit 0, beide Projekte (`chromium`, `mobile`), 0 übersprungen |
+| Textvergleich `<main>` aller Seiten, alter Build (Nachprüfung, `qa-10n`) gegen neuen Build (`qa-10z/tools/textdiff.mjs`) | Scratchpad | `48 Seiten verglichen, 7 mit geändertem Text in <main>.` Je Seite ändert sich genau der Satz `besonderheiten`. |
+
+Der E2E-Teil enthält unter anderem:
+- `seo.spec.ts:227`: alle Regionalseiten, axe 0 Verstöße und eine H1;
+- `seo.spec.ts:30`: Title und Description;
+- `seo.spec.ts:161`: Sitemap;
+- `seo.spec.ts:210`: Querverweise.
+
+Nicht neu ausgeführt: `npm run check`, die komplette E2E-Suite und `check:launch`. Seit `a8b26c1` gab es keine Änderung an Code, Firmendaten, Gewerken oder Rechtstexten.
+
+### 7.2 P10-Q-09: Wortüberdeckung im Build
+
+Die Methode ist dieselbe wie in 6.6. Das Skript `regionen2.mjs` habe ich unverändert übernommen (`diff` gegen die Fassung der Nachprüfung: identisch):
+- `besonderheiten` ist der erste `<p>` der ersten `.prose` in `#ort`, der Fließtext der erste `<p>` der zweiten `.prose`;
+- gezählt werden Wörter ab 4 Zeichen, Maß ist |A∩B| / min(|A|, |B|).
+
+Gegenprobe: Auf den alten Build angewendet liefert das Skript genau die Werte aus 6.6.
+
+| Ort | vorher | nachher | gemeinsame Wörter (nachher) |
+|---|---|---|---|
+| Haßfurt | 0,95 | **0,25** | 2/8: haßfurt, damit |
+| Bergrheinfeld | 0,93 | **0,20** | 1/5: gemeinde |
+| Niederwerrn | 0,92 | **0,60** | 3/5: zwei, ortsteile, verschiedenen |
+| Gerolzhofen | 0,82 | **0,33** | 2/6: mittelalterliche, altstadt |
+| Bad Kissingen | 0,74 | **0,11** | 1/9: welterbe |
+| Grafenrheinfeld | 0,70 | **0,43** | 3/7: kernkraftwerk, stromversorgung, thema |
+| Werneck | 0,62 | **0,50** | 3/6: barockschloss, bauherren, wohnbestand |
+| Würzburg (unverändert, Zielbild) | 0,53 | 0,53 | 9/17 |
+| Kitzingen (unverändert, Zielbild) | 0,20 | 0,20 | 3/15 |
+| Schweinfurt (unverändert) | 0,33 | 0,33 | 11/36 |
+| Gochsheim (unverändert) | 0,13 | 0,13 | 4/33 |
+
+Einordnung:
+- Alle 7 geänderten Seiten liegen jetzt zwischen 0,11 und 0,60, vorher zwischen 0,62 und 0,95.
+- Niederwerrn hat mit 0,60 den höchsten Wert. `besonderheiten` hat dort aber nur 5 Wörter, ein Wort verschiebt das Maß um 0,2. Ein Satz steht nicht mehr doppelt.
+- Die Zahlen von content-writer weichen ab, er zählt anders (Anteil an `besonderheiten`, andere Wortgrenzen). Die Richtung stimmt überein.
+- Längste gleiche Wortfolge zwischen `besonderheiten` und dem ganzen Fließtext: auf 6 der 7 Seiten höchstens 2 Wörter. Ausnahme ist Bergrheinfeld mit 4 Wörtern, nicht im ersten Absatz (siehe 7.5).
+
+### 7.3 Sicht, Wording, Fakten und axe auf den 7 Seiten
+
+Geprüft bei 390 × 844 px, zusätzlich bei 1440 × 900 px. Ergebnis je Aufruf, 14 Aufrufe:
+- Status 200, genau eine H1, kein horizontaler Überlauf (390/390, 1440/1440).
+- 0 Fremd-Requests, 0 Konsolen- und Skriptfehler, 0 CSP-Meldungen.
+- **axe WCAG 2.2 AA: 0 Verstöße.**
+- 0 Platzhalter.
+- Wording-Regeln (`scanText` aus `scripts/lib/wording.mjs`) auf dem gerenderten Seitentext: 0 Treffer.
+- `besonderheiten` umfasst bei 390 px 2 bis 3 Zeilen.
+
+Screenshots: `docs/agent-reports/screenshots/10-qa/zweite-nachpruefung/region-<ort>-ort-{390,1440}.png` (14 Dateien). Die Ganzseiten-Aufnahmen liegen nur im Scratchpad unter `qa-10z/ganz/`.
+
+**Sichtprüfung:** Oben steht jetzt auf allen 7 Seiten eine einsätzige Einordnung, darunter folgen die Einzelheiten. Das entspricht dem Zielbild Würzburg und Kitzingen. Kein Satz steht mehr zweimal direkt untereinander. Beispiel Niederwerrn: „Die ehemalige Synagoge dient heute als Gemeindebücherei.“ steht jetzt nur noch im Fließtext (`region-niederwerrn-ort-390.png`).
+
+**Fakten:** Es gibt keine neuen Fakten. Jede Aussage des neuen Satzes steht schon im Fließtext derselben Seite:
+
+| Seite | neuer Satz (Zeile 5) | steht schon in |
+|---|---|---|
+| Haßfurt | historischer Altstadtbestand prägt Haßfurt | `hassfurt.md:10` (Fachwerk 16. bis 18. Jh.), H2 `:12` „Fachwerk und Altstadtbestand“ |
+| Bergrheinfeld | Energieinfrastruktur prägt Gemeinde und öffentliche Diskussion | `bergrheinfeld.md:13` |
+| Niederwerrn | zwei Ortsteile, Wohnbestand aus verschiedenen Bauzeiten | `niederwerrn.md:10` |
+| Gerolzhofen | gut erhaltene mittelalterliche Altstadt | `gerolzhofen.md:10`. „bestimmt den Gebäudebestand“ ist eine Wertung, keine neue Tatsache. |
+| Bad Kissingen | Welterbe-Status und Denkmalschutz als Rahmenbedingung | `bad-kissingen.md:10`, `:12-13`. Die alte Fassung sagte schon „Denkmalschutz und Regeln für das Bauen im Bestand prägen die Stadt“. |
+| Grafenrheinfeld | früheres Kernkraftwerk, Stromversorgung vertrautes Thema | `grafenrheinfeld.md:10` |
+| Werneck | Barockschloss prägt den Ort, für Bauherren zählt der Wohnbestand | `werneck.md:10` |
+
+Weitere Ergebnisse zu den Fakten:
+- **Entfallen:** Diese Angaben standen nur in den alten `besonderheiten` und sind jetzt ganz von der Seite verschwunden:
+  - Gerolzhofen: „Fachwerkbauten, darunter einen Renaissancebau von 1607“;
+  - Werneck: „Johann Lucas von Hildebrandt“ und „Fürstbischof Friedrich Karl von Schönborn“.
+
+  Damit stehen weniger ungeprüfte Einzelangaben auf den Seiten (vgl. P10-Q-V1). Der Quellenkommentar `gerolzhofen.md:21` nennt den Renaissancebau weiter. Er wird nicht ausgegeben, „Renaissancebau“ kommt im Build 0-mal vor.
+- **Unverändert:** Title, Description, Seitenkopf und JSON-LD sind gleich geblieben, der Textvergleich zeigt nur `besonderheiten`. Das Feld wird sonst nur in `src/pages/region/[ort].astro:29` (Ausgabe) und `src/lib/seo/seiten.ts:22` (Prüfung auf eigenen Inhalt) gelesen.
+- **Kein Doorway-Muster:** Die Überdeckung der 11 `besonderheiten` untereinander liegt paarweise bei höchstens 0,20. Gemeinsam sind nur Einzelwörter wie „prägt“, „Wohnbestand“ und „Bestand“.
+
+**Stilhinweise (Info, keine Auflage, content-writer):**
+- `niederwerrn.md:5` ist ein Satz ohne Verb: „Zwei Ortsteile mit Wohnbestand aus verschiedenen Bauzeiten.“
+- `hassfurt.md:5`: „Altstadtbestand … Renovierung im Bestand“ wiederholt „Bestand“.
+- `grafenrheinfeld.md:5` und `werneck.md:5` wiederholen die Schlussfolgerung des Absatzes darunter mit anderen Worten (`:10`: „dass Stromversorgung hier ein vertrautes Thema ist“ bzw. „Für private Bauherren ist … der Wohnbestand … von Bedeutung“). Das ist nicht wortgleich und von derselben Art wie beim Zielbild Würzburg.
+
+### 7.4 P10-Q-10: Wortlaut und Nummern in der Checkliste
+
+Geprüft habe ich `docs/LAUNCH-CHECKLISTE.md` auf HEAD. Seit `74bdc65` ist die Datei unverändert.
+
+**Wortlaut:**
+- **Punkt 13** (`:66`): „Beginnen Sie erst, wenn die Punkte 1 bis 12 sowie 15, 17 und 18 erledigt sind.“ Das entspricht wörtlich meinem Vorschlag. Dazu kommt ein Satz, wofür die drei Punkte gebraucht werden: Betriebsnummer, Löschfrist, Partner-Vereinbarungen.
+- **Rückverweise:**
+  - Punkt 15 (`:76`): „Das erledigen Sie vor der Rechtsprüfung (Punkt 13).“
+  - Punkt 17 (`:78`): „vor der Rechtsprüfung (Punkt 13)“.
+  - Punkt 18 (`:79`): „Die Rechtsprüfung (Punkt 13) fragt danach. Erledigen Sie diesen Punkt vor der Rechtsprüfung.“
+
+**Inhalt gegen die Quellen:**
+- **Betriebsnummer:** Platzhalter in `firma.yaml:35`, im Impressum über `impressum.md:69`.
+- **Löschfrist:** `datenschutz.md:85` („spätestens drei Monate nach dem letzten Kontakt in dieser Sache“). Das passt zu `:78` und zum Prüfpunkt Datenschutz `:70` („3 Monate“).
+- **Weitergabe zur Kalkulation:** `datenschutz.md:35` und `:171`, `weitergabe-hinweis.ts:10` und `:15`.
+
+**Nummern:**
+- Abschnitt A ist lückenlos von 1 bis 19 nummeriert.
+- Jeder Verweis „Punkt N“ im Dokument trifft den richtigen Punkt: `:56` (13), `:60` (9), `:65` (13), `:66` (1 bis 12, 15, 17, 18), `:68` (3), `:69` (10), `:70` (8, 7), `:71` (19), `:76`, `:78` und `:79` (je 13), `:164` (1), `:166` (7).
+- Eine Suche in `docs/*.md` (ohne Agentenberichte), `PLATZHALTER.md`, `scripts/` und `src/` fand keinen weiteren Verweis auf Checklisten-Nummern.
+
+**Hinweis ohne Befund:** Punkt 16 (Berufsbezeichnung) ist bewusst keine Voraussetzung für Punkt 13 („blockiert den Launch nicht“). Ändert der Betreiber den Wortlaut, ändert sich aber das Impressum (`impressum.md:77`). Wer sicher gehen will, erledigt 16 ebenfalls vor 13. Das entscheiden docs-writer und Betreiber, ein Mangel ist es nicht.
+
+### 7.5 Neue Beobachtung (Info)
+
+| ID | Schwere | Ort | Befund | Zuständig |
+|---|---|---|---|---|
+| P10-Q-11 | Info | `src/content/regionen/bergrheinfeld.md:5` gegen `:13`<br>`gochsheim.md:5` gegen `:13` | Mit einer erweiterten Messung gegen den **ganzen** Fließtext statt nur den ersten Absatz (`qa-10z/tools/regionen3.mjs`) zeigen sich zwei Wiederholungen weiter unten:<br>- **Bergrheinfeld:** Der neue Satz übernimmt fast wörtlich den Satz aus `:13` („weil Energieinfrastruktur das Ortsbild und die öffentliche Diskussion in der Gemeinde prägt“), 5 von 5 Wörtern. Bei 390 px stehen beide auf demselben Bildschirm (`region-bergrheinfeld-ort-390.png`, unten).<br>- **Gochsheim (unverändert):** `besonderheiten` wiederholt den Abschnitt „Geschichte des Ortes“, 25 von 33 Wörtern. 9 Wörter in Folge sind gleich: „an das Hochstift Würzburg; nach dem Dreißigjährigen Krieg erstritten“. Dazwischen stehen ein Absatz und eine H2.<br>- Schweinfurt (unverändert, 26 von 36 Wörtern, längste Folge 5) fasst die drei folgenden Abschnitte zusammen. Das werte ich nicht als Befund.<br>Vorschlag, optional: Bergrheinfeld `:5` anders fassen oder `:13` kürzen; Gochsheim `:5` auf eine Einordnung kürzen wie bei den übrigen Orten. | content-writer |
+
+Der Befund liegt außerhalb der Messmethode von P10-Q-09 (erster Absatz direkt darunter) und ist keine Auflage für Phase 10.
+
+**Beobachtung ohne Befund:** Die zwei fremden Node-Server auf Port 8099 laufen weiter (PID 313 und 314, Arbeitsordner gelöscht, siehe 6.6). Ich habe sie nicht angefasst. Mein Prüfserver (PID 9699) ist über seine PID beendet, den E2E-Server hat Playwright selbst beendet.
+
+### 7.6 Bewertung je Befund
+
+| ID | Ergebnis | Beleg |
+|---|---|---|
+| P10-Q-09 | **behoben** | Wortüberdeckung auf den 7 geänderten Seiten von 0,62–0,95 auf 0,11–0,60 gesunken, kein Satz steht mehr doppelt (7.2).<br>Keine neuen Fakten, nur `besonderheiten` geändert (Textvergleich: 7 von 48 Seiten).<br>Bei 390 und 1440 px: axe 0, Wording 0, kein Überlauf (7.3).<br>Wording-Scan, `npm test` 795/795, Staging-Build und E2E Regionen/SEO/Seiten 122/122 sind grün.<br>Rest: Info P10-Q-11 (Bergrheinfeld weiter unten, Gochsheim). |
+| P10-Q-10 | **behoben** | `LAUNCH-CHECKLISTE.md:66` mit „Punkte 1 bis 12 sowie 15, 17 und 18“ und Begründung, Rückverweise an `:76`, `:78` und `:79`. Nummern 1–19 lückenlos, alle Verweise stimmen, die Inhalte passen zu den Quellen (7.4). |
+
+### 7.7 Grenzen
+
+- Die Wortüberdeckung ist ein grobes Maß. Bei Sätzen mit 5 bis 9 Wörtern zählt daher die Sichtprüfung mehr als die Zahl.
+- Geprüft habe ich nur in Chromium.
+- Die Fakten habe ich gegen den Fließtext derselben Seite geprüft, nicht gegen Primärquellen. Deren Hosts sind nicht freigegeben, wie bei P10-Q-V1.
+
+### 7.8 Gesamturteil Phase 10 nach der zweiten Nachprüfung
+
+**Bestanden.**
+- **P10-Q-09 und P10-Q-10** sind behoben.
+- **Alle übrigen Befunde** sind laut Abschnitt 6 behoben. Seitdem gab es keine Codeänderung.
+
+Offen bleiben nur Punkte ohne Auflage:
+- **P10-Q-V1, Rest:** Gegenlesen durch den Betreiber.
+- **P10-Q-06, Restlücke** in zwei H2 unter 48em: Entscheidung des Orchestrators.
+- **P10-Q-11 (neu, Info, optional):** content-writer.
+
+Die Launch-Punkte liegen unverändert beim Betreiber.
