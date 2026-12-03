@@ -94,6 +94,29 @@ async function formularAusfuellen(page: Page, marker: string, email: string) {
   await page.locator('#feld-einwilligung').check();
 }
 
+/** Without `debug` ALTCHA logs only runs that failed ("ALTCHA [name=altcha] verification failed Error:
+ * Failed to find solution."), via console.log, so every ALTCHA message counts. */
+function altchaFehlerProtokoll(page: Page): string[] {
+  const fehler: string[] = [];
+  page.on('console', (m) => {
+    if (m.text().includes('ALTCHA')) fehler.push(m.text());
+  });
+  return fehler;
+}
+
+/** Holds the first challenge request from now on until `freigeben()`; counts all of them. */
+async function challengeHalten(page: Page) {
+  let abrufe = 0;
+  let freigeben!: () => void;
+  const frei = new Promise<void>((r) => (freigeben = r));
+  await page.route('**/api/altcha', async (route) => {
+    abrufe += 1;
+    if (abrufe === 1) await frei;
+    await route.continue();
+  });
+  return { abrufe: () => abrufe, freigeben };
+}
+
 test.describe('Kontakt-API (Produktions-Build + Mailpit)', () => {
   test('Erfolg mit Foto im Browser: Anfrage mit neu kodiertem Foto plus Bestätigung ohne Inhalte', async ({ page, request }, info) => {
     const marker = randomUUID();
@@ -181,6 +204,68 @@ test.describe('Kontakt-API (Produktions-Build + Mailpit)', () => {
     await expect(page.locator('#feld-fotos')).toBeFocused();
     await expect(page.locator('#kontakt-fehler')).toBeVisible();
     await keineMails(request, marker);
+  });
+
+  // Phase 10 (finding planner-geometry): a second verify() while the automatic proof of work is running
+  // aborts it; the old run ends with "Failed to find solution." and opens the widget's error popover
+  // (role=alert, catches clicks, a click outside resets the widget). The form must wait for the running
+  // proof instead of starting a new one. The challenge request is held so the proof is still running
+  // when the form is sent.
+  test('Spam-Schutz: Absenden während der laufenden Prüfung wartet sie ab (ein Nachweis, kein Fehlerzustand)', async ({ page, request }, info) => {
+    const marker = randomUUID();
+    await page.setExtraHTTPHeaders({ 'x-forwarded-for': ipFuer(info.title, info.project.name) });
+    const altchaFehler = altchaFehlerProtokoll(page);
+    const halten = await challengeHalten(page);
+    await page.goto('/kontakt/');
+    await formularAusfuellen(page, marker, `kunde-${marker}@beispiel.test`);
+    await expect(page.locator('altcha-widget [data-state]')).toHaveAttribute('data-state', 'verifying');
+    expect(halten.abrufe()).toBe(1);
+    await page.locator('#kontakt-senden').click();
+    await expect(page.locator('#kontakt-status')).toHaveText('Der Spam-Schutz wird geprüft.');
+    await page.waitForTimeout(300); // a second verify() would fetch its own challenge right away
+    halten.freigeben();
+    await expect(page.locator('#kontakt-erfolg')).toBeFocused({ timeout: 30_000 });
+    await mails(request, `to:"${TEST_EMPFAENGER}" ${marker}`, 1);
+    await page.waitForTimeout(1_500); // an aborted run would end with an error only now
+    // Soft: a failure shows all three symptoms (second challenge, logged error, final state).
+    expect.soft(halten.abrufe()).toBe(1);
+    expect.soft(altchaFehler).toEqual([]);
+    await expect.soft(page.locator('altcha-widget [data-state]')).toHaveAttribute('data-state', 'verified', { timeout: 1_000 });
+    // The error popover hangs in <body>; it would stay above the success message (role=alert).
+    await expect.soft(page.locator('.altcha-error')).toHaveCount(0, { timeout: 1_000 });
+  });
+
+  test('Spam-Schutz: erneutes Absenden nach Fehler wartet die neu gestartete Prüfung ab', async ({ page, request }, info) => {
+    const marker = randomUUID();
+    await page.setExtraHTTPHeaders({ 'x-forwarded-for': ipFuer(info.title, info.project.name) });
+    const altchaFehler = altchaFehlerProtokoll(page);
+    // First attempt: the server is "unavailable" (answered in the browser, the payload stays unused).
+    let posts = 0;
+    await page.route('**/api/contact', async (route) => {
+      posts += 1;
+      if (posts === 1) await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ ok: false, nachricht: 'Gerade nicht erreichbar.' }) });
+      else await route.continue();
+    });
+    await page.goto('/kontakt/');
+    await formularAusfuellen(page, marker, `kunde-${marker}@beispiel.test`);
+    await expect(page.locator('altcha-widget input[name="altcha"]')).toHaveValue(/.{40,}/, { timeout: 30_000 });
+    const halten = await challengeHalten(page); // holds the next challenge (after the reset)
+    await page.locator('#kontakt-senden').click();
+    await expect(page.locator('#kontakt-fehler')).toContainText('Gerade nicht erreichbar.');
+    // The widget was reset; focus moved into the form and restarted the proof automatically.
+    await expect(page.locator('altcha-widget [data-state]')).toHaveAttribute('data-state', 'verifying');
+    expect(halten.abrufe()).toBe(1);
+    await page.locator('#kontakt-senden').click();
+    await expect(page.locator('#kontakt-status')).toHaveText('Der Spam-Schutz wird geprüft.');
+    await page.waitForTimeout(300);
+    halten.freigeben();
+    await expect(page.locator('#kontakt-erfolg')).toBeFocused({ timeout: 30_000 });
+    await mails(request, `to:"${TEST_EMPFAENGER}" ${marker}`, 1);
+    await page.waitForTimeout(1_500);
+    expect(posts).toBe(2);
+    expect.soft(halten.abrufe()).toBe(1);
+    expect.soft(altchaFehler).toEqual([]);
+    await expect.soft(page.locator('.altcha-error')).toHaveCount(0, { timeout: 1_000 });
   });
 
   test('Fehler im Browser: Fokus auf das erste Fehlerfeld, vollständige Feldnamen in der Zusammenfassung', async ({ page }, info) => {
