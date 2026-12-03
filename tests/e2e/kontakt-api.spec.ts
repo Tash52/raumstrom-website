@@ -210,23 +210,28 @@ test.describe('Kontakt-API (Produktions-Build + Mailpit)', () => {
   // aborts it; the old run ends with "Failed to find solution." and opens the widget's error popover
   // (role=alert, catches clicks, a click outside resets the widget). The form must wait for the running
   // proof instead of starting a new one. The challenge request is held so the proof is still running
-  // when the form is sent.
+  // when the form is sent (double click: one request, one proof).
   test('Spam-Schutz: Absenden während der laufenden Prüfung wartet sie ab (ein Nachweis, kein Fehlerzustand)', async ({ page, request }, info) => {
     const marker = randomUUID();
     await page.setExtraHTTPHeaders({ 'x-forwarded-for': ipFuer(info.title, info.project.name) });
     const altchaFehler = altchaFehlerProtokoll(page);
+    let posts = 0;
+    page.on('request', (r) => {
+      if (r.method() === 'POST' && new URL(r.url()).pathname === '/api/contact') posts += 1;
+    });
     const halten = await challengeHalten(page);
     await page.goto('/kontakt/');
     await formularAusfuellen(page, marker, `kunde-${marker}@beispiel.test`);
     await expect(page.locator('altcha-widget [data-state]')).toHaveAttribute('data-state', 'verifying');
     expect(halten.abrufe()).toBe(1);
-    await page.locator('#kontakt-senden').click();
+    await page.locator('#kontakt-senden').dblclick();
     await expect(page.locator('#kontakt-status')).toHaveText('Der Spam-Schutz wird geprüft.');
     await page.waitForTimeout(300); // a second verify() would fetch its own challenge right away
     halten.freigeben();
     await expect(page.locator('#kontakt-erfolg')).toBeFocused({ timeout: 30_000 });
     await mails(request, `to:"${TEST_EMPFAENGER}" ${marker}`, 1);
     await page.waitForTimeout(1_500); // an aborted run would end with an error only now
+    expect(posts).toBe(1);
     // Soft: a failure shows all three symptoms (second challenge, logged error, final state).
     expect.soft(halten.abrufe()).toBe(1);
     expect.soft(altchaFehler).toEqual([]);

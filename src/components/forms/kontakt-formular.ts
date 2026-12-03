@@ -2,6 +2,7 @@
 // Without this script the form still works with native validation and a plain POST.
 import { FELD, type KontaktAntwort } from './kontakt-schnittstelle.ts';
 import type { AltchaElement } from './altcha-widget.ts';
+import { altchaNachweis, nachweisLaeuft, nachweisVorhanden } from './altcha-nachweis.ts';
 import { erstesFehlerfeld, fehlerName } from './formular-hilfen.ts';
 import { verkleinereBilder, STANDARD_KANTE } from './bild-verkleinern.ts';
 import { sendeMitFortschritt } from './hochladen.ts';
@@ -33,16 +34,22 @@ if (form) {
 
   // ALTCHA spam protection (backend-api): loaded only when someone starts filling in the form (first focus
   // or touch inside it) or at the latest on submit, into [data-altcha-platz]; writes the field "altcha".
-  // The proof of work starts right after loading, so it is usually done before sending.
+  // The proof of work starts right after loading, so it is usually done before sending. After a reset the
+  // widget restarts it by itself once the focus is back in the form (auto: 'onfocus').
+  // Never a second verify() while a proof is running (Phase 10): it would abort the running one and leave
+  // the widget in its error state (altcha-nachweis.ts); submit waits for the running proof instead.
   let altcha: AltchaElement | null = null;
   const altchaPlatz = form.querySelector<HTMLElement>('[data-altcha-platz]');
   let altchaLaden: Promise<AltchaElement | null> | null = null;
+  const altchaWert = () => feld(FELD.altcha)?.value ?? '';
   function ladeAltcha(starten: boolean): Promise<AltchaElement | null> {
     altchaLaden ??= altchaPlatz
       ? import('./altcha-widget.ts')
           .then((m) => {
             altcha = m.bindeAltchaEin(altchaPlatz, FELD.altcha);
-            if (starten) customElements.whenDefined('altcha-widget').then(() => altcha?.verify().catch(() => null));
+            // The focus that loaded the widget came before its own focus listener: start here, as a shared
+            // run (a submit right after joins it instead of starting another one).
+            if (starten) void altchaNachweis(altcha, altchaWert);
             return altcha;
           })
           .catch(() => null)
@@ -53,13 +60,14 @@ if (form) {
   form.addEventListener('focusin', beimStart, { once: true });
   form.addEventListener('pointerdown', beimStart, { once: true });
 
-  async function altchaPayload(): Promise<boolean> {
+  /** Payload for the request, '' if there is none; a running proof is awaited, not restarted. */
+  async function altchaPayload(): Promise<{ payload: string; laeuft: boolean }> {
     const w = await ladeAltcha(false);
-    if (!w) return false;
-    if (w.getState() === 'verified' && feld(FELD.altcha)?.value) return true;
+    if (!w) return { payload: '', laeuft: false };
+    if (nachweisVorhanden(w, altchaWert)) return { payload: altchaWert(), laeuft: false };
     status.textContent = 'Der Spam-Schutz wird geprüft.';
-    const r = await w.verify().catch(() => null);
-    return Boolean(r?.payload);
+    const payload = await altchaNachweis(w, altchaWert);
+    return { payload, laeuft: !payload && nachweisLaeuft(w) };
   }
 
   const feld = (name: string) => form.elements.namedItem(name) as HTMLInputElement | null;
@@ -178,8 +186,13 @@ if (form) {
     }
   }
 
+  // Lock against a second submit while one is running (the button is disabled as well, but Enter in a
+  // field or requestSubmit() would not care about a disabled button in every browser).
+  let sendet = false;
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (sendet) return;
     alleLoeschen();
     const fehler = pruefe();
     if (Object.keys(fehler).length) {
@@ -188,12 +201,21 @@ if (form) {
       zeigeZusammenfassung(n === 1 ? 'Bitte prüfen Sie eine Angabe' : `Bitte prüfen Sie ${n} Angaben`, fehler);
       return;
     }
+    sendet = true;
     senden.setAttribute('aria-disabled', 'true');
     senden.disabled = true;
     status.textContent = 'Ihre Anfrage wird gesendet.';
+    // Set once the request is on its way: from then on the server may have used up the proof.
+    let abgeschickt = false;
     try {
-      if (!(await altchaPayload())) {
-        zeigeZusammenfassung('Der Spam-Schutz konnte nicht geprüft werden. Bitte laden Sie die Seite neu oder schreiben Sie uns direkt per E-Mail.', {});
+      const nachweis = await altchaPayload();
+      if (!nachweis.payload) {
+        zeigeZusammenfassung(
+          nachweis.laeuft
+            ? 'Der Spam-Schutz ist noch nicht fertig. Bitte senden Sie die Anfrage in einigen Sekunden erneut.'
+            : 'Der Spam-Schutz konnte nicht geprüft werden. Bitte laden Sie die Seite neu oder schreiben Sie uns direkt per E-Mail.',
+          {},
+        );
         return;
       }
       const daten = new FormData(form);
@@ -211,10 +233,10 @@ if (form) {
       status.textContent = 'Ihre Anfrage wird gesendet.';
       await holeCsrf();
       daten.set(FELD.csrf, feld(FELD.csrf)!.value);
-      daten.set(FELD.altcha, feld(FELD.altcha)?.value ?? '');
-      if (!daten.get(FELD.altcha)) daten.delete(FELD.altcha);
+      daten.set(FELD.altcha, nachweis.payload);
       const gross = fotos.length > 0;
       if (gross) zeigeFortschritt(0);
+      abgeschickt = true;
       const ergebnis = await sendeMitFortschritt(form.action, daten, {
         onFortschritt: (f) => {
           if (!gross) return;
@@ -252,8 +274,11 @@ if (form) {
       const allgemein = (antwort && !antwort.ok && antwort.nachricht) || 'Ihre Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es später erneut oder schreiben Sie uns direkt per E-Mail.';
       zeigeZusammenfassung(Object.keys(fe).length ? 'Bitte prüfen Sie Ihre Angaben' : allgemein, fe);
     } catch {
+      // The proof is single-use: once the request was on its way, solve a fresh one for the next attempt.
+      if (abgeschickt) altcha?.reset();
       zeigeZusammenfassung('Die Verbindung ist fehlgeschlagen. Bitte prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.', {});
     } finally {
+      sendet = false;
       if (fortschritt) fortschritt.hidden = true;
       senden.removeAttribute('aria-disabled');
       senden.disabled = false;

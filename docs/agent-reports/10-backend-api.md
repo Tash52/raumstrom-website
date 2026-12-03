@@ -59,3 +59,85 @@ Anlass: `docs/agent-reports/10-architect.md`, Abschnitt Offen/backend-api. `firm
   - Das Scratchpad teilen sich mehrere Agenten. Mein erster E2E-Lauf nutzte `scratchpad/e2e/` und kollidierte mit der Kopie eines anderen Agenten: Seine Kopie ersetzte meine um 20:57:17, daher ERR_MODULE_NOT_FOUND und 26 rote Tests, die nichts mit der Änderung zu tun hatten.
   - Vorher hatte ich `scratchpad/e2e/` per `rm -rf` geleert. Dessen Läufe `e2e-ki2.log` und `e2e-ki3.log` waren danach grün.
   - Wiederholt in `scratchpad/backend-api-p10-e2e/`. Empfehlung: Scratchpad-Unterordner je Agent eindeutig benennen.
+
+## Nachtrag ALTCHA (Kontaktformular)
+Anlass: `10-planner-geometry.md`, Abschnitt „Behobener Fehler beim Testen“ und „Offen“. Nicht committet (Hauptcheckout). Die Planer-Dateien (`Absenden.tsx`, `GrundrissKi.tsx`) habe ich nicht angefasst.
+
+### Befund: Der Fehler tritt im Kontaktformular auf
+- **Mechanik in altcha 3.6.0** (`node_modules/altcha/dist/external/altcha.js`):
+  - `verify()` ruft zuerst das interne Reset auf. Das bricht den laufenden Lauf ab.
+  - Der alte Lauf bekommt `null` von den Workern und endet mit „Failed to find solution.“.
+  - Folge: Zustand `error` und ein Fehler-Popover in `<body>` (`role="alert"`). Ein Klick außerhalb setzt das Widget zurück und löscht den Nachweis.
+  - Steckt der alte Lauf noch im Abruf der Challenge, erreicht der Abbruch die Worker nicht: Der Listener wird erst nach dem Abbruch angemeldet. Beide Läufe rechnen dann parallel. Endet der alte zuletzt, bleibt das Widget im Fehlerzustand, obwohl der neue Lauf erfolgreich war.
+- **Szenario 1: Absenden, während die automatische Prüfung noch läuft.**
+  - Die Prüfung startet beim ersten Fokus, typisch mit Autofill und sofortigem „Senden“.
+  - `altchaPayload` rief dann `verify()` auf.
+- **Szenario 2: erneutes Absenden nach einem Fehler.**
+  - Nach `altcha.reset()` setzt `zeigeZusammenfassung` den Fokus ins Formular, denn die Fehlerzusammenfassung liegt im `<form>`.
+  - Dadurch startet das Widget selbst (`auto: 'onfocus'`). Wer sofort erneut sendet, löst den zweiten `verify()` aus.
+- **Doppelklick: nicht betroffen.**
+  - Der Knopf wird synchron vor dem ersten `await` gesperrt.
+  - Im E2E gab es auch im alten Build genau einen POST.
+- **Im alten Build reproduziert** (Kopie `scratchpad/e2e-backend-api-10b/dist-alt`, E2E-Läufe `repro-alt*.log`), mit diesen Symptomen:
+  - zwei Challenge-Abrufe
+  - Konsolenmeldung „ALTCHA … verification failed Error: Failed to find solution.“
+  - Endzustand `error` (je nach Timing)
+  - `.altcha-error`-Popover bleibt über der Erfolgsmeldung stehen
+- **Was trotzdem funktionierte:** Die Anfrage kam an, weil das Formular den Nachweis des zweiten Laufs nutzte.
+- **Schaden:**
+  - eine angezeigte und vorgelesene Fehlermeldung trotz Erfolg
+  - doppelte Rechenarbeit, ein zusätzlicher Challenge-Abruf
+- **Vermutung, nicht getestet:** Ein Klick neben das Popover während des Versands hätte den Nachweis gelöscht. Das ergäbe 422 „Spam-Schutz“.
+
+### Behebung
+- **Neu `src/components/forms/altcha-nachweis.ts`** (reines TS, lädt ALTCHA nicht):
+  - `altchaNachweis(w, feld, maxMs = 30 s)`:
+    - Wartet, bis das Element bedienbar ist (Ereignis `load`).
+    - Wartet einen laufenden Nachweis ab (`statechange`).
+    - Ruft `verify()` nur auf, wenn das Widget untätig ist (`unverified`, `error`, `expired`).
+    - Läuft der Nachweis nach 30 s noch, gibt es kein `verify()`, sondern `''`: Der laufende Lauf bleibt unangetastet.
+    - Gleichzeitige Aufrufe teilen sich einen Lauf: Start beim ersten Fokus und Absenden.
+  - Dazu `nachweisVorhanden` und `nachweisLaeuft`.
+  - Gleiche Regel wie bei planner-export (`src/islands/planner/absenden/altcha-nachweis.ts`, Worktree `a364039…`).
+- **`kontakt-formular.ts`:**
+  - Der Start beim ersten Fokus läuft über `altchaNachweis`, nicht mehr über ein direktes `verify()`.
+  - `altchaPayload` wartet ab und gibt den Nachweis zurück. Er geht direkt in die FormData; das versteckte Feld wird nicht erneut gelesen.
+  - Neue Meldung bei noch laufendem Nachweis: „Der Spam-Schutz ist noch nicht fertig. Bitte senden Sie die Anfrage in einigen Sekunden erneut.“
+  - Sperre `sendet` gegen einen zweiten Versand, zusätzlich zum gesperrten Knopf.
+  - Reset auch im `catch`, wenn die Anfrage schon unterwegs war. Server- und Netzfehler setzten schon vorher zurück.
+- `altcha-widget.ts` ist unverändert.
+
+### Tests
+- **Unit** `tests/unit/backend-api-altcha-nachweis.test.ts`, 10 Tests mit einem Widget-Double, das wie ALTCHA abbricht:
+  - laufende Prüfung abwarten, ohne `verify()`
+  - nach `error` genau ein neuer Lauf
+  - gemeinsamer Lauf bei Doppelaufruf
+  - nach 30 s kein `verify()`, der späte Nachweis wird beim nächsten Versuch genommen
+  - Reset und Neustart
+  - Element noch nicht eingehängt
+  - `verify()` wirft
+- **E2E** in `tests/e2e/kontakt-api.spec.ts`, 2 Tests. Die erste Challenge wird per `page.route` gehalten, die CSP bleibt aktiv.
+  - „Absenden während der laufenden Prüfung“ (Doppelklick, genau ein POST)
+  - „erneutes Absenden nach Fehler“ (erster POST 503 im Browser beantwortet)
+  - Geprüft wird: genau ein Challenge-Abruf, keine ALTCHA-Konsolenmeldung, Endzustand `verified`, kein `.altcha-error`, die Mail kommt an.
+  - Gegen den alten Build: 4/4 rot mit den Symptomen oben. Gegen den neuen Build: grün.
+
+### Geprüft
+- `npm run check`: 0 Fehler, 0 Warnungen. Die 2 Hinweise stehen in fremden Dateien.
+- `npm test`: Vitest 61 Dateien, 786/786 grün; Hook-Test 7/7.
+- `npm run build:staging`: grün.
+- **E2E** gegen die Kopie `scratchpad/e2e-backend-api-10b/dist-neu`:
+  - Aufruf: `E2E_DIST`, `E2E_PORT=47311`, `E2E_MAILPIT=emulator`, SMTP/API 47312/47313.
+  - `kontakt-api.spec.ts`: 20/20 grün (chromium und mobile).
+  - Die zwei ALTCHA-Tests mit `--repeat-each=5`: 20/20 grün.
+  - `seiten.spec.ts -g "Formular|Kontakt"`: 14/14 grün.
+  - Testartefakt: Mit `--repeat-each` schlug der Test „Erfolg mit Foto“ 3-mal fehl. Ursache ist das globale Bestätigungslimit von 20 Mails pro Stunde je Serverlauf (`LIMITS.bestaetigungGesamt`), kein Fehler im Code.
+
+### Offen / Vorschläge
+- **Vorschlag, gemeinsamer Helper:** Es gibt jetzt drei fast gleiche Helfer:
+  - `GrundrissKi.tsx` (`altchaNachweis`)
+  - planner-export `absenden/altcha-nachweis.ts`
+  - `src/components/forms/altcha-nachweis.ts`
+  - Einer davon könnte alle drei Stellen bedienen, Vorschlag: der hier, wegen des gemeinsamen Laufs und des Wartens auf `load`. Das entscheidet der Orchestrator.
+- **planner-geometry:** `altchaNachweis` in `GrundrissKi.tsx:24–42` ruft nach Ablauf der 30 s `verify()` auf, auch wenn noch geprüft wird. Damit bricht er den eigenen Lauf ab. Das widerspricht der vereinbarten Regel.
+- **architect (optional):** In CLAUDE.md, Zeile Kontakt-API, den Helper `altcha-nachweis.ts` nennen.
