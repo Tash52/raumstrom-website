@@ -125,7 +125,37 @@ async function mockeAnalyse(page: Page, antworten: Antwort[]) {
 
 const ki = (page: Page) => page.locator('[data-planer-ki-phase]');
 
+/** Holds the first ALTCHA challenge request until `freigeben()`; counts all of them. */
+async function challengeHalten(page: Page) {
+  let abrufe = 0;
+  let freigeben!: () => void;
+  const frei = new Promise<void>((r) => (freigeben = r));
+  await page.route('**/api/altcha', async (route) => {
+    abrufe += 1;
+    if (abrufe === 1) await frei;
+    await route.continue();
+  });
+  return { abrufe: () => abrufe, freigeben };
+}
+
+/** ALTCHA logs only failed runs ("verification failed Error: Failed to find solution."), so every message counts. */
+function altchaMeldungen(page: Page): string[] {
+  const m: string[] = [];
+  page.on('console', (c) => {
+    if (c.text().includes('ALTCHA')) m.push(c.text());
+  });
+  return m;
+}
+
 test.describe('Raumplaner: Grundriss-KI (Modus B)', () => {
+  // Own client address per test and repetition (the E2E server runs with TRUST_PROXY=true): the per-client
+  // limits (ALTCHA 30 challenges per 10 min) then do not add up across tests, projects or --repeat-each.
+  test.beforeEach(async ({ page }, info) => {
+    let h = 11;
+    for (const c of `ki:${info.project.name}:${info.title}:${info.repeatEachIndex}:${info.retry}`) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    await page.setExtraHTTPHeaders({ 'x-forwarded-for': `198.18.${(h >>> 8) & 255}.${(h & 255) || 1}` });
+  });
+
   test('Flag aus (Build): keine Spur und keine Anfrage nach Upload und Kalibrierung', async ({ page, baseURL }) => {
     const b = await beobachten(page, baseURL!);
     const html = await (await page.request.get('/raumplaner/')).text();
@@ -293,6 +323,67 @@ test.describe('Raumplaner: Grundriss-KI (Modus B)', () => {
     await expect(page.locator('[data-planer-ki-vorschau]')).toHaveCount(0);
     await expect(page.locator('[data-planer-editor] line.wand')).toHaveCount(0);
     await expect(page.locator('[data-planer-ki-start]')).toBeFocused();
+    await b.pruefen();
+  });
+
+  // Nachtrag Phase 10: the widget starts the proof by itself once the focus enters the form (auto: 'onfocus');
+  // a second verify() during that run aborts it (error state, popover in <body>). Sending awaits the running
+  // proof through the shared helper (components/forms/altcha-nachweis.ts) and never restarts it, not even after
+  // its 30 s wait: then a notice asks to send again. The first challenge request is held so the proof is
+  // still running; the page clock jumps over the 30 s (time runs normally otherwise).
+  test('Spam-Schutz: laufender Nachweis wird abgewartet, nach 30 s Hinweis statt Neustart, Abbrechen sofort', async ({ page, baseURL }) => {
+    test.slow();
+    const b = await beobachten(page, baseURL!);
+    const meldungen = altchaMeldungen(page);
+    await mitKiFlag(page);
+    const anfragen = await mockeAnalyse(page, [{ status: 200, body: { ok: true, vorschlag: VORSCHLAG } }]);
+    const halten = await challengeHalten(page);
+    await page.clock.install();
+    await oeffnen(page);
+    await hochladen(page);
+    await kalibrieren(page);
+    await page.locator('[data-planer-ki-start]').click();
+    const zustand = page.locator('[data-planer-ki-phase] altcha-widget [data-state]');
+    await expect(zustand).toHaveCount(1);
+    // focus moves inside the form: the widget starts its own run (challenge held)
+    await ki(page).locator('a[href="/datenschutz/"]').focus();
+    await page.locator('[data-planer-ki-einwilligung]').check();
+    await expect(zustand).toHaveAttribute('data-state', 'verifying');
+    expect(halten.abrufe()).toBe(1);
+
+    // send while the proof is running, then abort: no waiting for the proof
+    await page.locator('[data-planer-ki-senden]').click();
+    await expect(ki(page)).toHaveAttribute('data-planer-ki-phase', 'senden');
+    await expect(page.locator('[data-planer-ki-status]')).toHaveText('Spam-Schutz wird geprüft …');
+    await page.locator('[data-planer-ki-abbrechen]').click();
+    await expect(ki(page)).toHaveAttribute('data-planer-ki-phase', 'einwilligung', { timeout: 2_000 });
+    await expect(page.locator('[data-planer-ki-status]')).toHaveText('Die Erkennung wurde abgebrochen.');
+
+    // send again, the wait runs out (30 s): notice, the running proof is left alone (no second challenge)
+    await page.locator('[data-planer-ki-senden]').click();
+    await expect(ki(page)).toHaveAttribute('data-planer-ki-phase', 'senden');
+    await page.waitForTimeout(300); // a verify() would fetch its own challenge right away
+    await page.clock.fastForward(31_000);
+    const fehler = page.locator('[data-planer-ki-fehler]');
+    await expect(fehler).toHaveText('Der Spam-Schutz ist noch nicht fertig. Bitte senden Sie das Bild in einigen Sekunden erneut.');
+    await expect(fehler).toBeFocused();
+    await expect(ki(page)).toHaveAttribute('data-planer-ki-phase', 'einwilligung');
+    await expect(page.locator('[data-planer-ki-einwilligung]')).toBeChecked();
+    await page.waitForTimeout(300);
+    expect(halten.abrufe()).toBe(1);
+    await expect(zustand).toHaveAttribute('data-state', 'verifying');
+    expect(anfragen).toHaveLength(0);
+
+    // the same run finishes; the next attempt takes its proof
+    halten.freigeben();
+    await expect(zustand).toHaveAttribute('data-state', 'verified', { timeout: 30_000 });
+    await page.locator('[data-planer-ki-senden]').click();
+    await expect(ki(page)).toHaveAttribute('data-planer-ki-phase', 'vorschlag', { timeout: 30_000 });
+    expect(anfragen).toHaveLength(1);
+    expect(anfragen[0]!.postDataBuffer()!.toString('latin1')).toMatch(/name="altcha"\r\n\r\n[^\r\n]{20,}\r\n/);
+    expect(halten.abrufe()).toBe(1);
+    expect(meldungen).toEqual([]);
+    await expect(page.locator('.altcha-error')).toHaveCount(0);
     await b.pruefen();
   });
 

@@ -150,3 +150,45 @@ Sicherheit:
 - **Ersetzen:** Die Übernahme ersetzt bereits gezeichnete Wände (Hinweis vor dem Übernehmen, Undo möglich). Elektro auf Wänden geht dabei verloren.
 - **Fremde Wände:** Schräge oder gebogene Wände außerhalb von 45°-Rastern bleiben schräg. Bögen kennt das Modell nicht.
 - **Gesamtzeit:** Die Grenze von 60 s im Client liegt über der Serverfrist für den Mistral-Aufruf (`MISTRAL_TIMEOUT_MS` 30 s). Antwortet Mistral nicht rechtzeitig, kommt 504 mit der Meldung „Zeitüberschreitung"; bei sehr langsamen Uploads greift zuerst der Frühabbruch von `sendeMitFortschritt`.
+
+## Nachtrag: ALTCHA über den gemeinsamen Helfer (03.12.2026)
+
+Anlass: Befund von backend-api und planner-export (`10-backend-api.md`, Nachtrag ALTCHA). Die eigene Fassung `altchaNachweis` in `GrundrissKi.tsx` rief nach Ablauf der 30 s trotzdem `verify()` auf. Auf langsamen Geräten brach sie damit den eigenen Lauf ab. Entscheidung des Orchestrators: Es gibt nur noch einen Helfer, `src/components/forms/altcha-nachweis.ts`. Diesen Helfer habe ich nicht geändert.
+
+### Geändert
+- **`src/islands/planner/ki/GrundrissKi.tsx`**
+  - Die eigene Fassung ist entfernt; die Oberfläche nutzt `altchaNachweis` und `nachweisLaeuft` aus `components/forms/altcha-nachweis.ts`.
+  - Läuft der Nachweis nach 30 s noch, wird er nicht neu gestartet. Stattdessen erscheint der Hinweis (role="alert", fokussiert): „Der Spam-Schutz ist noch nicht fertig. Bitte senden Sie das Bild in einigen Sekunden erneut.“ Der nächste Versuch nimmt den Nachweis desselben Laufs.
+  - „Abbrechen“ wirkt jetzt auch während des Wartens auf den Nachweis sofort (`Promise.race` mit dem Abbruchsignal). Vorher kam die Reaktion erst nach bis zu 30 s. Der laufende Nachweis bleibt dabei unangetastet.
+- **`src/islands/planner/ki/antwort.ts`**: neuer Text `KI_TEXT.spamschutzLaeuft`.
+
+### Tests
+- **Unit** `tests/unit/planer-ki.test.ts`, zwei neue Tests:
+  - Der Import kommt aus dem gemeinsamen Helfer. Es gibt keine eigene Fassung, kein `.verify(` und kein `statechange` in `GrundrissKi.tsx`.
+  - Es gibt den Hinweistext, seine Auswahl über `nachweisLaeuft` und den Abbruch per `Promise.race`.
+- **E2E** `tests/e2e/planer-ki.spec.ts`, neuer Test „Spam-Schutz: laufender Nachweis wird abgewartet, nach 30 s Hinweis statt Neustart, Abbrechen sofort“:
+  - **Aufbau:** Die erste Challenge wird per `page.route` gehalten, die 30 s überspringt `page.clock.fastForward`. CSP und echter Server bleiben aktiv.
+  - **Geprüft wird:**
+    - Abbrechen während des Wartens wirkt sofort.
+    - Nach 30 s erscheint der Hinweis; es bleibt bei genau einem Challenge-Abruf, das Widget bleibt im Zustand `verifying`, und es geht keine Anfrage raus.
+    - Nach der Freigabe ist das Widget `verified`, und der nächste Versuch schickt den Nachweis.
+    - Es gibt keine ALTCHA-Konsolenmeldung und kein `.altcha-error`.
+  - **Gegenprobe gegen den alten Stand** mit einer temporären, nicht eingecheckten Kopie des Tests ohne den Abbruch-Schritt: rot. Nach 30 s gab es 2 Challenge-Abrufe und „ALTCHA … verification failed Error: Failed to find solution.“; der neue Stand ist grün.
+  - **Eigene Client-Adresse je Test** (`beforeEach`, `x-forwarded-for`, der E2E-Server läuft mit `TRUST_PROXY=true`):
+    - Mit `--repeat-each=3` überschritten die Tests sonst das ALTCHA-Limit von 30 Challenges pro 10 min für 127.0.0.1. Daran scheiterten die 4 letzten Läufe; das ist ein Testartefakt.
+    - Die Specs teilen sich dieses Budget nicht mehr.
+
+### Geprüft
+- `npm run check`: 0 Fehler, 0 Warnungen (2 Hinweise in fremden Dateien).
+- `npm test`: Vitest 62 Dateien, 798/798 grün; Hook-Test 7/7.
+- `npm run scan:wording`: grün.
+- `npm run build:staging`: grün.
+- **E2E** gegen die Kopie `scratchpad/e2e-planner-geometry-10b/dist-neu` (Port 47411, `E2E_MAILPIT=emulator`, SMTP/API 47412/47413):
+  - `planer-ki.spec.ts` und `raumplaner.spec.ts`: 32/32 grün.
+  - `planer-ki.spec.ts` mit `--repeat-each=3`: 36/36 grün.
+  - Der neue Test mit `--repeat-each=8`: 16/16 grün.
+
+### Offen
+- **Keine fehlende Funktion im gemeinsamen Helfer.**
+- **Hinweis an backend-api:** Ist das Widget beim Absenden untätig, wartet der eigene `verify()` des Helfers ohne Frist. In der KI-Oberfläche ist das unkritisch, weil „Abbrechen“ jetzt sofort wirkt.
+- **architect (CLAUDE.md, optional):** Bei „Grundriss-KI (Modus B)“ vermerken, dass die Oberfläche `components/forms/altcha-nachweis.ts` nutzt.

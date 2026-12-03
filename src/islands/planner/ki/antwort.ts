@@ -11,6 +11,7 @@ export const KI_TEXT = {
   einwilligung: 'Bitte bestätigen Sie die Einwilligung, damit das Bild zur Erkennung übermittelt werden darf.',
   sicherheit: 'Die Sicherheitsprüfung ist abgelaufen oder fehlgeschlagen. Bitte versuchen Sie es erneut.',
   spamschutz: 'Der Spam-Schutz konnte nicht geprüft werden. Bitte versuchen Sie es erneut.',
+  spamschutzLaeuft: 'Der Spam-Schutz ist noch nicht fertig. Bitte senden Sie das Bild in einigen Sekunden erneut.',
   gross: `Das Bild ist zu groß für die automatische Erkennung (höchstens ${MB} MB).`,
   bild: 'Das Bild konnte für die Erkennung nicht verarbeitet werden. Bitte zeichnen Sie die Wände selbst nach.',
   ausgelastet: 'Die automatische Erkennung ist gerade nicht möglich. Bitte versuchen Sie es später erneut oder zeichnen Sie die Wände selbst nach.',

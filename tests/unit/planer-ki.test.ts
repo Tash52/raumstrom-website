@@ -1,6 +1,6 @@
 // planner-geometry (Phase 10): Modus B in the planner. Answer mapping of POST /api/floorplan/analyze,
 // multipart body of the request (contract grundriss-ki-schnittstelle.ts), page attribute only with the flag.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { KI_EINWILLIGUNG_WERT, KI_FELD } from '../../src/components/forms/grundriss-ki-schnittstelle.ts';
 import { KI_TEXT, kiVerbindungsText, kiZusammenfassung, werteKiAntwortAus } from '../../src/islands/planner/ki/antwort.ts';
@@ -87,5 +87,26 @@ describe('Seite /raumplaner/', () => {
     expect(seite).toMatch(/getFeatures\(\)/);
     const laden = readFileSync(new URL('../../src/islands/planner/laden.ts', import.meta.url), 'utf8');
     expect(laden).toMatch(/planerKi === 'an'/);
+  });
+});
+
+// Phase 10, Nachtrag: one ALTCHA helper for all forms (components/forms/altcha-nachweis.ts, backend-api).
+// The former own copy in GrundrissKi.tsx called verify() after waiting 30 s and so aborted its own run.
+describe('GrundrissKi.tsx: Spam-Schutz nur über den gemeinsamen Helfer', () => {
+  const quelle = readFileSync(new URL('../../src/islands/planner/ki/GrundrissKi.tsx', import.meta.url), 'utf8');
+  const code = quelle.replace(/^\s*\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+
+  it('importiert altchaNachweis aus components/forms/altcha-nachweis.ts, keine eigene Fassung, kein direktes verify()', () => {
+    expect(code).toMatch(/import \{ altchaNachweis, nachweisLaeuft \} from '\.\.\/\.\.\/\.\.\/components\/forms\/altcha-nachweis\.ts';/);
+    expect(code).not.toMatch(/function altchaNachweis|const altchaNachweis/);
+    expect(code).not.toMatch(/\.verify\(/);
+    expect(code).not.toMatch(/statechange/);
+    expect(readdirSync(new URL('../../src/islands/planner/ki/', import.meta.url))).not.toContain('altcha-nachweis.ts');
+  });
+
+  it('läuft der Nachweis noch, kommt der Hinweis „in einigen Sekunden erneut“ statt eines Fehlers; Abbrechen wartet nicht', () => {
+    expect(KI_TEXT.spamschutzLaeuft).toBe('Der Spam-Schutz ist noch nicht fertig. Bitte senden Sie das Bild in einigen Sekunden erneut.');
+    expect(code).toMatch(/nachweisLaeuft\(widget\) \? KI_TEXT\.spamschutzLaeuft : KI_TEXT\.spamschutz\b/);
+    expect(code).toMatch(/Promise\.race\(\[altchaNachweis\(widget, feld\), beiAbbruch\(ctrl\.signal\)\]\)/);
   });
 });
