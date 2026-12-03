@@ -5,7 +5,11 @@
 // checkbox + ALTCHA -> click "Bild senden" -> progress (abortable) -> suggestion drawn over the plan
 // (Editor2D) -> take over (one undo step via store.aendere, rooms detected) or discard.
 // Status changes go to a polite live region; errors are announced with role="alert" and get focus.
+// ALTCHA: one shared helper for all forms (components/forms/altcha-nachweis.ts). It waits for the proof the
+// widget started on focus and never restarts a running one (a second verify() would abort it); if it is
+// still running after 30 s, sending stops with a "try again in a few seconds" notice.
 import { useEffect, useMemo, useRef } from 'react';
+import { altchaNachweis, nachweisLaeuft } from '../../../components/forms/altcha-nachweis.ts';
 import type { AltchaElement } from '../../../components/forms/altcha-widget.ts';
 import { KI_FELD } from '../../../components/forms/grundriss-ki-schnittstelle.ts';
 import { kiVorschau, wendeVorschlagAn } from '../../../lib/geometry/index.ts';
@@ -16,30 +20,12 @@ import { kiStore, useKi } from './store.ts';
 
 const editor = () => document.querySelector<HTMLElement>('[data-planer-editor]');
 
-/**
- * ALTCHA payload. The widget starts the proof of work by itself when the form gets focus; a second
- * verify() during that run would abort it and leave the widget in its error state, so a running
- * verification is awaited instead (at most 30 s), then verify() is called only if still needed.
- */
-async function altchaNachweis(w: AltchaElement, feld: () => string): Promise<string> {
-  if (w.getState() === 'verifying') {
-    await new Promise<void>((fertig) => {
-      const ende = () => {
-        if (w.getState() === 'verifying') return;
-        w.removeEventListener('statechange', ende);
-        clearTimeout(t);
-        fertig();
-      };
-      const t = setTimeout(() => {
-        w.removeEventListener('statechange', ende);
-        fertig();
-      }, 30_000);
-      w.addEventListener('statechange', ende);
-    });
-  }
-  if (w.getState() === 'verified' && feld()) return feld();
-  return (await w.verify().catch(() => null))?.payload ?? '';
-}
+/** Resolves with '' once the request is aborted, so "Abbrechen" works while the proof is awaited. */
+const beiAbbruch = (signal: AbortSignal) =>
+  new Promise<string>((fertig) => {
+    if (signal.aborted) fertig('');
+    else signal.addEventListener('abort', () => fertig(''), { once: true });
+  });
 
 /** Focus may move only if it is inside the section or was lost (element removed). */
 const fokusFrei = (bereich: HTMLElement | null) => {
@@ -144,11 +130,12 @@ function KiBereich() {
 
     ladeAltcha();
     const widget = await altcha.current;
-    const payload = widget ? await altchaNachweis(widget, () => (form.current?.elements.namedItem(KI_FELD.altcha) as HTMLInputElement | null)?.value ?? '') : '';
+    const feld = () => (form.current?.elements.namedItem(KI_FELD.altcha) as HTMLInputElement | null)?.value ?? '';
+    const payload = widget ? await Promise.race([altchaNachweis(widget, feld), beiAbbruch(ctrl.signal)]) : '';
     if (!aktuell()) return;
     if (ctrl.signal.aborted || !payload) {
       kiStore.getState().setze({ phase: 'einwilligung', abbruch: null, fortschritt: null, status: ctrl.signal.aborted ? KI_TEXT.abgebrochen : '' });
-      if (!ctrl.signal.aborted) kiStore.getState().melde(KI_TEXT.spamschutz);
+      if (!ctrl.signal.aborted) kiStore.getState().melde(widget && nachweisLaeuft(widget) ? KI_TEXT.spamschutzLaeuft : KI_TEXT.spamschutz);
       return;
     }
 
