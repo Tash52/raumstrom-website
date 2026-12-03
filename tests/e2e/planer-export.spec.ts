@@ -390,6 +390,90 @@ test.describe('Raumplaner: Export und Absenden', () => {
     await pruefen();
   });
 
+  test('Weitergabe-Hinweis als eigener Absatz vor dem Pflicht-Häkchen, Häkchen nur Kenntnisnahme (P10)', async ({ page, baseURL }) => {
+    const pruefen = await beobachten(page, baseURL!);
+    await mitVorlage(page, '1-zimmer');
+    await page.click('[data-planer-senden]');
+    const d = page.locator('dialog.anfrage-dialog');
+    const hinweis = d.locator('#planer-anfrage-weitergabe');
+    await expect(hinweis).toBeVisible();
+    await expect(hinweis).toHaveText(
+      'Betrifft Ihre Planung Gewerke, die unsere Meister-Partnerbetriebe ausführen, geben wir Ihre Angaben, den Raumplan und Ihre Fotos schon zur Angebotskalkulation an den jeweiligen Partnerbetrieb weiter. Mehr dazu in der Datenschutzerklärung (öffnet in neuem Tab).',
+    );
+    const link = hinweis.getByRole('link', { name: 'Datenschutzerklärung (öffnet in neuem Tab)' });
+    await expect(link).toHaveAttribute('href', '/datenschutz/#weitergabe-an-meister-partnerbetriebe');
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('rel', 'noopener');
+    // own paragraph right before the checkbox, not inside its label; the checkbox points to it
+    const haekchen = d.locator('#planer-anfrage-kenntnisnahme');
+    expect(await hinweis.evaluate((p) => p.nextElementSibling?.contains(document.getElementById('planer-anfrage-kenntnisnahme')) ?? false)).toBe(true);
+    expect(await hinweis.evaluate((p) => Boolean(p.closest('label')))).toBe(false);
+    await expect(haekchen).toHaveAttribute('aria-describedby', /(^| )planer-anfrage-weitergabe( |$)/);
+    await expect(haekchen).toHaveAccessibleDescription(/Betrifft Ihre Planung Gewerke/);
+    const label = d.locator('label[for="planer-anfrage-kenntnisnahme"]');
+    await expect(label).toHaveText('Ich habe die Datenschutzerklärung (öffnet in neuem Tab) zur Kenntnis genommen. (Pflichtfeld)');
+    // the error stays referenced next to the notice
+    await d.locator('[data-anfrage-weiter]').click();
+    await expect(haekchen).toHaveAttribute('aria-describedby', 'planer-anfrage-weitergabe planer-anfrage-kenntnisnahme-fehler');
+    await haekchen.check();
+    await expect(haekchen).toHaveAttribute('aria-describedby', 'planer-anfrage-weitergabe');
+    const { violations } = await new AxeBuilder({ page }).include('dialog.anfrage-dialog').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+    await bild(page, 'weitergabe');
+    await pruefen();
+  });
+
+  test('Absenden während der laufenden ALTCHA-Prüfung wartet sie ab, statt eine zweite zu starten (P10)', async ({ page, baseURL }) => {
+    test.setTimeout(180_000);
+    const pruefen = await beobachten(page, baseURL!);
+    // the first challenge (the widget's own proof, started on focus) is held until after the click on
+    // "Absenden"; a second verify() would fetch a second challenge and abort the running proof
+    let challenges = 0;
+    let freigeben = () => {};
+    const frei = new Promise<void>((r) => (freigeben = r));
+    await page.route('**/api/altcha', async (route) => {
+      challenges++;
+      if (challenges === 1) await frei;
+      await route.continue();
+    });
+    let anfrage: Request | null = null;
+    await page.route('**/api/planner/submit', async (route) => {
+      anfrage = route.request();
+      await route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
+    });
+    await mitVorlage(page, '1-zimmer');
+    await page.click('[data-planer-senden]');
+    await fuelleFormular(page);
+    const d = page.locator('dialog.anfrage-dialog');
+    await expect(d.locator('altcha-widget')).toBeAttached();
+    await d.locator('#planer-anfrage-nachricht').focus(); // focus inside the form starts the proof (auto: 'onfocus')
+    await expect.poll(() => challenges).toBe(1);
+    const zustand = d.locator('altcha-widget [data-state]').first();
+    await expect(zustand).toHaveAttribute('data-state', 'verifying');
+
+    await d.locator('[data-anfrage-weiter]').click();
+    await expect(d.locator('[data-anfrage-absenden]')).toBeVisible({ timeout: 120_000 });
+    // the notice is repeated right before "Absenden"
+    await expect(d.locator('#planer-anfrage-weitergabe-senden')).toBeVisible();
+    await expect(d.locator('#planer-anfrage-weitergabe-senden')).toContainText('den Raumplan und Ihre Fotos schon zur Angebotskalkulation');
+    await d.locator('#planer-anfrage-weitergabe-senden').scrollIntoViewIfNeeded();
+    await bild(page, 'weitergabe-senden');
+    await expect(zustand).toHaveAttribute('data-state', 'verifying');
+    await d.locator('[data-anfrage-absenden]').click();
+    await expect(d.locator('[data-anfrage-upload]')).toContainText('Spam-Schutz wird geprüft');
+    await page.waitForTimeout(500);
+    expect(challenges, 'kein zweiter Nachweis während der laufenden Prüfung').toBe(1);
+    await expect(zustand).toHaveAttribute('data-state', 'verifying');
+    expect(anfrage).toBeNull();
+
+    freigeben();
+    await expect(d.locator('[data-anfrage-fertig]')).toBeVisible({ timeout: 60_000 });
+    expect(challenges).toBe(1);
+    const t = teile(anfrage as unknown as Request);
+    expect(t.find((x) => x.name === 'altcha')!.daten.length).toBeGreaterThan(20);
+    await pruefen();
+  });
+
   test('Absenden gegen die echte Route: 200, Mail an RAUMSTROM mit den im Browser erzeugten Dateien', async ({ page, baseURL, request }, info) => {
     test.setTimeout(180_000);
     const pruefen = await beobachten(page, baseURL!);

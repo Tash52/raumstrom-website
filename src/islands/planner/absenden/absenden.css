@@ -102,8 +102,18 @@
 .anfrage-form:has(> .anfrage-schritt[hidden]) {
   display: none;
 }
-.anfrage-einleitung {
+.anfrage-einleitung,
+.anfrage-weitergabe {
   max-width: var(--measure);
+}
+/* link inside the partner notice sentence: flows as a text link (WCAG 2.5.8 exception "inline"), so it
+   does not break onto its own line and the closing period stays with it (planer-link is a full-width
+   inline-flex target on touch) */
+.anfrage-weitergabe .planer-link {
+  display: inline;
+  width: auto;
+  min-height: 0;
+  padding: 0;
 }
 .anfrage-paar {
   display: grid;
