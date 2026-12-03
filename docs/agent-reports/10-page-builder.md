@@ -12,3 +12,8 @@
 ## Offen
 - Produktions-Build nicht ausgeführt (`check:launch` offen); Wegfall von /referenzen/ dort nur durch Code belegt.
 - Endtext des Hinweises von legal-compliance; Planer-Formular (planner-export) soll `WEITERGABE_HINWEIS` nutzen.
+
+## Nachtrag 10b: finaler Formular-Hinweis
+- `src/components/forms/weitergabe-hinweis.ts` (reines TS, ohne Astro): Endtext von legal-compliance. Exporte: `WEITERGABE_HINWEIS` + `WEITERGABE_LINKTEXT` (Kontakt), `WEITERGABE_HINWEIS_PLANER` + `WEITERGABE_HINWEIS_PLANER_LINKTEXT` (Raumplaner, Link in neuem Tab), `WEITERGABE_LINK` (`/datenschutz/#weitergabe-an-meister-partnerbetriebe`). Der Satz endet jeweils vor dem Link („Mehr dazu in der"), der Link folgt im Markup.
+- `KontaktFormular.astro`: Link auf den Anker, Label des Häkchens nur noch „Ich habe die Datenschutzerklärung zur Kenntnis genommen." (Pflichtfeld-Zusatz bleibt), `aria-describedby="kontakt-weitergabe"` am Häkchen (kontakt-formular.ts ergänzt Fehler-IDs per Merge).
+- Geprüft: scan:wording, check, npm test (775), build:staging, /kontakt/ im Build gelesen, E2E kontakt-api (16 grün, Scratchpad `e2e-page-builder-10b`, eigene Ports). Nicht committet.
