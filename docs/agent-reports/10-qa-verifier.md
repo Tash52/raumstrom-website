@@ -199,3 +199,154 @@ Schwere:
 **Bestanden mit Auflagen.** Jede Entscheidung aus `docs/BETREIBER-ANTWORTEN.md` ist im Build umgesetzt oder als offen markiert (Platzhalter bzw. Launch-Check-Punkt). Das gilt für Staging und Produktions-Modus. Tests, Typen, Wording, Lizenzen, Audit und die komplette E2E-Suite sind grün, axe meldet 0 Verstöße.
 
 Zu beheben ist ein mittlerer Befund, P10-Q-01: der Datenschutzsatz „nur, um Ihre Anfrage zu bearbeiten“ auf `/kontakt/`. Dazu kommen niedrige Doku- und Textbefunde (P10-Q-02 bis P10-Q-05). Keiner davon blockiert den Launch-Check.
+
+## 6. Nachprüfung nach der Fix-Runde
+
+Stand: Branch `claude/happy-ritchie-3thrao`, HEAD `cff69cb`. Prüfdatum 03.12.2026. Gegenüber `b63aa08` kamen 12 Commits dazu: Inhalte, CSS, Doku, `CLAUDE.md` und zwei neue E2E-Tests. Während der Prüfung kam `51362ff` dazu. Er ändert nur `docs/UEBERGABE.md` und `docs/agent-reports/10-zusammenfassung.md`, kein Code. Das Ergebnis gilt deshalb auch für `51362ff`.
+
+Arbeitsumgebung, alles im Scratchpad `…/scratchpad/qa-10n/`:
+- `repo/`: `git archive cff69cb` mit eigenem `npm ci`.
+- `dist/`: Kopie meines Staging-Builds aus `repo/`.
+- Eigener Server auf Port 47620 mit Test-Secrets. Am Ende habe ich ihn über seine PID beendet (Node-Prozess 1428).
+- Im Hauptcheckout habe ich nichts gebaut und nichts geändert. Neu sind nur dieser Abschnitt und `screenshots/10-qa/nachpruefung/`.
+
+Werkzeuge: Playwright (Chromium) und `@axe-core/playwright` mit den Tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` und `wcag22aa`. Browserprüfungen liefen mit festem Viewport ohne Geräteprofil (`isMobile: false`, DPR 1), wo nicht anders genannt.
+
+### 6.1 Frische Belege (selbst ausgeführt, Kopie `repo/`)
+
+| Befehl | Ergebnis (wörtlich) |
+|---|---|
+| `npm ci` | `added 521 packages, and audited 522 packages in 16s` · `found 0 vulnerabilities` · exit 0 |
+| `npm run scan:wording` | `Wording-Scan: keine verbotenen Begriffe gefunden.` · exit 0 |
+| `npm run check` | `Result (339 files): 0 errors, 0 warnings, 2 hints` · exit 0 |
+| `npm test` | `Test Files  62 passed (62)` · `Tests  795 passed (795)` · Hook `# pass 7` `# fail 0` · exit 0 |
+| `npm run licenses -- --check` · `npm run audit` · `npm run trend-schema -- --check` | `Lizenzen ok (599 Pakete).` · `npm audit: critical 0, high 0, moderate 0, low 0.` · `Trend-Schema aktuell.` · je exit 0 |
+| `npm run build:staging` | `210 vorkomprimierte Dateien (105 Quellen …)` · `[build] Complete!` · exit 0 |
+| `LAUNCH_DNS=aus npm run check:launch` | `Launch-Check: 30 offene(r) Punkt(e), 0 Fehler, 5 ausgeblendet.` · exit 1 (gewollt). Die Liste ist dieselbe wie in Abschnitt 2, Punkt 3. |
+| `npm run check:launch -- --allow-placeholders` | `Launch-Check: 30 offene(r) Punkt(e), 0 Fehler, 5 ausgeblendet.` · `Staging: offene Punkte erlaubt (--allow-placeholders). Nicht veröffentlichen.` · exit 0 |
+| `npm run build` (Produktion, ohne `RAUMSTROM_STAGING` in der Umgebung) | `Launch-Check: 32 offene(r) Punkt(e), 0 Fehler, 5 ausgeblendet.` · `Produktions-Build abgebrochen.` · exit 1. `dist/` blieb unverändert (Zeitstempel des Staging-Builds).<br>Die 2 Punkte mehr sind `[Mail-DNS] SPF fehlt` und `[Mail-DNS] DMARC fehlt`: Die DoH-Abfrage lief, die Domain ist noch nicht registriert. Dazu kommt der Hinweis „DKIM nicht geprüft: DKIM_SELECTOR nicht gesetzt“. |
+| E2E komplett: `E2E_DIST=<qa-10n/dist> E2E_PORT=47611 E2E_MAILPIT=emulator E2E_MAILPIT_SMTP=47612 E2E_MAILPIT_API=47613 npx playwright test` | `7 skipped` · `307 passed (4.9m)` · exit 0 |
+| Rot-Probe: die 2 neuen Regressionstests gegen den Abnahme-Build `b63aa08` (`qa-10/dist`) | `2 failed`:<br>- Viewer: `leer bei 320 px: scrollWidth ≤ clientWidth` · `Received: 384`;<br>- Silbentrennung: `"Meister-Partnerbe\|triebe"`.<br>Gegen den neuen Build sind beide grün, siehe Zeile davor. |
+
+Zur E2E-Suite:
+- **Skips:** 5 bekannte Skips (wie in Abschnitt 1). Dazu kommen 2 gewollte Skips im Projekt `mobile`:
+  - `design-system.spec.ts:171`: „Breiten werden im Test gesetzt“;
+  - `planer-export.spec.ts:375`: „feste Viewports ohne Geräteprofil, ein Projekt genügt“.
+  - Beide neuen Tests liefen im Projekt `chromium` grün.
+- **Erster Versuch:** Er scheiterte an meiner Umgebung, nicht am Projekt. Die dist-Kopie lag ohne `node_modules`-Link, daher `ERR_MODULE_NOT_FOUND 'devalue'`. Mit dem Link lief derselbe Befehl grün.
+
+### 6.2 Bewertung je Befund
+
+| ID | Ergebnis | Beleg |
+|---|---|---|
+| P10-Q-01 | **behoben** | Der neue Text steht in `src/content/pages/kontakt.md:17`. Sichtbar auf `/kontakt/` bei 390 und 1440 px (`kontakt-ihre-angaben-{390,1440}.png`).<br>- „nur, um Ihre Anfrage“ kommt im Seitentext 0-mal vor.<br>- Der Satz nennt Auslöser, Daten, Zeitpunkt und Empfänger wie der Weitergabe-Hinweis `#kontakt-weitergabe`.<br>- Der Link geht auf `/datenschutz/#weitergabe-an-meister-partnerbetriebe`. Nach einem echten Klick steht die Ziel-H2 „Weitergabe an Meister-Partnerbetriebe“ im Viewport (`kontakt-ihre-angaben-ziel-*.png`).<br>- legal-compliance hat gegengelesen: „passt“ (`10-legal-compliance.md`, Abschnitt „Gegenlesen P10-Q-01“).<br>- Eigener Scan von `src/` außerhalb der Rechtstexte nach „nur … Anfrage/bearbeiten“, „ausschließlich“, „nicht an Dritte“, „keine Weitergabe“: 0 Treffer.<br>- Rest als Info: Darunter steht weiter der Link „Zur Datenschutzerklärung“ (`src/pages/kontakt/index.astro:48`). Das ist doppelt, aber unschädlich (Nebenbefund legal-compliance, page-builder). |
+| P10-Q-02 | **behoben** | Die Stellen und ihr Gegenstück im Code:<br>- **Team:** `LAUNCH-CHECKLISTE.md:85` und `ANLEITUNG-BEARBEITEN.md:160`, `:204`, gegen `src/pages/ueber-uns/index.astro:15-16` und `:31` (Illustration ohne Foto).<br>- **Grundriss-KI:** `LAUNCH-CHECKLISTE.md:122`, gegen `GrundrissKi.tsx:40` (nur mit Upload und verfügbarem Dienst) und `:207` („KI-Funktion“).<br>- **Prüfschritt:** neu in `DEPLOYMENT.md:259`, gegen `GrundrissKi.tsx:221` (Maßstab) und `Seitenleiste.tsx:397` (nur in der Ansicht 2D).<br>- Suche in `docs/*.md` nach „gerade gebaut“, „übernimmt ihn noch nicht“, „bringt nichts“, „Teamkarten noch“: 0 Treffer. |
+| P10-Q-03 | **behoben** | Neue Punkte 15 bis 19 in `LAUNCH-CHECKLISTE.md:76-80`: Betriebsnummer, Berufsbezeichnung, Löschfrist, Partner-Vereinbarung, Nachmessen der Barrierefreiheit.<br>Die Keystatic-Bezeichnungen stimmen: `keystatic.config.ts:75` „Eintragung“, `:77` „Berufsbezeichnung“, `:88` „Handwerk“. Zur Reihenfolge der Punkte siehe die neue Info P10-Q-10. |
+| P10-Q-04 | **behoben** | Ortsneutral umformuliert: `gochsheim.md:16`, `schweinfurt.md:22`, `werneck.md:19`, `gerolzhofen.md:19`.<br>Gesucht habe ich in allen 11 Regionen, im Quelltext und auf der gerenderten Seite, nach „kurze Wege“, „Von … aus“, „erreichen wir“, Anfahrt und Minuten: 0 Treffer. |
+| P10-Q-05 | **behoben** (für Würzburg und Kitzingen) | Die neuen Fassungen stehen in `wuerzburg.md:5` gegen `:10` und `kitzingen.md:5` gegen `:10`.<br>Gemessen habe ich die Wortüberdeckung zwischen `besonderheiten` und dem ersten Fließtext-Absatz, im Build:<br>- Würzburg: 0,96 → 0,53;<br>- Kitzingen: 0,71 → 0,20.<br>Jetzt steht oben eine Zusammenfassung, darunter folgen die Einzelheiten (`region-{wuerzburg,kitzingen}-oben-390.png`). Bei Kitzingen bleibt nur „Kreisstadt am Main“ zweimal, das ist vertretbar.<br>Achtung: Meine Abnahme-Aussage, bei den 9 übrigen Orten sei die Doppelung schwächer, war falsch. Siehe den neuen Befund P10-Q-09. |
+| P10-Q-06 | **behoben**, mit belegter Restlücke | Details in 6.3. Im Fließtext, in `strong`/`b`, in Hinweisen und Listen trennt der Begriff nirgends mehr mitten im Wort. Die Restlücke in Überschriften unter 48em ist genau so belegt wie beschrieben und daher kein Mangel. |
+| P10-Q-07 | **behoben** | Die geänderten Stellen:<br>- `LAUNCH-CHECKLISTE.md:53` („Name des Unternehmens (Impressum)“);<br>- `:67` (§ 4 „Eigene Leistungen und Meister-Partnerbetriebe“);<br>- `:69`, `:71`, `:72` (nur noch prüfen);<br>- `ANLEITUNG-BEARBEITEN.md:135`;<br>- `SEO-START.md:18`.<br>Gegengeprüft an den Quellen: `agb.md:47`, `impressum.md:98`, `barrierefreiheit.md:27`, `cookie-einstellungen.md:17-32`, `keystatic.config.ts:42`. |
+| P10-Q-08 | **behoben** | In `kontakt.md:13` und `faq/einzugsgebiet.yaml:2` kommt jede Stadt einmal vor. Auf `/kontakt/` stehen „Würzburg“ und „Bad Kissingen“ je einmal im Absatz.<br>Hinweis: Die FAQ `einzugsgebiet` ordnet keine Leistung zu (`faq[ids]`), sie erscheint daher auf keiner Seite. Prüfbar war nur der Quelltext. |
+| P10-Q-V1 | **teilweise** (Rest beim Betreiber, weiter nur Vermutung) | Entfernt sind:<br>- Kitzingen: „Teilverkauf 2010“; die Bauzeit heißt jetzt „in den 1930er Jahren“ (`kitzingen.md:13`);<br>- Würzburg: „britisch“ (`wuerzburg.md:10`).<br>Im gerenderten Text kommen „2010“ und „britisch“ 0-mal vor.<br>Offen bleiben Rückgabe 2007 (die Quellen nennen 2006 oder 2007), Marshall Heights und die Würzburger Daten. Gegen Primärquellen konnte ich sie weiter nicht prüfen, die Hosts sind nicht freigegeben. Als Betreiber-Gegenlesen steht der Punkt in `docs/UEBERGABE.md:136`, nicht in der Launch-Checkliste. |
+| K-1 | **behoben** | `src/components/forms/altcha-nachweis.ts:11-13` nennt die drei heutigen Nutzer. Auf den alten Pfad verweist repo-weit nur noch `tests/unit/export/absenden.test.ts:65`. Das ist gewollt, der Test prüft, dass die Datei fehlt. |
+| K-2 | **behoben** | `CLAUDE.md:42`, die Datei hat 79 Zeilen. Jede Aussage habe ich am Code geprüft:<br>- **Exporte:** `altcha-nachweis.ts:23` (`NACHWEIS_WARTEZEIT_MS = 30_000`), `:48`, `:53`, `:64`.<br>- **Importe:** `kontakt-formular.ts:5`, `Absenden.tsx:35`, `GrundrissKi.tsx:12`.<br>- **Doppel-Absende-Sperren:** `kontakt-formular.ts:191-204` (`sendet`) und `Absenden.tsx:139`, `:196-197` (`sendetGerade`).<br>- **`.verify(`** steht in `src/` nur in `altcha-nachweis.ts:74`. |
+| Neu: Viewer `/planer/ansehen/` (WCAG 1.4.10) | **behoben** | Details in 6.4. Ohne Überlauf in allen Breiten von 320 bis 414 px, in allen drei Zuständen (leer, JSON, GLB) und auch mit Geräteprofil. Der Regressionstest schlägt gegen den alten Build fehl, siehe 6.1. |
+
+### 6.3 Silbentrennung (P10-Q-06)
+
+**Im Build** (`dist/client/_astro/BaseLayout.jU-LTS2X.css`) stehen:
+- `.prose,.prose :is(p,li,dd,figcaption){hyphens:manual}`;
+- `strong,b{…;hyphens:manual}`;
+- `@media (width>=48em){h1,h2,h3,h4{hyphens:manual}`.
+
+**In den Komponenten** steht jeweils `hyphens: manual`:
+- `KontaktFormular.astro:145`;
+- `absenden.css:111`;
+- `GewerkeListe.astro:56`;
+- `AblaufListe.astro:124`.
+
+**Eigene Messung** über den echten Build mit CSP:
+- **Umfang:** 47 Seiten (alle `index.html` außer `/raumplaner/`), 11 Breiten (320, 360, 375, 390, 412, 430, 480, 600, 768, 1024, 1440 px), alle FAQ-`<details>` geöffnet. Geprüft habe ich jedes sichtbare Vorkommen von `Meister-Partnerbetrieb\w*` im `body`, Bruchstelle über das letzte Client-Rect je Zeichen.
+- **Vorkommen:** 3256 gemessen.
+- **Überlauf** (`scrollWidth > clientWidth`): 0 in allen 517 Aufrufen. Das schließt `/planer/ansehen/` bei 320 px ein.
+- **`hyphens: auto` außerhalb von Überschriften:** 0 Vorkommen. Außerhalb von Überschriften kann der Begriff also auch in ungemessenen Breiten nicht automatisch getrennt werden.
+- **Mitten im Wort getrennt:** 5 Fälle, alle in H2 mit `hyphens: auto` unter 48em:
+  - `/datenschutz/` H2 „Weitergabe an Meister-Partnerbetriebe“ bei 360 und 375 px: „Meis|ter-Partnerbetriebe“ (`restluecke-datenschutz-h2-360.png`; bei 412 px kein Bruch, `…-412.png`);
+  - `/leistungen/komplettrenovierung/` H2 „Was Meister-Partnerbetriebe übernehmen“ bei 430 px „Meister-Partner|betriebe“ (`restluecke-komplettrenovierung-h2-430.png`), bei 480 und 600 px „Meister-Partnerbe|triebe“.
+- **Planer-Versanddialog**, beide Schritte, bei 320, 360, 390 und 1440 px: `hyphens: manual`, 0 Brüche im Wort, axe 0 (`planer-weitergabe-*.png`, `planer-weitergabe-senden-*.png`). Bei 360 px bricht „Meister-/Partnerbetriebe“ an seinem Bindestrich.
+
+**Bewertung der Restlücke.** Sie ist so belegt, wie design-system sie beschreibt (`10-design-system.md`, Abschnitt „Überschriften“): zwei Überschriften, Datenschutz bei 328–376 px, Komplettrenovierung bei 420–764 px. Meine 5 Treffer liegen alle in diesen Bereichen. Ich werte das nicht als Mangel. Zwei Hinweise für die Entscheidung des Orchestrators:
+- 360 und 375 px sind verbreitete Telefonbreiten. Auf `/datenschutz/` ist der Bruch also für viele Besucher sichtbar, allerdings auf einer Seite, die noch im Entwurf ist.
+- Der Markup-Vorschlag (`<span class="begriff">` per Rehype-Schritt und `.begriff { hyphens: manual }`) würde beide Stellen schließen. Er steht als Option in `docs/UEBERGABE.md:48`.
+
+### 6.4 Viewer `/planer/ansehen/` (Reflow)
+
+Gemessen habe ich mit festem Viewport, `isMobile: false`, `hasTouch: false`, DPR 1. Geprüft wurde `scrollWidth` gegen `clientWidth` und `screen.width`, dazu die rechte Kante des Canvas und jedes Element im `main`, das über den Rand ragt. Die Testdateien:
+- Projekt-JSON aus der Fixture, mit dem Namen „Dachgeschosswohnungsrenovierungsplanungsentwurfsfassungsvariante“;
+- GLB aus der Fixture;
+- beide mit einem 80 Zeichen langen Dateinamen ohne Trennstelle.
+
+| Breite | leer | JSON geladen | GLB geladen | Canvas rechts |
+|---|---|---|---|---|
+| 320 | 320/320 | 320/320 | 320/320 | 299 |
+| 360 | 360/360 | 360/360 | 360/360 | 339 |
+| 375 | 375/375 | 375/375 | 375/375 | 353 |
+| 390 | 390/390 | 390/390 | 390/390 | 368 |
+| 414 | 414/414 | 414/414 | 414/414 | 391 |
+| 1440 | 1440/1440 | 1440/1440 | 1440/1440 | 1059 |
+| Pixel 7 (Geräteprofil) | 412/412 | 412/412 | 412/412 | 389 |
+| 320 mobil, DPR 2 | 320/320 | 320/320 | 320/320 | 299 |
+
+- Werte: `scrollWidth`/`clientWidth`; `screen.width` ist jeweils gleich.
+- 0 Elemente ragen über den Rand.
+- 0 Fremd-Requests, 0 Konsolen- und Skriptfehler, 0 CSP-Meldungen.
+- axe bei 390 und 1440 px, leer und mit GLB: 0 Verstöße.
+- Vorher (`b63aa08`): `scrollWidth` 384 bei 320 px, belegt durch die Rot-Probe in 6.1.
+- Ursache und Fix: implizite `auto`-Spalten der Grids, jetzt `grid-template-columns: minmax(0, 1fr)` (`src/islands/viewer/ansehen.css:13`, `:24`, `:29`, `:79`, `:100`). Dazu kommen `max-width: 100%` am Datei-Input (`:45`) und `overflow-wrap: anywhere` am Status (`:49`).
+- Sichtprüfung: Dateiname und Projektname brechen innerhalb der Spalte um, die Bühne folgt der Spaltenbreite (`viewer-{leer,json,glb}-{320,375,414}.png`, `viewer-*-1440.png`).
+
+### 6.5 Sichtprüfung und axe auf den geänderten Seiten
+
+Je bei 390 × 844 und 1440 × 900 px geprüft:
+- Start, `/kontakt/`;
+- die Regionen Würzburg, Kitzingen, Gochsheim, Schweinfurt, Werneck und Gerolzhofen;
+- die Leistungen Bad und Fliesen, Komplettrenovierung, Boden, Wände und Decken;
+- `/agb/`, `/datenschutz/`, `/planer/ansehen/`.
+
+Ergebnis je Aufruf, 30 Aufrufe:
+- Status 200, genau eine H1, kein horizontaler Überlauf.
+- 0 Fremd-Requests, 0 Konsolenfehler, 0 Skriptfehler, 0 CSP-Meldungen.
+- `noindex` auf `/agb/`, `/datenschutz/` (Entwurf) und `/planer/ansehen/`.
+- **axe WCAG 2.2 AA: 0 Verstöße.** Ebenso 0 im Planer-Dialog (beide Schritte, 4 Breiten) und im Viewer.
+
+Die E2E-Suite prüft axe zusätzlich auf allen Routen in beiden Profilen (`seiten.spec.ts`, `seo.spec.ts:227`), alles grün. Screenshots (Viewport): `docs/agent-reports/screenshots/10-qa/nachpruefung/` (60 Dateien). Die Ganzseiten-Aufnahmen liegen nur im Scratchpad unter `qa-10n/ganz/`.
+
+### 6.6 Neue Befunde aus der Nachprüfung
+
+**Belegt:**
+
+| ID | Schwere | Ort | Befund | Zuständig |
+|---|---|---|---|---|
+| P10-Q-09 | niedrig | `src/content/regionen/hassfurt.md:5` gegen `:10`<br>`bergrheinfeld.md:5` gegen `:10`<br>`niederwerrn.md:5` gegen `:10`<br>Vorlage `src/pages/region/[ort].astro:29-30` | Auf drei Seiten ist dieselbe Doppelung wie bei P10-Q-05 zu sehen: Der Absatz `besonderheiten` und der erste Fließtext-Absatz stehen fast wortgleich direkt untereinander. Wortüberdeckung:<br>- Haßfurt 0,95;<br>- Bergrheinfeld 0,93;<br>- Niederwerrn 0,92.<br>Beispiel Niederwerrn: „Die ehemalige Synagoge dient heute als Gemeindebücherei.“ steht zweimal.<br>Schwächer, aber deutlich: Gerolzhofen 0,82, Bad Kissingen 0,74, Grafenrheinfeld 0,70. Zum Vergleich jetzt Würzburg 0,53 und Kitzingen 0,20.<br>Damit korrigiere ich meine Abnahme-Aussage in Befund P10-Q-05, die übrigen 9 Orte seien schwächer betroffen. Die Seiten sind veröffentlicht (`entwurf: false`).<br>Vorschlag: `besonderheiten` wie bei Würzburg und Kitzingen knapp zusammenfassen (content-writer), oder die Vorlage zeigt `besonderheiten` nicht über einem vorhandenen Fließtext (page-builder, Entscheidung Orchestrator). | content-writer (Text), page-builder (falls Vorlage) |
+| P10-Q-10 | Info | `docs/LAUNCH-CHECKLISTE.md:66` gegen `:76`, `:78`, `:79` | Punkt 13 sagt „Beginnen Sie erst, wenn die Punkte 1 bis 12 erledigt sind“. Die neuen Punkte 15, 17 und 18 liefern aber Eingaben für die Rechtsprüfung: die Betriebsnummer fürs Impressum, „melden Sie das vor der Rechtsprüfung“ und „Die Rechtsprüfung fragt danach“. Vorschlag: „Punkte 1 bis 12 sowie 15, 17 und 18“. | docs-writer |
+
+**Beobachtung ohne Befund:** Auf Port 8099 laufen zwei Node-Server (PID 313 und 314), deren Arbeitsordner ein gelöschter Worktree ist (`.claude/worktrees/agent-ac64e1f650b1c1879`). Sie gehören nicht zu meiner Prüfung, ich habe sie nicht angefasst. Der Orchestrator sollte sie über ihre PID beenden.
+
+### 6.7 Nicht geprüft / Grenzen
+
+- **Primärquellen der Ortsfakten:** nicht prüfbar, die Hosts sind nicht freigegeben (P10-Q-V1).
+- **Browser:** nur Chromium. Firefox und Safari trennen anders, `hyphens: manual` verhält sich dort aber gleich.
+- **Viewer:** nur mit Fixture-Dateien geprüft, nicht mit einem echten Export aus dem Planer. Die E2E-Suite deckt den Export separat ab.
+- **Lighthouse:** nicht neu gemessen. Ebenso nicht geprüft: Screenreader und echte Touch-Geräte.
+
+### 6.8 Gesamturteil Phase 10 nach der Nachprüfung
+
+**Bestanden.** Die Auflagen der Abnahme sind erfüllt:
+- **P10-Q-01** (mittel) ist behoben und von legal-compliance gegengelesen.
+- **Behoben sind außerdem** P10-Q-02 bis Q-05, Q-07, Q-08, K-1, K-2 und der Viewer-Überlauf.
+- **P10-Q-06** ist behoben. Die Restlücke in zwei Überschriften unter 48em ist belegt wie beschrieben und liegt zur Entscheidung beim Orchestrator.
+- **P10-Q-V1** ist teilweise erledigt, der Rest ist ein Betreiber-Gegenlesen.
+
+Tests, Typen, Wording, Lizenzen und Audit sind grün. Die komplette E2E-Suite meldet 307 bestanden und 7 übersprungen (gewollt), axe 0 Verstöße. Der Produktions-Build bricht wie gefordert ab. Der Launch-Check steht unverändert bei 30 offenen Punkten, alle beim Betreiber.
+
+Neu ist ein niedriger Textbefund, P10-Q-09: die Doppelung auf drei weiteren Regionalseiten. Er ist keine Auflage für den Phasenabschluss, sollte aber vor dem Launch erledigt werden. Dazu kommt eine Doku-Info, P10-Q-10.
