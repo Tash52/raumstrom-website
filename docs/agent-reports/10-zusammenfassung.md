@@ -67,7 +67,16 @@ Stand 03.12.2026, `main` (dieser Abschluss-Commit). Ergebnis: **@@ERGEBNIS@@**. 
 - **Nebenbefund behoben:** `/planer/ansehen/` lief bei 320–414 px horizontal über (WCAG 1.4.10).
   - Ursache war die Grid-Spalte des Datei-Eingabefelds.
   - Fix in `src/islands/viewer/ansehen.css` (planner-export), mit Regressionstest.
-- **Nachprüfung:** @@NACHPRUEFUNG@@
+- **Nachprüfung** (Abschnitt 6 in `10-qa-verifier.md`): **bestanden.**
+  - Alle Befunde sind behoben. Bei V1 liest der Betreiber die Rückgabe 2007 gegen.
+  - Wording grün, `check` 0 Fehler, `npm test` 795/795 plus Hook 7/7, Staging-Build grün. `npm run build` bricht wie gefordert ab.
+  - E2E (Emulator): 307 bestanden, 7 absichtlich übersprungen, 0 rot. Die beiden neuen Regressionstests schlagen gegen den alten Stand fehl.
+  - axe: 0 Verstöße auf 30 Seitenaufrufen bei 390 und 1440 px.
+  - Die Silbentrennung ist auf 47 Seiten in 11 Breiten gemessen. Sie bleibt nur in den zwei bekannten H2.
+- **Kleinbefunde aus der Nachprüfung:**
+  - P10-Q-09: `besonderheiten` auf weiteren Regionalseiten fast wortgleich mit dem Fließtext. content-writer hat das auf 7 Seiten gekürzt (Überdeckung z. B. Niederwerrn 0,95 → 0,57, Bergrheinfeld 0,91 → 0,30).
+  - P10-Q-10: Voraussetzungen der Rechtsprüfung in der Checkliste, korrigiert von docs-writer.
+- **Zweite Nachprüfung:** @@NACHPRUEFUNG2@@
 
 ## Bekannte Restpunkte (nicht blockierend)
 - **Überschriften unter 48em** trennen weiter automatisch. Betroffen sind zwei H2 (/leistungen/komplettrenovierung/ und /datenschutz/), dort kann der Begriff mitten im Wort brechen.

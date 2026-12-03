@@ -39,7 +39,7 @@ Stand: 03.12.2026. **Phase 0–10 abgeschlossen.** Phase 10 hat die Betreiber-An
 - **Berechtigungen:** Was das Berechtigungssystem einem Agenten verweigert, zum Beispiel `pkill` oder das Löschen von Dateien außerhalb des Projekts, holt der Orchestrator nicht auf anderem Weg nach. Er meldet es dem Betreiber. Agenten beenden ihre Server über die PID.
 
 ## Tests im Container
-- **Mail-Tests ohne Docker:** `E2E_MAILPIT=emulator` startet einen Mail-Emulator auf freien Ports (`tests/e2e/hilfen/mail-emulator.mjs`). Komplette Suite zuletzt (Nachprüfung Phase 10): @@E2E@@. Die CI nutzt echtes Mailpit.
+- **Mail-Tests ohne Docker:** `E2E_MAILPIT=emulator` startet einen Mail-Emulator auf freien Ports (`tests/e2e/hilfen/mail-emulator.mjs`). Komplette Suite zuletzt (Nachprüfung Phase 10): 307 bestanden, 7 absichtlich übersprungen, 0 rot. Die CI nutzt echtes Mailpit.
 - **Isolierte Läufe:** mit `E2E_PORT`/`E2E_DIST`, Mailpit-Ports über `E2E_MAILPIT_SMTP`/`E2E_MAILPIT_API`. Prüfer arbeiten in einer Scratchpad-Kopie mit eigenen Ports. Nicht bauen, während Prüfer messen.
 - **Reflow prüfen:** mit festem Viewport (320×640) ohne Geräteprofil. Im Pixel-7-Profil wächst `innerWidth` mit, ein Überlauf fällt dort nicht auf (Phase 10).
 
