@@ -69,3 +69,14 @@ Geprüft gegen den Code vor dem Schreiben. Zeilennummern aus dem Bericht waren t
 - Keine Befunde offen in diesem Auftrag.
 - Die Barrierefreiheit wurde nicht nachgemessen (Punkt 19 ist eine Aufgabe für den Launch).
 - Nichts gepusht.
+
+## Nachbesserung P10-Q-10
+
+Geprüft gegen den aktuellen Stand von `docs/LAUNCH-CHECKLISTE.md`. Die Punktnummern 1 bis 19 in Abschnitt A sind lückenlos. Andere Dokumente verweisen nicht auf Checklisten-Punkte.
+
+- Punkt 13 (Zeile 66): Die Voraussetzung lautet jetzt „Punkte 1 bis 12 sowie 15, 17 und 18“. Ein Satz nennt, wofür 15, 17 und 18 gebraucht werden.
+- Punkt 15 (Zeile 76): Rückverweis „vor der Rechtsprüfung (Punkt 13)“.
+- Punkt 17 (Zeile 78): „(Punkt 13)“ bei „vor der Rechtsprüfung“.
+- Punkt 18 (Zeile 79): „Die Rechtsprüfung (Punkt 13)“ und Satz „Erledigen Sie diesen Punkt vor der Rechtsprüfung.“
+- Die übrigen Verweise (Punkte 1, 3, 7, 8, 9, 10, 12, 19) stimmen. Sie sind unverändert.
+- Nichts anderes umgebaut. Keine Tests betreffen die Checkliste.
