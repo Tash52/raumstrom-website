@@ -108,3 +108,22 @@ Der Anker `#weitergabe-an-meister-partnerbetriebe` existiert im Staging-Build.
 - Vertrags- und Provisionsmodell, Einordnung der Partner als eigene Verantwortliche und die Rechtsgrundlage lit. b für einen Drittvertrag sind Entwurfseinschätzungen; der Prüfer ist noch offen.
 - Vorarbeiten (Rückbau Sanitärobjekte, Untergrund unter Parkett) können wesentliche Tätigkeiten der Partner-Handwerke sein (§ 1 Abs. 2 HwO). Der Betreiber verzichtet auf die HWK-Prüfung.
 - Die Barrierefreiheitsprüfung stammt vom 02.12.2026; die in Phase 10 geänderten Seiten sind nicht nachgemessen. Vor dem Launch erneut prüfen und das Datum anpassen.
+
+## Gegenlesen P10-Q-01 (2026-12-03)
+
+Geprüft wurde `src/content/pages/kontakt.md:17` (Abschnitt `daten`, Commit d635333). Verglichen mit `src/components/forms/weitergabe-hinweis.ts:9-11`, `src/components/forms/KontaktFormular.astro:88-93` und `src/content/legal/datenschutz.md:167-179`.
+
+**Ergebnis: passt.** Keine Änderung nötig.
+
+- **Widerspruchsfrei:** Auslöser (Gewerke der Meister-Partnerbetriebe), Daten („Ihre Angaben und Fotos“), Zeitpunkt („schon … Angebotskalkulation“) und Empfänger („der jeweilige Partnerbetrieb“) stimmen mit `WEITERGABE_HINWEIS` überein; „für die“ statt „zur“ ist nur Stil. Die Datenschutzerklärung ist enger („die dafür nötigen Angaben“, Beispiele einschließlich Kontaktdaten). Der Kurzhinweis verspricht also nicht weniger, als tatsächlich weitergegeben wird. Das Häkchen-Label („Ich habe die Datenschutzerklärung zur Kenntnis genommen.“) enthält weder eine Zweckaussage noch eine Einwilligung; nichts kollidiert.
+- **Kein „nur“-Missverständnis:** „nur“ ist gestrichen. Satz 1 nennt den Zweck ohne Ausschließlichkeit, Satz 2 die Weitergabe. „Betrifft sie“ bezieht sich durch das Verb im Singular eindeutig auf „Ihre Anfrage“. Eine Suche in `src/` nach weiteren Ausschließlichkeitsaussagen zur Datenverwendung („nur zur/für/um … Anfrage“, „ausschließlich“, „nicht an Dritte“, „keine Weitergabe“) fand nur den gewollten Widerspruchsweg in `datenschutz.md:175`.
+- **Eigene Verantwortliche:** Der Satz sagt nur, wer was wofür erhält. Er stellt die Partner weder als Auftragsverarbeiter noch als gemeinsam Verantwortliche dar; die Einordnung steht im verlinkten Abschnitt (`datenschutz.md:173`, `:179`). Für die Kurzinformation reicht das (gestufte Information, Einschätzung). Einen Zusatz wie „für sein eigenes Angebot“ schlage ich bewusst nicht vor, damit Seitentext und Formular-Hinweis gleich lauten.
+- **Anker existiert:** `markdownZuHtml` (`src/components/sections/markdown.ts:9`) übernimmt das Fragment. Mit Node gegen den aktuellen Text geprüft: `<a href="/datenschutz/#weitergabe-an-meister-partnerbetriebe">Datenschutzerklärung</a>`. Das Ziel `<h2 id="weitergabe-an-meister-partnerbetriebe">` steht in `dist/client/datenschutz/index.html` (Build 01:12 UTC, nach der letzten Änderung an `datenschutz.md` um 00:21 UTC; die Überschrift ist seitdem unverändert). Die Kontaktseite mit dem neuen Text habe ich nicht selbst gebaut (kein Build im Hauptcheckout); content-writer meldet sie als im Build gesichtet.
+- **Nebenbefund:** Direkt darunter steht weiter „Zur Datenschutzerklärung“ (`src/pages/kontakt/index.astro:48`). Das ist doppelt, aber rechtlich unschädlich; page-builder kann den Link streichen.
+- `npm run scan:wording`: keine Treffer.
+
+### Betreiber-Sätze aus `10-content-writer.md` (nur rechtliche Unbedenklichkeit)
+
+Ich verstehe darunter die zwei Aussagen, die content-writer dem Betreiber zum Gegenlesen gibt (`10-content-writer.md:46`). Sichtbar sind sie in `src/content/regionen/kitzingen.md:10`: Rückgabe von Larson und Harvey Barracks 2007 und Marshall Heights als frühere Fläche der US-Streitkräfte.
+- **Ergebnis: rechtlich unbedenklich.** Es sind historische Angaben zu öffentlichen Liegenschaften. Sie nennen keine Personen, sagen nichts über Dritte oder Mitbewerber und enthalten keine Werbeaussage über RAUMSTROM (§ 5 UWG nicht berührt). Offen bleibt nur die sachliche Richtigkeit (2006 oder 2007), und die prüft der Betreiber.
+- **Falls die umformulierten Einzugsgebiets-Sätze aus P10-Q-04 gemeint sind** (`gochsheim.md`, `schweinfurt.md`, `werneck.md`, `gerolzhofen.md`): ebenfalls unbedenklich. „Wir arbeiten in …“ deckt sich mit `firma.yaml` (alle Orte `bestaetigt: true`, 02.12.2026). Weder ein Sitz noch eine Anfahrtszeit wird unterstellt. Gochsheim („sollte … aufeinander abstimmen“) ist ein allgemeiner Rat ohne Leistungsversprechen.
