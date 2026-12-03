@@ -16,6 +16,6 @@ Werneck besteht nicht nur aus dem Ortskern, sondern auch aus Ortsteilen im Umlan
 Wer ein Haus mit Stellplatz oder Garage hat, kann eine Wallbox planen lassen. Die Anmeldung beim örtlichen Netzbetreiber bereiten wir vor, die Installation führen wir selbst aus, siehe [Wallbox-Installation](/leistungen/wallbox/).
 
 ## Umgebung
-Von [Schweinfurt](/region/schweinfurt/) aus erreichen wir auch Werneck und das Umland, ebenso Richtung [Würzburg](/region/wuerzburg/).
+Wir arbeiten in Werneck und im Umland, ebenso in [Schweinfurt](/region/schweinfurt/) und [Würzburg](/region/wuerzburg/).
 
 <!-- Quellen (Websuche 2026-11-18): Wikivoyage Werneck https://de.wikivoyage.org/wiki/Werneck; Wikivoyage Balthasar Neumann https://de.wikivoyage.org/wiki/Balthasar_Neumann; Deutsche Digitale Bibliothek (Schloss Werneck). Zur Gemeinde selbst wenig Material; Text bewusst knapp, ohne Denkmalaussagen und ohne Erfahrungswerte. Zugehörigkeit zum Landkreis Schweinfurt laut firma.yaml. -->

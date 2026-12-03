@@ -36,3 +36,12 @@ Grundlage: `docs/BETREIBER-ANTWORTEN.md` (02.12.2026). Bereich: `src/content/*` 
 - Stellen: pages/start.md (2x), leistungen.md, fuer-zuhause.md, fuer-unternehmen.md, leistungen/komplettrenovierung.md, ratgeber/renovierungsreihenfolge-wohnungskauf.md.
 - grep auf „meisterpflicht|zulassungspflicht“ in src/content (außer legal): keine weiteren Treffer. Übrige Gewerkeaussagen (FAQ, Über uns, Regionen) waren bereits konsistent.
 - Geprüft: scan:wording, check, test, build:staging, platzhalter.
+
+## Nachbesserung nach Abnahme (2026-12-03)
+
+- P10-Q-01: `pages/kontakt.md` (Abschnitt daten) neu. Wortlaut zum Gegenlesen durch legal-compliance: „Wir verwenden Ihre Angaben und Fotos, um Ihre Anfrage zu bearbeiten. Betrifft sie Gewerke, die unsere Meister-Partnerbetriebe ausführen, erhält der jeweilige Partnerbetrieb Ihre Angaben und Fotos schon für die Angebotskalkulation. Näheres steht in der [Datenschutzerklärung](/datenschutz/#weitergabe-an-meister-partnerbetriebe).“ Weitere „nur zur Bearbeitung“-Aussagen in `src/content/` (außer legal): keine (`referenzen.md` „nur echte Projekte“ betrifft etwas anderes). Hinweis: die Seite zeigt zusätzlich weiter den Link „Zur Datenschutzerklärung“ (page-builder).
+- P10-Q-04: „kurze Wege“ (Gochsheim) und „Von Schweinfurt aus“ (Schweinfurt, Werneck, Gerolzhofen) ortsneutral umformuliert. Übrige Regionalseiten geprüft, keine Sitz-/Anfahrtsaussagen.
+- P10-Q-05: Würzburg und Kitzingen: `besonderheiten` knapp zusammenfassend, Fließtext mit den Einzelheiten, keine Dopplung mehr.
+- P10-Q-08: Ortsliste in `kontakt.md` und `faq/einzugsgebiet.yaml` ohne doppelte Würzburg/Bad Kissingen.
+- P10-Q-V1: Kitzingen: „Teilverkauf 2010“ gestrichen (nur Wikipedia/Innopark), Bauzeit zu „1930er Jahren“ verallgemeinert. Verbleibend, vom Betreiber gegenzulesen: Rückgabe Larson und Harvey Barracks 2007 (Stars and Stripes 30.03.2007; Infranken nennt 2006 für den Auszug), Marshall Heights (wuerzburg-photos.de). Würzburg: 16.03.1945 Luftangriff und Aufnahme der Residenz am 30.10.1981 durch bayern.de (id=77004) und ICOMOS-Hefte bestätigt; „britisch“ gestrichen (nicht geprüft).
+- Prüfung: scan:wording sauber, platzhalter unverändert (30 offen), npm test 795 grün, build:staging erfolgreich, Seiten /kontakt/, /region/{kitzingen,wuerzburg,gochsheim}/ im Build gesichtet.

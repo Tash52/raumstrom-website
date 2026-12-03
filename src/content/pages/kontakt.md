@@ -10,11 +10,11 @@ abschnitte:
   - id: einzugsgebiet
     label: Einzugsgebiet
     titel: Wo wir arbeiten
-    text: "Wir arbeiten in ganz Mainfranken, von Bad Kissingen bis Würzburg, unter anderem in Schweinfurt, Würzburg, Kitzingen, Gochsheim, Grafenrheinfeld, Bergrheinfeld, Niederwerrn, Werneck, Haßfurt, Gerolzhofen und Bad Kissingen."
+    text: "Wir arbeiten in ganz Mainfranken, von Bad Kissingen bis Würzburg, unter anderem in Schweinfurt, Kitzingen, Gochsheim, Grafenrheinfeld, Bergrheinfeld, Niederwerrn, Werneck, Haßfurt und Gerolzhofen."
   - id: daten
     label: Datenschutz
     titel: Ihre Angaben
-    text: Wir verwenden Ihre Angaben und Fotos nur, um Ihre Anfrage zu bearbeiten. Näheres steht in der Datenschutzerklärung.
+    text: "Wir verwenden Ihre Angaben und Fotos, um Ihre Anfrage zu bearbeiten. Betrifft sie Gewerke, die unsere Meister-Partnerbetriebe ausführen, erhält der jeweilige Partnerbetrieb Ihre Angaben und Fotos schon für die Angebotskalkulation. Näheres steht in der [Datenschutzerklärung](/datenschutz/#weitergabe-an-meister-partnerbetriebe)."
 entwurf: false
 ---
 

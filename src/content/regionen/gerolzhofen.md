@@ -16,6 +16,6 @@ Eine Altstadt mit Stadtmauer, Fachwerk und Scheunenreihen bedeutet oft enge Zug�
 Bei 채lteren Geb채uden pr체fen wir zuerst Leitungen, Z채hlerschrank und Wandaufbau. Danach legen wir Umfang und Reihenfolge der Gewerke fest. Das gilt f체r die Elektro-Modernisierung ebenso wie f체r Trockenbau, Boden und Bad, siehe [Leistungen](/leistungen/).
 
 ## Umgebung
-Gerolzhofen liegt im Landkreis Schweinfurt. Von [Schweinfurt](/region/schweinfurt/) aus arbeiten wir auch hier und in den umliegenden Orten.
+Gerolzhofen liegt im Landkreis Schweinfurt. Wir arbeiten in Gerolzhofen und in den umliegenden Orten, ebenso in [Schweinfurt](/region/schweinfurt/).
 
 <!-- Quellen (Websuche 2026-11-18 und 2026-12-01): Wikivoyage Gerolzhofen https://de.wikivoyage.org/wiki/Gerolzhofen; Bayerische Denkmalliste Gerolzhofen (Ensemble Altstadt, laut Suchzusammenfassung); Haus der Bayerischen Geschichte hmdb (Turm um 1350, Aufstockung um 1550; Renaissancebau 1607). Denkmal-Details bewusst nicht ausgef체hrt (Betreiber-Entscheidung 02.12.2026). -->

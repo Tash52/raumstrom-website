@@ -19,6 +19,6 @@ Frühere Militärflächen der US-Armee wurden nach dem Abzug 2014 umgenutzt, ein
 Die Wallbox melden Sie beim örtlichen Netzbetreiber an, nicht bei Ihrem Stromlieferanten. Wir bereiten die Anmeldung mit Ihnen vor. Mehr dazu in unserer Leistung [Wallbox-Installation](/leistungen/wallbox/).
 
 ## Schweinfurt und Umland
-Von Schweinfurt aus arbeiten wir auch in den Nachbargemeinden, etwa in [Gochsheim](/region/gochsheim/), [Grafenrheinfeld](/region/grafenrheinfeld/), [Bergrheinfeld](/region/bergrheinfeld/) und [Niederwerrn](/region/niederwerrn/).
+Wir arbeiten auch in den Nachbargemeinden, etwa in [Gochsheim](/region/gochsheim/), [Grafenrheinfeld](/region/grafenrheinfeld/), [Bergrheinfeld](/region/bergrheinfeld/) und [Niederwerrn](/region/niederwerrn/).
 
 <!-- Quellen (Websuche 2026-11-18 und 2026-12-01): Wikivoyage Schweinfurt https://de.wikivoyage.org/wiki/Schweinfurt (15 Luftangriffe 1943-45, Industrie seit ca. 1890); Wikipedia U.S. Army Garrison Schweinfurt https://en.wikipedia.org/wiki/U.S._Army_Garrison_Schweinfurt (Abzug 2014, Konversion, Wohnquartier seit 2016). Sekundärquellen. Netzbetreiber bewusst nicht namentlich genannt (nicht am Primärdokument geprüft). Keine Erfahrungswerte, Anfahrt entfällt (Betreiber-Entscheidung 02.12.2026). -->
