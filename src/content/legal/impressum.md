@@ -1,7 +1,7 @@
 ---
 titel: Impressum
 seite: impressum
-stand: 2026-12-02
+stand: 2026-12-03
 entwurf: true
 ---
 <!-- ENTWURF – vor Veröffentlichung durch Rechtstexte-Service mit Abmahnschutz oder Anwalt prüfen lassen -->

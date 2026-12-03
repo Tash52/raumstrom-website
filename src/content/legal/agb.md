@@ -1,30 +1,36 @@
 ---
 titel: Allgemeine Geschäftsbedingungen
 seite: agb
-stand: 2026-12-02
+stand: 2026-12-03
 entwurf: true
 ---
 <!-- ENTWURF – vor Veröffentlichung durch Rechtstexte-Service mit Abmahnschutz oder Anwalt prüfen lassen -->
 
-<!-- Hinweis für den Betreiber: Mitglieder der Handwerkskammer erhalten dort oft Muster-AGB. Dieser Entwurf geht vom Modell „RAUMSTROM ist Vertragspartner und setzt für zulassungspflichtige Gewerke Meister-Partnerbetriebe als Nachunternehmer ein“ aus. Ob dieses Modell ohne eigene Eintragung in die Handwerksrolle zulässig ist, ist rechtlich zu klären (HWK Unterfranken, Anwalt); Alternative: Direktvertrag zwischen Kunde und Partnerbetrieb, RAUMSTROM koordiniert. Geprüfte Normen (gesetze-im-internet.de, 18.11.2026): §§ 309, 312, 312g, 356, 357a, 634a, 640, 649, 650i, 650l, 650m BGB; § 36 VSBG. -->
-
-[[PLATZHALTER: Vertragsmodell festlegen: RAUMSTROM als Vertragspartner mit Meister-Partnerbetrieben als Nachunternehmer (dieser Entwurf) oder Direktvertrag zwischen Kunde und Partnerbetrieb; danach Abschnitt „Ausführung durch Meister-Partnerbetriebe“ anpassen]]
+<!-- Hinweis für den Betreiber: Mitglieder der Handwerkskammer erhalten dort oft Muster-AGB.
+Vertragsmodell (Betreiber 02.12.2026): Direktvertrag. RAUMSTROM schließt Verträge nur über eigene Leistungen (eigene Gewerke laut gewerke.yaml) und übernimmt die Koordination. Bei Partner-Gewerken kommt der Vertrag direkt zwischen Kunde und Meister-Partnerbetrieb zustande; RAUMSTROM erhält vom Partnerbetrieb eine Provision, die nach § 5a Abs. 1 und 4 UWG offengelegt wird (gesetze-im-internet.de/uwg_2004/__5a.html, abgerufen 02.12.2026).
+Vom Prüfer zu klären: rechtliche Einordnung der Koordination gegenüber dem Kunden (unentgeltlicher Auftrag bzw. Geschäftsbesorgung) und gegenüber dem Partner (Vermittlung); ob auch die Höhe der Provision offenzulegen ist; Umfang der Haftung für Koordinationsfehler; ob RAUMSTROM Angebote der Partner nur weiterreicht oder als Vertreter handelt (dieser Entwurf: nur weiterreichen, kein Abschluss im Namen des Partners).
+Geprüfte Normen (gesetze-im-internet.de): am 18.11.2026 §§ 309, 312, 312g, 356, 357a, 634a, 640, 649, 650i, 650l, 650m BGB, § 36 VSBG; am 02.12.2026 § 650g BGB, § 13 Abs. 2 und § 19 Abs. 2 NAV, § 1 Abs. 2 und § 7 HwO, § 5a UWG.
+Rechtsform offen (GbR oder Einzelunternehmen, siehe Kommentar im Impressum): Vertragspartner in § 1 ist firma.firmierung; bei Einzelunternehmen dort den Namen des Inhabers eintragen. -->
 
 ## § 1 Geltungsbereich
 
-(1) Diese Allgemeinen Geschäftsbedingungen gelten für alle Verträge über Renovierungs-, Elektro- und Prüfleistungen zwischen {{firma.firmierung}} (im Folgenden „wir“) und unseren Kundinnen und Kunden (im Folgenden „Sie“).
+(1) Diese Allgemeinen Geschäftsbedingungen gelten für alle Verträge über unsere eigenen Renovierungs-, Elektro- und Prüfleistungen und über die Koordination von Gewerken zwischen {{firma.firmierung}} (im Folgenden „wir“) und unseren Kundinnen und Kunden (im Folgenden „Sie“).
 
-(2) Verbraucher ist jede natürliche Person, die einen Vertrag zu Zwecken abschließt, die überwiegend weder ihrer gewerblichen noch ihrer selbständigen beruflichen Tätigkeit zugerechnet werden können (§ 13 BGB). Unternehmer ist jede natürliche oder juristische Person oder rechtsfähige Personengesellschaft, die bei Abschluss des Vertrags in Ausübung ihrer gewerblichen oder selbständigen beruflichen Tätigkeit handelt (§ 14 BGB). Regelungen, die nur für Verbraucher oder nur für Unternehmer gelten, sind jeweils mit **[Verbraucher]** oder **[Unternehmer]** gekennzeichnet.
+(2) Sie gelten nicht für Verträge, die Sie direkt mit einem unserer Meister-Partnerbetriebe schließen (§ 4 Abs. 3). Für diese Verträge gelten die Bedingungen des jeweiligen Partnerbetriebs.
 
-(3) **[Unternehmer]** Abweichende, entgegenstehende oder ergänzende Geschäftsbedingungen des Kunden werden nur Vertragsbestandteil, wenn wir ihrer Geltung ausdrücklich in Textform zustimmen.
+(3) Verbraucher ist jede natürliche Person, die einen Vertrag zu Zwecken abschließt, die überwiegend weder ihrer gewerblichen noch ihrer selbständigen beruflichen Tätigkeit zugerechnet werden können (§ 13 BGB). Unternehmer ist jede natürliche oder juristische Person oder rechtsfähige Personengesellschaft, die bei Abschluss des Vertrags in Ausübung ihrer gewerblichen oder selbständigen beruflichen Tätigkeit handelt (§ 14 BGB). Regelungen, die nur für Verbraucher oder nur für Unternehmer gelten, sind jeweils mit **[Verbraucher]** oder **[Unternehmer]** gekennzeichnet.
 
-(4) Individuelle Vereinbarungen im Angebot oder Vertrag haben Vorrang vor diesen Bedingungen.
+(4) **[Unternehmer]** Abweichende, entgegenstehende oder ergänzende Geschäftsbedingungen des Kunden werden nur Vertragsbestandteil, wenn wir ihrer Geltung ausdrücklich in Textform zustimmen.
+
+(5) Individuelle Vereinbarungen im Angebot oder Vertrag haben Vorrang vor diesen Bedingungen.
 
 ## § 2 Angebote und Kostenvoranschläge
 
 (1) Unsere Darstellungen auf der Website, im Raumplaner und in Prospekten sind kein verbindliches Angebot. Ein mit dem Raumplaner erstellter Entwurf dient der Veranschaulichung Ihrer Wünsche und ersetzt kein Aufmaß vor Ort.
 
-(2) Unsere schriftlichen Angebote sind [[PLATZHALTER: Bindefrist für Angebote, z. B. 30 Tage]] ab Angebotsdatum gültig, sofern im Angebot nichts anderes angegeben ist.
+<!-- Bindefrist und Zahlungsziel (§ 6 Abs. 3): Betreiber 02.12.2026, je 14 Tage. -->
+
+(2) Unsere Angebote sind 14 Tage ab Angebotsdatum gültig, sofern im Angebot nichts anderes angegeben ist. Angebote unserer Meister-Partnerbetriebe richten sich nach deren eigenen Angaben.
 
 (3) Kostenvoranschläge sind unverbindlich, sofern wir die Gewähr für ihre Richtigkeit nicht ausdrücklich übernommen haben. Sie sind kostenlos, sofern vorher nichts anderes vereinbart wurde. Ist zu erwarten, dass der Kostenvoranschlag wesentlich überschritten wird, zeigen wir Ihnen dies unverzüglich an. Sie können den Vertrag dann kündigen; in diesem Fall vergüten Sie nur den bereits geleisteten Teil der Arbeit und die darin nicht enthaltenen Auslagen (§ 649 in Verbindung mit § 645 Abs. 1 BGB).
 
@@ -38,17 +44,23 @@ entwurf: true
 
 (2) **[Verbraucher]** Verpflichten wir uns zu erheblichen Umbaumaßnahmen an einem bestehenden Gebäude (Verbraucherbauvertrag, § 650i BGB), bedarf der Vertrag der Textform. Sie erhalten vorher eine Baubeschreibung und eine Angabe zur Bauzeit nach den gesetzlichen Vorgaben.
 
-## § 4 Ausführung durch Meister-Partnerbetriebe
+## § 4 Eigene Leistungen und Meister-Partnerbetriebe
 
-(1) Wir sind Ihr Vertragspartner und Ihr Ansprechpartner für das gesamte Vorhaben. Wir planen und koordinieren alle Gewerke und führen die Leistungen, die wir selbst erbringen, mit eigenem Personal aus.
+<!-- Pflegehinweis: Die Aufzählungen in Abs. 1 und 3 sind von Hand mit src/content/settings/gewerke.yaml abzugleichen (renderMitFirma kennt nur firma./features.-Pfade). Stand 02.12.2026: eigen = Koordination, Demontage und Entkernung, Trockenbau, Bodenbelag (Vinyl, Laminat, Teppich), Elektroinstallation, Wallbox-Installation, Zählerschrank und Unterverteilung, Prüfservice DGUV V3; partner = Sanitär und Heizung, Parkett, Fliesen und Bad, Putz und Stuck, Malerarbeiten. HwO Anlage A (abgerufen 02.12.2026): Nr. 9 Stuckateure, Nr. 10 Maler und Lackierer, Nr. 24 Installateur und Heizungsbauer, Nr. 25 Elektrotechniker, Nr. 42 Fliesen-, Platten- und Mosaikleger, Nr. 46 Parkettleger. Vorarbeiten (Rückbau alter Sanitärobjekte, Untergrund unter Parkett) laut Betreiber eigene Leistung; Abgrenzung zu wesentlichen Tätigkeiten der Partner-Handwerke (§ 1 Abs. 2 HwO) ist nicht von der HWK geprüft (Betreiber verzichtet, gewerke.yaml hwk_pruefung_verzicht). -->
 
-<!-- Pflegehinweis: Die Aufzählung in Abs. 2 ist von Hand mit allen Gewerken mit `ausfuehrung: partner` in src/content/settings/gewerke.yaml abzugleichen (renderMitFirma kennt nur firma./features.-Pfade). Stand 02.12.2026. HwO Anlage A geprüft (gesetze-im-internet.de/hwo/anlage_a.html, 02.12.2026): Nr. 9 Stuckateure, Nr. 10 Maler und Lackierer, Nr. 24 Installateur und Heizungsbauer, Nr. 25 Elektrotechniker, Nr. 42 Fliesen-, Platten- und Mosaikleger, Nr. 46 Parkettleger. -->
+<!-- § 13 Abs. 2 Satz 4 und 5 NAV (abgerufen 02.12.2026): Errichtung, Erweiterung und Änderung der Anlage hinter der Hausanschlusssicherung nur durch den Netzbetreiber oder ein in ein Installateurverzeichnis eines Netzbetreibers eingetragenes Installationsunternehmen; Instandhaltung ist ausgenommen, außer zwischen Hausanschlusssicherung und Messeinrichtung. Der letzte Satz von Abs. 1 erscheint erst, wenn firma.yaml handwerk.installateurverzeichnis_bestaetigt auf true steht (Launch-Pflichtpunkt, solange Elektro eigen ist). -->
 
-(2) Leistungen in zulassungspflichtigen Handwerken nach Anlage A der Handwerksordnung (derzeit insbesondere Elektroinstallation, Wallbox-Installation, Zählerschrank und Unterverteilung, Sanitär und Heizung, Fliesen und Bad, Parkett, Putz und Stuck sowie Malerarbeiten) führen unsere Meister-Partnerbetriebe aus, die für das jeweilige Handwerk in der Handwerksrolle eingetragen sind.
+(1) Folgende Leistungen erbringen wir selbst: Demontage und Entkernung, Trockenbau, Bodenbeläge (Vinyl, Laminat, Teppich), Elektroinstallation, Wallbox-Installation, Zählerschrank und Unterverteilung sowie den Prüfservice DGUV V3. Dazu kommen Vorarbeiten für Partner-Gewerke, die wir im Angebot als eigene Leistung ausweisen, zum Beispiel der Rückbau alter Sanitärobjekte oder die Vorbereitung des Untergrunds für Parkett. Nur über diese eigenen Leistungen und über die Koordination nach Abs. 5 schließen Sie einen Vertrag mit uns.<!-- wenn firma.handwerk.installateurverzeichnis_bestaetigt --> Arbeiten an elektrischen Anlagen hinter der Hausanschlusssicherung führen wir als Installationsunternehmen aus, das in das Installateurverzeichnis eines Netzbetreibers eingetragen ist (§ 13 Abs. 2 Niederspannungsanschlussverordnung).<!-- /wenn -->
 
-(3) Welche Gewerke ein Partnerbetrieb ausführt, geben wir Ihnen bereits im Angebot an. Auf Wunsch nennen wir Ihnen vor Vertragsschluss den jeweiligen Partnerbetrieb. Ein späterer Wechsel des Partnerbetriebs ist nur zulässig, wenn der neue Betrieb ebenfalls in der Handwerksrolle eingetragen ist; wir informieren Sie darüber vorher.
+(2) Sind unsere Arbeiten dem Netzbetreiber mitzuteilen oder bedürfen sie seiner Zustimmung, zum Beispiel bei Ladeeinrichtungen für Elektrofahrzeuge, übernehmen wir die Mitteilung bzw. den Antrag, soweit dies im Angebot vereinbart ist. Auf die Bearbeitungszeit des Netzbetreibers haben wir keinen Einfluss.
 
-(4) Für die Leistungen der Partnerbetriebe stehen wir Ihnen gegenüber wie für eigene Leistungen ein, insbesondere hinsichtlich Termin, Ausführung und Mängelrechten.
+(3) Sanitär und Heizung, Parkett, Fliesen, Putz und Stuck sowie Malerarbeiten führen unsere Meister-Partnerbetriebe aus, die für das jeweilige Handwerk in der Handwerksrolle eingetragen sind. Über diese Leistungen schließen Sie den Vertrag direkt mit dem jeweiligen Partnerbetrieb. Sie erhalten dafür dessen eigenes Angebot; wir werden nicht Vertragspartner dieses Vertrags und schließen ihn weder in Ihrem Namen noch im Namen des Partnerbetriebs. Für Leistung, Vergütung, Abnahme und Mängelrechte aus diesem Vertrag ist allein der Partnerbetrieb Ihr Vertragspartner; Ihre gesetzlichen Rechte, etwa ein Widerrufsrecht, bestehen ihm gegenüber.
+
+(4) Welche Gewerke ein Partnerbetrieb ausführt, geben wir Ihnen vor Ihrer Beauftragung an. Den Partnerbetrieb nennen wir Ihnen spätestens mit seinem Angebot.
+
+(5) Koordination: Wir stimmen Ablauf und Termine zwischen unseren eigenen Leistungen und den Leistungen der Partnerbetriebe ab und halten Sie über den Stand auf dem Laufenden. Für die Koordination der Partner-Gewerke berechnen wir Ihnen nichts, sofern im Angebot nichts anderes vereinbart ist. Wir erhalten dafür vom jeweiligen Partnerbetrieb eine Provision.
+
+(6) Für Leistungen, die ein Partnerbetrieb aufgrund seines Vertrags mit Ihnen erbringt, ist der Partnerbetrieb verantwortlich. Unsere Verantwortung für unsere eigenen Leistungen und für Pflichtverletzungen bei der Koordination bleibt unberührt; sie richtet sich nach § 10 und § 11.
 
 ## § 5 Preise
 
@@ -64,11 +76,13 @@ entwurf: true
 
 (2) **[Verbraucher]** Bei einem Verbraucherbauvertrag dürfen die Abschlagszahlungen insgesamt 90 Prozent der vereinbarten Gesamtvergütung einschließlich der Vergütung für Nachtragsleistungen nicht übersteigen. Bei der ersten Abschlagszahlung erhalten Sie eine Sicherheit für die rechtzeitige Herstellung des Werks ohne wesentliche Mängel in Höhe von 5 Prozent der vereinbarten Gesamtvergütung (§ 650m BGB).
 
-(3) Rechnungen sind innerhalb von [[PLATZHALTER: Zahlungsziel, z. B. 14 Tage]] nach Zugang ohne Abzug zur Zahlung fällig. Die Schlussrechnung wird nach Abnahme fällig.
+<!-- § 650g Abs. 4 BGB (abgerufen 02.12.2026): Vergütung zu entrichten nach Abnahme und Erteilung einer prüffähigen Schlussrechnung. -->
+
+(3) Rechnungen sind innerhalb von 14 Tagen nach Zugang ohne Abzug zu zahlen. Die Schlussrechnung stellen wir nach der Abnahme (§ 650g Abs. 4 BGB).
 
 ## § 7 Mitwirkung
 
-(1) Sie ermöglichen uns und unseren Partnerbetrieben zu den vereinbarten Terminen den Zugang zu den Räumen und stellen Strom und Wasser in üblichem Umfang zur Verfügung.
+(1) Sie ermöglichen uns zu den vereinbarten Terminen den Zugang zu den Räumen und stellen Strom und Wasser in üblichem Umfang zur Verfügung.
 
 (2) Bitte teilen Sie uns vor Beginn alle Ihnen bekannten Umstände mit, die für die Arbeiten wichtig sind, zum Beispiel Lage von Leitungen und Rohren, frühere Schäden, Baujahr und mögliche belastete Baustoffe. Vorhandene Pläne und Unterlagen stellen Sie uns zur Verfügung, soweit Sie darüber verfügen.
 
@@ -78,7 +92,7 @@ entwurf: true
 
 (1) Ausführungstermine sind verbindlich, wenn sie im Vertrag ausdrücklich als verbindlich vereinbart sind.
 
-(2) Werden wir durch Umstände behindert, die wir nicht zu vertreten haben (zum Beispiel höhere Gewalt, unvorhersehbare Lieferengpässe, fehlende Mitwirkung oder verdeckte Mängel nach § 2 Abs. 4), verlängern sich die Fristen angemessen. Wir informieren Sie unverzüglich.
+(2) Werden wir durch Umstände behindert, die wir nicht zu vertreten haben (zum Beispiel höhere Gewalt, unvorhersehbare Lieferengpässe, fehlende Mitwirkung, verdeckte Mängel nach § 2 Abs. 4, eine noch ausstehende Zustimmung des Netzbetreibers oder Verzögerungen bei Leistungen, die Sie direkt bei einem anderen Unternehmen, etwa einem unserer Meister-Partnerbetriebe, beauftragt haben), verlängern sich die Fristen angemessen. Wir informieren Sie unverzüglich.
 
 ## § 9 Abnahme
 
@@ -104,7 +118,7 @@ entwurf: true
 
 (3) Im Übrigen ist die Haftung für leichte Fahrlässigkeit ausgeschlossen.
 
-(4) Die vorstehenden Regelungen gelten auch zugunsten unserer Mitarbeiter, Erfüllungsgehilfen und Partnerbetriebe.
+(4) Die vorstehenden Regelungen gelten auch zugunsten unserer Mitarbeiter und Erfüllungsgehilfen.
 
 ## § 12 Eigentumsvorbehalt
 
@@ -116,11 +130,11 @@ Gelieferte Materialien und Geräte bleiben bis zur vollständigen Bezahlung unse
 
 (2) **[Verbraucher]** Die erstmalige Laufzeit beträgt höchstens zwei Jahre. Verlängert sich der Vertrag danach stillschweigend, dann nur auf unbestimmte Zeit; Sie können ihn dann jederzeit mit einer Frist von einem Monat kündigen (§ 309 Nr. 9 BGB).
 
-(3) Wir dokumentieren jede Prüfung in einem Prüfprotokoll. Festgestellte Mängel teilen wir Ihnen mit. Die Beseitigung von Mängeln ist nicht Teil der Prüfung und wird gesondert beauftragt; Arbeiten in zulassungspflichtigen Gewerken führt ein Meister-Partnerbetrieb aus.
+(3) Wir dokumentieren jede Prüfung in einem Prüfprotokoll. Festgestellte Mängel teilen wir Ihnen mit. Die Beseitigung von Mängeln ist nicht Teil der Prüfung und wird gesondert beauftragt.
 
 ## § 14 Widerrufsrecht
 
-**[Verbraucher]** Schließen Sie den Vertrag außerhalb unserer Geschäftsräume oder ausschließlich über Fernkommunikationsmittel (zum Beispiel per E-Mail oder Telefon), oder handelt es sich um einen Verbraucherbauvertrag, steht Ihnen ein gesetzliches Widerrufsrecht zu. Einzelheiten finden Sie in der Widerrufsbelehrung, die Sie mit dem Vertrag erhalten und die auf unserer Website unter „Widerruf“ abrufbar ist.
+**[Verbraucher]** Schließen Sie den Vertrag außerhalb unserer Geschäftsräume oder ausschließlich über Fernkommunikationsmittel (zum Beispiel per E-Mail oder Telefon), oder handelt es sich um einen Verbraucherbauvertrag, steht Ihnen ein gesetzliches Widerrufsrecht zu. Einzelheiten finden Sie in der Widerrufsbelehrung, die Sie mit dem Vertrag erhalten und die auf unserer Website unter „Widerruf“ abrufbar ist. Für Verträge, die Sie direkt mit einem Meister-Partnerbetrieb schließen, belehrt Sie der Partnerbetrieb.
 
 ## § 15 Verbraucherstreitbeilegung
 
