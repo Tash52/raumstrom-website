@@ -1,5 +1,7 @@
-// Submit dialog of the planner (planner-export, Briefing 7.4). Step 1: contact form with privacy notice
-// (acknowledgement, Art. 6 (1) b GDPR), ALTCHA (loaded on first focus), honeypot. Step 2: the files are
+// Submit dialog of the planner (planner-export, Briefing 7.4). Step 1: contact form, notice on passing the
+// data to partner businesses (own paragraph right before the checkbox, Phase 10, text from
+// components/forms/weitergabe-hinweis.ts), privacy checkbox (acknowledgement, not consent), ALTCHA (loaded
+// on first focus, proof awaited via altchaNachweis, never restarted while running), honeypot. Step 2: the files are
 // generated in the browser and listed ("Was wird übertragen?") with sizes before the customer clicks
 // "Absenden". Step 3: upload with progress (sendeMitFortschritt, shared with the contact form), CSRF token from /api/csrf, field errors from the
 // server answer (PlanerAntwort) shown at the fields. Contract: src/components/forms/planer-schnittstelle.ts.
@@ -29,6 +31,8 @@ import { HINWEIS_PLANUNG } from '../../../lib/export/pdf/zusammenfassung.ts';
 import { planerStore } from '../store.ts';
 import { SCHRITT_TEXT, type Schritt } from '../export/erzeugen.ts';
 import { speichereDatei } from './projekt.ts';
+import { altchaNachweis } from './altcha-nachweis.ts';
+import { WEITERGABE_HINWEIS_PLANER, WEITERGABE_HINWEIS_PLANER_LINKTEXT, WEITERGABE_LINK } from '../../../components/forms/weitergabe-hinweis.ts';
 
 type Phase = 'angaben' | 'erzeugen' | 'pruefen' | 'senden' | 'fertig';
 
@@ -76,6 +80,21 @@ function Feld({ feld, label, pflicht, hinweis, fehler, children }: { feld: Plane
 const beschrieben = (f: PlanerFeld, fehler: Fehler, hinweis = false) =>
   [hinweis ? `${id(f)}-hinweis` : '', fehler[f] ? `${id(f)}-fehler` : ''].filter(Boolean).join(' ') || undefined;
 
+const WEITERGABE_ID = 'planer-anfrage-weitergabe';
+
+/** Partner notice (legal-compliance, Phase 10): visible without a click, not part of the checkbox label. */
+function Weitergabe({ id: elId }: { id: string }) {
+  return (
+    <p className="anfrage-weitergabe" id={elId} data-weitergabe-hinweis="">
+      {WEITERGABE_HINWEIS_PLANER}{' '}
+      <a className="planer-link" href={WEITERGABE_LINK} target="_blank" rel="noopener">
+        {WEITERGABE_HINWEIS_PLANER_LINKTEXT}
+      </a>
+      .
+    </p>
+  );
+}
+
 /** Thumbnail on a canvas (blob: URLs are not allowed as image sources by the CSP). */
 function Vorschau({ datei, titel }: { datei: File; titel: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -114,6 +133,9 @@ export function Absenden({ offen, onSchliessen, webgl, leicht }: { offen: boolea
   const [dateien, setDateien] = useState<PlanerDateien | null>(null);
   const [schritt, setSchritt] = useState<{ s: Schritt; a: number } | null>(null);
   const [upload, setUpload] = useState(0);
+  const [spamPruefung, setSpamPruefung] = useState(false);
+  // one send at a time: a second run would ask the widget for a second proof while the first is running
+  const sendetGerade = useRef(false);
 
   useEffect(() => {
     const d = dialog.current;
@@ -170,19 +192,31 @@ export function Absenden({ offen, onSchliessen, webgl, leicht }: { offen: boolea
   };
 
   const absenden = async () => {
-    if (!dateien) return;
+    if (!dateien || sendetGerade.current) return;
+    sendetGerade.current = true;
     setMeldung(null);
     setPhase('senden');
     setUpload(0);
+    setSpamPruefung(true);
+    let w: AltchaElement | null = null;
+    // the payload is single use: after a failed attempt that used it, the widget starts a fresh proof
+    let verbraucht = false;
+    let erfolg = false;
     try {
       ladeAltcha();
-      const w = await altcha.current;
-      let payload = (form.current?.elements.namedItem(FELD.altcha) as HTMLInputElement | null)?.value ?? '';
-      if (w && (w.getState() !== 'verified' || !payload)) payload = (await w.verify().catch(() => null))?.payload ?? '';
+      w = await altcha.current;
+      const payload = w ? await altchaNachweis(w, () => (form.current?.elements.namedItem(FELD.altcha) as HTMLInputElement | null)?.value ?? '') : '';
+      setSpamPruefung(false);
       if (!payload) {
         setPhase('pruefen');
-        return zeigeFehler({}, 'Der Spam-Schutz konnte nicht geprüft werden. Bitte versuchen Sie es erneut.');
+        return zeigeFehler(
+          {},
+          w?.getState() === 'verifying'
+            ? 'Der Spam-Schutz wird noch geprüft. Bitte versuchen Sie es in einem Moment erneut.'
+            : 'Der Spam-Schutz konnte nicht geprüft werden. Bitte versuchen Sie es erneut.',
+        );
       }
+      verbraucht = true;
       const r = await fetch(CSRF_URL, { credentials: 'same-origin', headers: { accept: 'application/json' } });
       const csrf = ((await r.json().catch(() => ({}))) as { token?: string }).token ?? '';
       const antwort = await sendeMitFortschritt(PLANER_ENDPOINT, baueFormData(angaben, dateien, { altcha: payload, csrf }), {
@@ -200,16 +234,20 @@ export function Absenden({ offen, onSchliessen, webgl, leicht }: { offen: boolea
       }
       const erg = werteAntwortAus(antwort.status, antwort.json);
       if (erg.ok) {
+        erfolg = true;
         setPhase('fertig');
         return;
       }
-      w?.reset(); // single use
       const textFehler = Object.keys(erg.fehler).some((k) => !['modell', 'projekt', 'renders'].includes(k));
       setPhase(textFehler ? 'angaben' : 'pruefen');
       zeigeFehler(erg.fehler, erg.nachricht);
     } catch {
       setPhase('pruefen');
       zeigeFehler({}, 'Die Verbindung ist fehlgeschlagen. Bitte prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.');
+    } finally {
+      setSpamPruefung(false);
+      if (verbraucht && !erfolg) w?.reset();
+      sendetGerade.current = false;
     }
   };
 
@@ -349,14 +387,24 @@ export function Absenden({ offen, onSchliessen, webgl, leicht }: { offen: boolea
 
           <div className="anfrage-spamschutz" ref={altchaPlatz} data-altcha-platz="" />
 
+          <Weitergabe id={WEITERGABE_ID} />
+
           <div className={`anfrage-feld anfrage-check${fehler.kenntnisnahme ? ' hat-fehler' : ''}`}>
-            <input id={id('kenntnisnahme')} name={FELD.kenntnisnahme} type="checkbox" checked={angaben.kenntnisnahme} onChange={(e) => setze('kenntnisnahme', e.currentTarget.checked)} aria-invalid={Boolean(fehler.kenntnisnahme)} aria-describedby={beschrieben('kenntnisnahme', fehler)} />
+            <input
+              id={id('kenntnisnahme')}
+              name={FELD.kenntnisnahme}
+              type="checkbox"
+              checked={angaben.kenntnisnahme}
+              onChange={(e) => setze('kenntnisnahme', e.currentTarget.checked)}
+              aria-invalid={Boolean(fehler.kenntnisnahme)}
+              aria-describedby={[WEITERGABE_ID, beschrieben('kenntnisnahme', fehler)].filter(Boolean).join(' ')}
+            />
             <label htmlFor={id('kenntnisnahme')}>
               Ich habe die{' '}
               <a className="planer-link" href="/datenschutz/" target="_blank" rel="noopener">
                 Datenschutzerklärung (öffnet in neuem Tab)
               </a>{' '}
-              zur Kenntnis genommen. RAUMSTROM verarbeitet meine Angaben, die Planungsdateien und Fotos zur Bearbeitung dieser Anfrage (Art. 6 Abs. 1 lit. b DSGVO). <span className="anfrage-pflicht">(Pflichtfeld)</span>
+              zur Kenntnis genommen. <span className="anfrage-pflicht">(Pflichtfeld)</span>
             </label>
             {fehler.kenntnisnahme && (
               <p className="anfrage-fehler" id={`${id('kenntnisnahme')}-fehler`}>
@@ -438,9 +486,10 @@ export function Absenden({ offen, onSchliessen, webgl, leicht }: { offen: boolea
             </button>
           </div>
           <p className="planer-klein">Sie erhalten eine Eingangsbestätigung an Ihre E-Mail-Adresse. RAUMSTROM speichert die Dateien nicht auf dem Webserver, sondern erhält sie per E-Mail.</p>
+          <Weitergabe id={`${WEITERGABE_ID}-senden`} />
           {phase === 'senden' ? (
-            <div className="anfrage-upload" role="status" aria-live="polite">
-              <label htmlFor="anfrage-fortschritt">{upload < 1 ? 'Wird gesendet …' : 'Wird verarbeitet …'}</label>
+            <div className="anfrage-upload" role="status" aria-live="polite" data-anfrage-upload="">
+              <label htmlFor="anfrage-fortschritt">{spamPruefung ? 'Spam-Schutz wird geprüft …' : upload < 1 ? 'Wird gesendet …' : 'Wird verarbeitet …'}</label>
               <progress id="anfrage-fortschritt" max={100} value={Math.round(upload * 100)} />
             </div>
           ) : (
