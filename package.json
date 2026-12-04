@@ -52,7 +52,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
-    "@axe-core/playwright": "4.14.0",
+    "@axe-core/playwright": "4.14.1",
     "@keystatic/astro": "6.0.0",
     "@keystatic/core": "0.6.10",
     "@playwright/test": "1.63.0",
