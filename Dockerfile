@@ -23,7 +23,7 @@
 # Digest below read on 2026-12-01 from Docker Hub with exactly that command.
 # NODE_IMAGE can point the stages to another image for a test build (--build-arg NODE_IMAGE=<image>@sha256:…).
 ARG NODE_IMAGE=node-basis
-FROM node:22.23.4-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d AS node-basis
+FROM node:22.24.0-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS node-basis
 
 # ---- 1: all dependencies + build ------------------------------------------------------------------------
 FROM ${NODE_IMAGE} AS build
